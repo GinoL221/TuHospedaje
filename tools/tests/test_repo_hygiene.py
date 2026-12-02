@@ -34,14 +34,20 @@ class RepoHygieneTest(unittest.TestCase):
         self.assertIn("/.worktrees/", lines)
         self.assertIn("/backups/", lines)
 
-    def test_agents_md_is_not_in_gitignore(self):
-        content = GITIGNORE.read_text(encoding="utf-8")
-        lines = [line.strip() for line in content.splitlines()]
-        self.assertNotIn(
-            "AGENTS.md",
-            lines,
-            "AGENTS.md is a tracked documentation file and must not appear in .gitignore",
-        )
+    def test_root_ai_tooling_files_are_ignored_and_not_tracked(self):
+        files = ("AGENTS.md", ".pi-lens.json", "mcp.example.json", "opencode.example.json")
+        lines = {line.strip() for line in GITIGNORE.read_text(encoding="utf-8").splitlines()}
+        for name in files:
+            self.assertIn(f"/{name}", lines, f"/{name} must be listed in .gitignore")
+            self.assertTrue(self.is_ignored(name), f"{name} must be ignored")
+        tracked = subprocess.run(
+            ["git", "ls-files", "--", *files],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.strip()
+        self.assertEqual(tracked, "", "root AI tooling files must not be tracked")
 
     def test_odd_tracking_is_ignored_and_not_tracked(self):
         self.assertTrue(self.is_ignored("odd/tasks/example.md"), "odd/ must be ignored")
