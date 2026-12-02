@@ -62,8 +62,8 @@ e2e/playwright-report/
 e2e/test-results/
 .ruff_cache/
 
-# Untracked ODD scratch (tracked odd/tasks stay in git)
-odd/frontend-image-hardening/
+# Local agent task tracking (not part of the delivered project)
+/odd/
 
 # Locally stored image uploads (LocalImageStorageService) — never versioned
 /uploads/

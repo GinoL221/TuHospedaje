@@ -43,6 +43,21 @@ class RepoHygieneTest(unittest.TestCase):
             "AGENTS.md is a tracked documentation file and must not appear in .gitignore",
         )
 
+    def test_odd_tracking_is_ignored_and_not_tracked(self):
+        self.assertTrue(self.is_ignored("odd/tasks/example.md"), "odd/ must be ignored")
+        tracked = subprocess.run(
+            ["git", "ls-files", "--", "odd"],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.strip()
+        self.assertEqual(tracked, "", "odd/ files must not be tracked")
+
+    def test_logbook_does_not_cite_odd_files(self):
+        logbook = (ROOT / "docs/markdown/bitacora-del-proyecto.md").read_text(encoding="utf-8")
+        self.assertFalse("odd/" in logbook, "the deliverable logbook must not cite odd/ files")
+
     def test_env_files_are_ignored_while_examples_remain_tracked(self):
         self.assertTrue(self.is_ignored(".env"), ".env must be ignored")
         self.assertFalse(self.is_ignored(".env.example"), ".env.example must not be ignored")

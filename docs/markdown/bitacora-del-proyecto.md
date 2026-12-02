@@ -58,7 +58,7 @@ Selección de fechas con bloqueo de días ocupados, detalle e inicio de reserva,
 
 ## 4. Plan de endurecimiento (P0 a P28)
 
-Después del Sprint 4 se ejecutó un plan de 29 tareas en 10 fases (0 a 9) para dejar el producto listo para publicar. Cerró con el release v1.0.0. Fuente: `odd/tasks/v1-release-hardening.md`.
+Después del Sprint 4 se ejecutó un plan de 29 tareas en 10 fases (0 a 9) para dejar el producto listo para publicar. Cerró con el release v1.0.0. Fuente: pull requests integrados hasta el tag `v1.0.0` (`a3f90a6`).
 
 | Fase | Tareas | Qué entregó |
 | --- | --- | --- |
@@ -93,7 +93,7 @@ Al final de esta etapa `main` quedó en `83cda57` (793 tests de backend con 1 om
 
 ### 6.2 Correcciones de v1.0.1
 
-Una revisión general de `main@83cda57` produjo la lista de correcciones y endurecimientos de v1.0.1. Las tareas T1 a T8 se integraron en `main@9ef737d` y la secuencia T9 a T13 llevó `main` a `c9d91d0`. Seguimiento: `odd/tasks/v1.0.1-pre-release-fixes.md`.
+Una revisión general de `main@83cda57` produjo la lista de correcciones y endurecimientos de v1.0.1. Las tareas T1 a T8 se integraron en `main@9ef737d` y la secuencia T9 a T13 llevó `main` a `c9d91d0`. Fuente: los pull requests de la tabla siguiente.
 
 | Tarea | PR | Resultado |
 | --- | --- | --- |
@@ -187,8 +187,7 @@ Los informes anteriores a v1.0.0, como `auditoria-estado-actual.md` y `current-m
 ## 10. Fuentes
 
 - Informes y planes de prueba de los Sprints 1 a 4: `docs/markdown/sprint-{1..4}/`.
-- Plan de endurecimiento: `odd/tasks/v1-release-hardening.md`.
-- Correcciones de v1.0.1: `odd/tasks/v1.0.1-pre-release-fixes.md` y `odd/tasks/error-contract-409.md`.
+- Plan de endurecimiento y correcciones de v1.0.1: pull requests y tags `v1.0.0` y `v1.0.1` citados en las secciones 4 y 6.
 - Referencia técnica vigente: `docs/markdown/backend-architecture.md`, `docs/markdown/api-reference.md` y `docs/markdown/api-error-contract.md`.
 - Historia de Git: commits y pull requests citados en cada tabla.
 - Alcance oficial: [product.md](../../product.md) y la [matriz de trazabilidad](compliance/close-user-story-gaps-traceability.md).
