@@ -95,6 +95,40 @@ test.describe('Mobile shell — WhatsApp placement', () => {
   });
 });
 
+// Broken card images fall back to their intrinsic width attribute; the mobile
+// grid must still shrink to the viewport instead of overflowing horizontally.
+test.describe('Mobile shell — Home with broken card images', () => {
+  for (const viewport of [
+    { width: 320, height: 844 },
+    { width: 390, height: 844 },
+  ]) {
+    test.describe(`at ${viewport.width}px`, () => {
+      test.use({ viewport });
+
+      test('has no horizontal overflow when lodging images fail to load', async ({ page, homePage }) => {
+        await page.route('**/canonical-lodging-images/**', (route) => route.abort());
+        await page.route('**/uploads/**', (route) => route.abort());
+        await page.route('https://placehold.co/**', (route) => route.abort());
+
+        await homePage.open('/');
+        // Below-the-fold cards load lazily, so wait only for the first card
+        // image to reach the broken state; it sizes the shared grid column.
+        const firstImage = page.locator('.hotel-card img').first();
+        await expect(firstImage).toBeVisible();
+        await expect
+          .poll(() =>
+            firstImage.evaluate((img) => {
+              const image = /** @type {HTMLImageElement} */ (img);
+              return image.complete && image.naturalWidth === 0;
+            }),
+          )
+          .toBe(true);
+        await expectNoHorizontalOverflow(page);
+      });
+    });
+  }
+});
+
 test.describe('Mobile shell — Reviews clearance', () => {
   for (const viewport of [
     { width: 375, height: 812 },
