@@ -1,6 +1,6 @@
 # Contrato de errores de la API
 
-Las respuestas de error que produce la aplicación son JSON con esta forma (no se verificaron los errores que genera el contenedor fuera de la aplicación, ni el cuerpo del estado de salud de actuator):
+Las respuestas de error que produce la aplicación son JSON con esta forma (salvo cinco excepciones sin cuerpo detalladas abajo; no se verificaron los errores que genera el contenedor fuera de la aplicación, ni el cuerpo del estado de salud de actuator):
 
 ```json
 { "error": "Mensaje legible", "status": 403 }
@@ -57,4 +57,4 @@ En las rutas protegidas por método (`@PreAuthorize`), la autorización de rol s
 
 ## Dónde se documenta en OpenAPI
 
-Todas las respuestas de error (`4xx`/`5xx`) con cuerpo en los controladores —incluidos todos los `409`— referencian el esquema `ApiError` (`dto/common/ApiError.java`), verificado contra `/v3/api-docs` en `OpenApiSecurityDocumentationIntegrationTest`. La única excepción sin cuerpo es `POST /api/auth/welcome-email/resend` (`429`), que responde solo con el header `Retry-After`. Esa clase solo documenta la forma; las respuestas no se construyen con ella.
+Todas las respuestas de error (`4xx`/`5xx`) con cuerpo en los controladores —incluidos todos los `409`— referencian el esquema `ApiError` (`dto/common/ApiError.java`), verificado contra `/v3/api-docs` en `OpenApiSecurityDocumentationIntegrationTest`. Las excepciones que devuelven estado sin cuerpo JSON son `POST /api/auth/welcome-email/resend` (`429`, responde solo con el header `Retry-After`) y los cuatro `GET /{id}` públicos cuando el recurso no existe (`GET /api/lodgings/{id}`, `GET /api/categories/{id}`, `GET /api/features/{id}` y `GET /api/policies/{id}`, que devuelven `404` mediante `ResponseEntity.notFound().build()` aunque su esquema OpenAPI declare `ApiError`). Esa clase solo documenta la forma; las respuestas no se construyen con ella.

@@ -30,6 +30,8 @@ h1, h2, h3, h4 { page-break-after: avoid; }
 
 # BITÁCORA DE EJECUCIÓN Y CIERRE — BACKEND SECURITY HARDENING
 
+> **Registro histórico (Junio 2026 — post-Sprint 4).** Documenta el incremento inicial de endurecimiento sobre Spring Boot 3.5. El estado vigente del backend en `v1.1.1` (Spring Boot 4.0.8, `LocalImageStorageService` en reemplazo de `CloudinaryServiceImpl`, `UploadException` → `500`, lock pesimista sobre `Lodging`, subquery `NOT EXISTS` en `search()`, límite de 100 en `findAll()` y `409` en duplicados) se consulta en [`backend-architecture.md`](../backend-architecture.md), [`api-reference.md`](../api-reference.md) y [`bitacora-del-proyecto.md`](../bitacora-del-proyecto.md).
+
 **Foco del Incremento:** Seguridad de API, integridad transaccional, eliminación de N+1 y consistencia de semántica HTTP
 **Stack Tecnológico:** Java 17 / Spring Boot 3.5 / Spring Security 6 / MariaDB / JPA (Hibernate) / Testcontainers / JUnit 5
 **Branches:** `feat/security-hardening-pr1`, `feat/security-hardening-pr2`, `feat/security-hardening-pr3` (stacked-to-main)
@@ -136,7 +138,7 @@ El método público `aggregateByLodgingIds` incluye un guard para colecciones va
 
 ### 3.4. FetchType.LAZY en Colecciones @ManyToMany
 
-**Problema:** `Lodging.features`, `Lodging.policies` y `User.favorites` eran `@ManyToMany` sin `FetchType` explícito. El default de JPA para `@ManyToMany` es `EAGER`, lo que provoca queries adicionales automáticas en cada `findById` o listado.
+**Problema:** `Lodging.features`, `Lodging.policies` y `User.favorites` eran `@ManyToMany` sin `fetch = FetchType.LAZY` explícito en las anotaciones (aunque el default de la especificación JPA para `@ManyToMany` ya es `LAZY`, se decidió declararlo explícitamente en las tres colecciones para evitar lecturas accidentales bajo OSIV y dejar documentada la intención).
 
 **Solución en el corte original:** se hizo explícito `fetch = FetchType.LAZY` en las tres colecciones. OSIV (open-session-in-view) permanecía habilitado en ese momento y su desactivación quedó registrada como deuda técnica controlada. La resolución posterior está documentada en ADR-2.
 
@@ -213,12 +215,12 @@ BUILD SUCCESS
 
 Los 8 tests pre-existentes que fallaban (esperaban 403, recibían 401 para requests no autenticados) quedaron resueltos como parte del fix de TASK-7 al introducir un `DelegatingAuthenticationEntryPoint` diferenciado por ruta.
 
-## 7. Limitaciones Conocidas y Deuda Técnica Controlada
+## 7. Limitaciones Conocidas y Deuda Técnica Controlada (corte histórico)
 
-1. **N+1 de disponibilidad en `search()`:** `LodgingServiceImpl.search` filtra disponibilidad por fechas llamando a `findByLodgingIdAndStatus` una vez por hospedaje resultante. Este patrón N+1 sobre reservas (distinto al N+1 de ratings, ya corregido) queda pendiente para un pase de optimización futuro con una subquery `NOT EXISTS` en la Specification.
+1. **N+1 de disponibilidad en `search()` (resuelto posteriormente):** en ese corte, `LodgingServiceImpl.search` filtraba disponibilidad por fechas llamando a `findByLodgingIdAndStatus` una vez por hospedaje resultante. En la implementación vigente (`LodgingQueryServiceImpl`), `search()` usa una subquery `NOT EXISTS` en la Specification.
 
-2. **Mensaje de excepción en `UploadException` handler:** `GlobalExceptionHandler` devuelve `ex.getMessage()` como campo `error`. Hoy es seguro porque `CloudinaryServiceImpl` usa un mensaje constante, pero en el futuro convendría hardcodear el mensaje en el handler para blindarlo ante cambios en la excepción.
+2. **Mensaje de excepción en `UploadException` handler (resuelto posteriormente):** en ese corte `GlobalExceptionHandler` devolvía `ex.getMessage()` con estado `502` sobre `CloudinaryServiceImpl`. En la implementación vigente, `CloudinaryServiceImpl` fue reemplazado por `LocalImageStorageService` y `UploadException` responde `500` con la clave fija localizada `error.upload`.
 
-3. **OSIV habilitado (hallazgo histórico):** en el corte original, `spring.jpa.open-in-view=true` era la configuración explícita y su desactivación estaba registrada como refactor futuro. Una auditoría posterior completó ese refactor: la configuración actual es `spring.jpa.open-in-view=false` y `LazyFetchIntegrationTest` verifica el acceso a colecciones lazy dentro de fronteras transaccionales.
+3. **OSIV habilitado (hallazgo histórico resuelto):** en el corte original, `spring.jpa.open-in-view=true` era la configuración explícita y su desactivación estaba registrada como refactor futuro. Una auditoría posterior completó ese refactor: la configuración actual es `spring.jpa.open-in-view=false` y `LazyFetchIntegrationTest` verifica el acceso a colecciones lazy dentro de fronteras transaccionales.
 
-4. **Paginación obligatoria en `GET /api/lodgings`:** `findAll()` sin límite sigue siendo el comportamiento cuando no se pasan parámetros de página. El impacto de rendimiento está mitigado por el fix del N+1 de ratings y el LAZY de colecciones, pero la paginación obligatoria sigue siendo la solución correcta a largo plazo.
+4. **Paginación en `GET /api/lodgings` (acotado posteriormente):** en ese corte `findAll()` sin parámetros devolvía la lista completa; en la implementación vigente (`LodgingQueryServiceImpl`), el endpoint sin paginación queda acotado a `MAX_UNFILTERED_RESULTS = 100`.

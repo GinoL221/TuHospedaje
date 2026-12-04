@@ -8,10 +8,11 @@ not repeat it.
 `/api/auth/register` and `/api/auth/refresh`. There is no bearer token. Unsafe methods
 (POST, PUT, PATCH, DELETE) additionally require a CSRF token: read it from the
 `XSRF-TOKEN` cookie (bootstrap it with `GET /api/auth/csrf`) and echo it in the
-`X-XSRF-TOKEN` header. Three entry points are CSRF-exempt by design —
-`POST /api/auth/login`, `POST /api/auth/register` and `POST /api/auth/refresh` — because
-their real credential is a cookie itself; `POST /api/auth/welcome-email/resend` is
-CSRF-exempt only while the caller is unauthenticated.
+`X-XSRF-TOKEN` header. Three entry points are CSRF-exempt by design:
+`POST /api/auth/login` and `POST /api/auth/register` are unauthenticated JSON-body
+entry points, and `POST /api/auth/refresh` authenticates with the `REFRESH_TOKEN`
+cookie itself; `POST /api/auth/welcome-email/resend` is CSRF-exempt only while the
+caller is unauthenticated.
 
 ## Endpoint table
 
@@ -25,7 +26,7 @@ generated OpenAPI spec (`/v3/api-docs`); a test
 | POST | /api/auth/login | public | LoginRequest | AuthResponse | `200`, `400`, `401`, `429` |
 | POST | /api/auth/logout | public +CSRF | none | none | `204`, `403` |
 | GET | /api/auth/me | authenticated | none | AuthResponse | `200`, `401` |
-| POST | /api/auth/welcome-email/resend | authenticated +CSRF | none | none | `200`, `202`, `401`, `429` |
+| POST | /api/auth/welcome-email/resend | authenticated +CSRF | none | `{"status": "pending"}` (200) or none (202) | `200`, `202`, `401`, `429` |
 | GET | /api/auth/csrf | authenticated | none | none | `204`, `401` |
 | POST | /api/auth/refresh | public | none | AuthResponse | `200`, `401`, `429` |
 | POST | /api/auth/password | authenticated +CSRF | PasswordChangeRequest | none | `204`, `400`, `403` |
@@ -44,7 +45,7 @@ generated OpenAPI spec (`/v3/api-docs`); a test
 | DELETE | /api/features/{id} | admin +CSRF | path | none | `204`, `403`, `404` |
 | POST | /api/lodgings | admin +CSRF | LodgingDTO | LodgingDTO | `201`, `400`, `403`, `409` |
 | PUT | /api/lodgings/{id} | admin +CSRF | LodgingDTO | LodgingDTO | `200`, `400`, `403`, `404`, `409` |
-| GET | /api/lodgings | public | query | `List<LodgingDTO>` or `PageResponse<LodgingDTO>` | `200`, `400` |
+| GET | /api/lodgings | public | query | `List<LodgingDTO>` or paginated map (`lodgings`, `currentPage`, `totalItems`, `totalPages`) | `200`, `400` |
 | GET | /api/lodgings/recommendations | public | query | RecommendationPageResponse | `200`, `400` |
 | GET | /api/lodgings/random | public | none | `List<LodgingDTO>` | `200` |
 | GET | /api/lodgings/admin | admin | query | `PageResponse<LodgingDTO>` | `200`, `400`, `403` |
@@ -80,8 +81,10 @@ generated OpenAPI spec (`/v3/api-docs`); a test
   filter-level response (`AuthRateLimitFilter`), not the handler's own. The filter
   answers with a `Retry-After` header and the standard `{error, status}` body before the
   controller runs; the per-minute limits are separate for IP and for email account.
-- `POST /api/auth/refresh`: the `429` is likewise filter-level (`RefreshRateLimitFilter`,
-  IP-only fixed window, `Retry-After` header).
+- `POST /api/auth/refresh`: the `429` comes either from `RefreshRateLimitFilter`
+  (IP-only fixed window, `Retry-After` header) or from `RefreshSessionServiceImpl`
+  (per-family limit `refreshPerFamilyPerMinute` via `RateLimitExceededException` and
+  `GlobalExceptionHandler`, also with `Retry-After`).
 - `POST /api/auth/login`, `POST /api/auth/register` and `POST /api/auth/refresh` answer
   with `Set-Cookie`: login and register set `ACCESS_TOKEN` (and `REFRESH_TOKEN` when
   refresh sessions are enabled) and rotate the `XSRF-TOKEN` cookie; refresh rotates both
@@ -98,8 +101,10 @@ generated OpenAPI spec (`/v3/api-docs`); a test
 ### Lodgings (`/api/lodgings`)
 
 - `GET /api/lodgings` returns three shapes: with `?category=` a plain list, with both
-  `?page=` and `?size=` a `PageResponse`, and without parameters the full list. There
-  are no defaults: `page` and `size` only paginate when both are present.
+  `?page=` and `?size=` a map `{lodgings, currentPage, totalItems, totalPages}` (not
+  `PageResponse.items`), and without parameters an unfiltered list capped at `100`
+  results (`MAX_UNFILTERED_RESULTS`). There are no defaults: `page` and `size` only
+  paginate when both are present.
 - `GET /api/lodgings/search`: `page` defaults to 0 and `size` to 9. All filters are
   optional; `checkIn` and `checkOut` must be sent together and in order, and
   `minPrice` must not exceed `maxPrice` (violations answer `400`).

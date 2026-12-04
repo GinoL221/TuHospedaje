@@ -10,7 +10,6 @@ The original Digital House Sprint 1–4 PDFs define functional and academic requ
 2. Check the status in this document before treating a rule as shipped behavior.
 3. Verify implementation claims against a named repository revision and its recorded checks; source presence does not prove a production deployment.
 4. Check the official requirements reconciliation below before treating an implementation convention as academic compliance. Record deviations explicitly; do not promote them into brand rules or acceptance waivers.
-5. For a future Impeccable pass, read the [operational brief](docs/diseno/impeccable-operational-brief.md). Its execution integration is unverified and its proposals are not brand approvals.
 
 ## Authority and governance
 
@@ -56,7 +55,7 @@ Maintain at least `1x` clear space on every side, where `x` is the rendered capi
 
 The available assets are transparent and polychromatic. There is no approved monochrome or inverse asset. Do not simulate one with CSS, filters, or recoloring. See [Identity Manual v2.1, section 2](docs/diseno/manual-identidad.md#2-sistema-de-logotipos).
 
-**Implemented:** Header and Footer use the byte-equivalent official `TuHospedaje_Isologotipo.png` asset with automatic aspect ratio, `contain` fitting, a `140px` minimum width, and an accessible TuHospedaje home name. The current implementation records `8px` CSS spacing, but that fixed value does not substitute for the manual's proportional `1x` clear-space rule; compliance with the rendered `1x` measurement remains pending visual verification.
+**Implemented:** Header and Footer use the byte-equivalent official `TuHospedaje_Isologotipo.png` asset with automatic aspect ratio, `contain` fitting, and a `140px` width in the shared layout (`layout.css`); `Header` wraps it in a link to `/` (`alt="TuHospedaje — Inicio"`), while `Footer` renders a non-link `<span className="footer-brand">` (`alt="TuHospedaje"`). Both share `padding: 4px 8px` in CSS, which does not substitute for the manual's proportional `1x` clear-space rule; compliance with the rendered `1x` measurement remains pending visual verification.
 
 ### Color and contrast
 
@@ -164,11 +163,13 @@ These conventions are derived from the implemented product. They do not come fro
 
 | Status | Width | Current role |
 |---|---:|---|
-| **Implemented** | `1100px` | SearchResults layout adjustment |
-| **Implemented** | `1024px` | Tablet changes and mobile/touch Admin block |
+| **Implemented** | `1024px` | Header/Home tablet adjustments and mobile/touch Admin block (`<= 1024px`) |
+| **Implemented** | `960px` | Booking two-column to single-column stack (`BookingPage.css`) |
+| **Implemented** | `900px` / `min-width: 901px` | Admin sidebar collapse, ProductDetail layout stack, and Booking desktop gallery aspect ratio |
 | **Implemented** | `768px` | Primary responsive breakpoint; WhatsApp target changes from `56x56px` to `48x48px` and remains fixed |
-| **Implemented** | `600px` | Compact SearchResults adjustment |
-| **Implemented** | `480px` | Small component adjustments |
+| **Implemented** | `640px` | Footer narrow stack (`layout.css`) |
+| **Implemented** | `480px` | Compact component adjustments (Home, ProductDetail, ShareModal, BookingConfirmation, datepicker) |
+| **Implemented** | `390px` / `360px` / `320px` | Narrow mobile card density (`ProductCard.css`, `Home.css`) and `MyReservationsPage` card layout |
 
 Mobile/touch Admin is **not supported by the official academic scope**: US #9 explicitly requires a non-responsive panel and an unavailable message on mobile (Sprint 1, pp. 25–26). The recorded touch-device check at `<=1024px` is an implementation convention, not a PDF-specified breakpoint. This exclusion is not unfinished guest-mobile work.
 
@@ -179,13 +180,13 @@ Guest-facing responsive behavior remains subject to the device criteria in the o
 | Status | Contract |
 |---|---|
 | **Implemented** | Local correction developed on baseline `8d8a722`: ProductDetail displays two months stacked at `<=768px` and side by side above `768px`. The mobile popup sits below the fixed Header, with bounded internal vertical scrolling, narrow gutters and no inline month margins, preserving seven `44x44px` day targets at `320px`. Mocked Chromium checks passed at `320`, `390`, `768`, `769`, and `1440px`; both months, navigation, second-month date selection, occupied-day blocking, keyboard close/reopen and containment were asserted. See the local evidence below; this is not a production or full-story acceptance claim. |
-| **Implemented** | SearchResults keeps controls available while chips summarize applied filters. Chip removal synchronizes controls while preserving result cards, loading, error, empty, pagination, and responsive behavior; the `600px` layout was manually verified. |
+| **Implemented** | `/search` redirects to `/` (`App.jsx`); Home renders URL-driven search results via `useHomeSearchResults`, keeping controls available while category chips toggle active filters without losing loading, error, empty, pagination, or responsive behavior. |
 | **Partially implemented** | One global Footer-mounted WhatsApp action is fixed at lower right on desktop and mobile; the target is `56x56px` above `768px` and `48x48px` at or below it. It preserves its URL and accessible name and is hidden when its environment value is absent. Source inspection is not a new viewport, provider-result or whole-story acceptance check; see reconciliation below. |
 | **Implemented** | `ConfirmDialog` runs on the shared native `<dialog>` primitive (`ModalDialog` using `showModal()`, Safari/WebKit backdrop light-dismiss fallback, safe Cancel initial focus, pending-safe Escape/backdrop guards, and duplicate-confirm protection), and replaces `window.confirm` in `MyReservationsPage` (PR #484). |
 | **Implemented** | `ShareModal` runs on the shared native `<dialog>` primitive (`ModalDialog`, PR #485) with instance-safe name and description, initial Close focus, return focus, native top-layer inertness, Escape and backdrop dismissal, a named `44px` close target, visible focus, and reduced-motion handling. Social actions preserve external identity through tinted borders and backgrounds while petroleum foregrounds provide at least `6.05:1` contrast across verified light-theme states. URLs, copy, image behavior, `target`, and `rel` are preserved. |
 | **Implemented** | ShareModal desktop refinement and mobile presentation at `480x897px` are visually validated. The dialog remains inside the viewport, uses internal scrolling, preserves hierarchy and touch targets, and avoids horizontal overflow. |
 | **Implemented** | `LodgingFormModal` runs on the shared native `<dialog>` primitive (`ModalDialog`, PR #485) with instance-safe dialog naming and description, deterministic initial focus, native top-layer inertness, opener-focus restoration after actual close, and safe Escape/backdrop guards. Meaningful scalar, category, feature, policy, and image changes route close requests through `ConfirmDialog`; cancel restores form focus and confirmed discard closes. Submit/upload pending guards prevent duplicate submit and unsafe close or discard. Focused component, `ImageUpload`, `ConfirmDialog`, and `AdminLodgings` regressions pass alongside frontend lint and build. |
-| **Implemented** | `ProductCard` uses a declared `400x300` (`4:3`) image, omits `loading="lazy"` on above-the-fold cards with `fetchPriority="high"` on the first card while keeping `loading="lazy"` on remaining cards (PR #481), and uses `@container` sizing rules alongside narrow-viewport density padding (PR #486). |
+| **Implemented** | `ProductCard` uses a declared `400x300` (`4:3`) image, omits `loading="lazy"` on above-the-fold cards with `fetchPriority="high"` on the first card while keeping `loading="lazy"` on remaining cards (PR #481), and adapts narrow-viewport density padding via `@media` rules (`768px`, `360px`). (`@container` sizing rules live in `LodgingGallery`, `ReviewsSection`, and `BookingPage` from PR #486.) |
 | **Implemented** | Route chunk failures provide a manual page-reload recovery action. |
 | **Implemented** | Primary CTAs use petroleum `#264653` with light `#F4F4F9` text (`9.19:1`), dark `#333333` hover/active surfaces with light text (`11.52:1`), and an outlined disabled state (`9.19:1`). Orange is reserved as an action accent (active borders, focus ring offsets, badges, highlights, rating stars, calendar selections), with artificial button bottom stripes removed to eliminate UI anti-patterns. The `3px` water-green focus indicator has `3.03:1` contrast against both the default CTA and adjacent light surface, and `3.80:1` against hover/active. Shared, authentication, booking, search, reservation, review, and Admin selectors use the semantic contract; focused contract and behavior tests, full frontend lint, and the production build pass. |
 | **Implemented** | Home search uses an accessible petroleum/light action pair, Spanish-localized date pickers, and a Home-scoped calendar surface with keyboard-visible states and practical day/navigation targets. Login and registration reserve the fixed Header plus stable top and bottom spacing, use natural vertical flow, and keep the Footer after content on short viewports. |
@@ -228,7 +229,7 @@ These technical requirements extend the brand manual; its section 8 already spec
 - Announce introduced errors and status updates when needed.
 - Respect `prefers-reduced-motion`; current product-wide coverage is partial.
 
-SearchResults, ConfirmDialog, ShareModal, and LodgingFormModal have the local accessibility coverage recorded above. Product-wide focus, touch-target, error-association, and reduced-motion coverage remains partial.
+Home search, ConfirmDialog, ShareModal, and LodgingFormModal have the local accessibility coverage recorded above. Product-wide focus, touch-target, error-association, and reduced-motion coverage remains partial.
 
 ### Contract test files
 
@@ -314,7 +315,7 @@ With explicit human approval, only the new E2E assertion requiring focus to retu
 
 ## Adoption path
 
-- [x] Preserve the completed SearchResults state and responsive slice.
+- [x] Consolidate search results into Home (`useHomeSearchResults`, `/search` redirecting to `/`) with responsive breakpoints and category chips.
 - [x] Preserve the recorded WhatsApp/Footer behavior checks as historical evidence; official US #34 placement/provider acceptance remains subject to the reconciliation above.
 - [x] Preserve ConfirmDialog accessibility behavior.
 - [x] Preserve ShareModal accessibility behavior.

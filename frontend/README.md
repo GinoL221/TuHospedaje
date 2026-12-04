@@ -70,7 +70,7 @@ Las rutas se declaran en [`src/App.jsx`](src/App.jsx):
 
 - Públicas: `/`, `/search` (redirige al inicio conservando la búsqueda), `/login`, `/register`, `/lodgings/:id`, `/unauthorized` y la ruta de no encontrado.
 - Requieren autenticación: `/booking/:lodgingId`, `/booking/confirmation`, `/my-reservations` y `/favorites`.
-- Requiere rol ADMIN: `/administración`. `/admin` es un alias que redirige a la ruta canónica. Ambas rutas quedan dentro del guard `RequireAdmin` (`App.jsx:82-89`), de modo que una visita anónima a `/admin` termina en `/login` y no en el panel. En esas rutas el shell público no se renderiza: `App.jsx:37-40` detecta los prefijos `/administración` y `/admin` y suprime `Header` y `Footer` (`App.jsx:49-51` y `App.jsx:94-96`).
+- Requiere rol ADMIN: `/administración`. `/admin` es un alias que redirige a la ruta canónica. Ambas rutas quedan dentro del guard `RequireAdmin` (`App.jsx:82-88`), de modo que una visita anónima a `/admin` termina en `/login` y no en el panel. En esas rutas el shell público no se renderiza: `App.jsx:37-40` detecta los prefijos `/administración` y `/admin` y suprime `Header` y `Footer` (`App.jsx:49-53` y `App.jsx:94-98`).
 
 Pantallas principales:
 
@@ -94,7 +94,7 @@ Pantallas principales:
 - [`src/services/adminCatalogService.js`](src/services/adminCatalogService.js): operaciones del catálogo administrativo.
 - [`src/services/categoryService.js`](src/services/categoryService.js): categorías públicas.
 
-Los guards [`src/components/RequireAuth.jsx`](src/components/RequireAuth.jsx) y [`src/components/RequireAdmin.jsx`](src/components/RequireAdmin.jsx) protegen los recorridos que requieren sesión o rol. Mientras la sesión se resuelve, ambos muestran `RouteLoadingFallback` (`RequireAuth.jsx:9`, `RequireAdmin.jsx:11`). Una visita anónima a cualquier recorrido protegido va a `/login` con la ruta de origen en `from` y un mensaje para la persona usuaria (`RequireAuth.jsx:11-19`, `RequireAdmin.jsx:13-21`); quien inicia sesión sin rol `ADMIN` es enviado a `/unauthorized` (`RequireAdmin.jsx:25`).
+Los guards [`src/components/RequireAuth.jsx`](src/components/RequireAuth.jsx) y [`src/components/RequireAdmin.jsx`](src/components/RequireAdmin.jsx) protegen los recorridos que requieren sesión o rol. Mientras la sesión se resuelve, ambos muestran `RouteLoadingFallback` (`RequireAuth.jsx:9`, `RequireAdmin.jsx:9`). Una visita anónima a cualquier recorrido protegido va a `/login` con la ruta de origen en `from` y un mensaje para la persona usuaria (`RequireAuth.jsx:11-23`, `RequireAdmin.jsx:11-23`); quien inicia sesión sin rol `ADMIN` es enviado a `/unauthorized` (`RequireAdmin.jsx:25`).
 
 ## Testing y cobertura
 

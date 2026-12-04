@@ -1,5 +1,7 @@
 # Browser and CI Evidence — Current Academic Candidate
 
+> **Registro histórico.** Este inventario registra la evidencia de navegador y CI del corte histórico `18d9898` / `origin/main@a430c73` (anterior a `v1.0.0`). Las menciones a «Current remote main» abajo corresponden a ese corte, no al estado actual (`v1.1.1` en `main@9a12551`); para la evolución posterior, consultá [bitacora-del-proyecto.md](../bitacora-del-proyecto.md).
+
 ## Candidate identity and evidence boundary
 
 **Local integration, not a new test run:** `main` now contains `18d98980b2b3f97a3ade9debe0ca81aba1b96c26` after an authorized fast-forward preserving 20 commits. `origin/main` remains at `a430c73938663df2d7c72eb23b9e730d25c3a48a`. No push, deployment, or new tests/build/lint/browser/login are claimed. US #30's Verified local result remains tied to `1244af6`; no acceptance run is claimed for local main `18d9898`. Historical references to pinned main below mean the published `a430c739` cut.

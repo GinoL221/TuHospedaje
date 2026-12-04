@@ -1,8 +1,8 @@
 ---
 title: "Bitácora del Proyecto"
-subtitle: "TuHospedaje — de la base del sistema a la versión 1.0.1"
+subtitle: "TuHospedaje — de la base del sistema a la versión 1.1.1"
 author: "Equipo de Desarrollo"
-date: "Noviembre 2026"
+date: "Diciembre 2026"
 ---
 
 # BITÁCORA DEL PROYECTO — TUHOSPEDAJE
@@ -11,7 +11,7 @@ date: "Noviembre 2026"
 
 Esta bitácora cuenta en orden cronológico cómo se construyó TuHospedaje: qué se entregó en cada etapa, qué se decidió y por qué, qué quedó fuera a propósito y qué no se comprobó. Cada hito cita su fuente (commit, pull request o documento) para que pueda verificarse.
 
-- **Corte:** 2026-11-25. Todos los hitos hasta `main@7f4e846` están integrados: las tareas T1 a T14 cerraron en `main@c9d91d0` y el tag `v1.0.1` (`bd3bc43`), seguidas por el cierre del contrato `409`, la documentación técnica de backend/API/frontend, la higiene de compilación y el primer lote de `NullAway` (PRs #453 a #474), el inicio rápido para corrección académica (PR #476), la modernización de Playwright E2E y CI (PRs #478 a #480) y la modernización del frontend con `modern-web-guidance` (PRs #481 a #486).
+- **Corte:** 2026-12-04. Todos los hitos hasta `main@9a12551` (tag `v1.1.1` y limpieza final de entrega) están integrados: las tareas T1 a T14 cerraron en `main@c9d91d0` y el tag `v1.0.1` (`bd3bc43`), seguidas por el cierre del contrato `409`, la documentación técnica, la higiene de compilación y el primer lote de `NullAway` (PRs #453 a #474), el inicio rápido para corrección académica (PR #476), la modernización de Playwright E2E y CI (PRs #478 a #480), la modernización del frontend con `modern-web-guidance` (PRs #481 a #486), la publicación de los releases **v1.1.0** (`ae2ae02`, PR #488) y **v1.1.1** (`1a66703`, PRs #489 a #491), y la exclusión de archivos locales de herramientas en la raíz del repositorio (`9a12551`, PR #492).
 - **Alcance:** resume y enlaza los informes y planes de prueba de cada sprint. No los reemplaza ni redefine el alcance de [product.md](../../product.md).
 - **Límite:** no afirma que el sistema esté desplegado ni verificado en producción. La sección 9 detalla qué falta comprobar.
 
@@ -33,6 +33,9 @@ Esta bitácora cuenta en orden cronológico cómo se construyó TuHospedaje: qu�
 | 2026-11-11 | Release **v1.0.1** (T14) con entregables regenerados | PR #451, tag `v1.0.1` en `bd3bc43` |
 | 2026-11-12 a 11-17 | Cierre posterior a v1.0.1: contrato 409, docs de API/backend, guards de compilación y NullAway lote 1 | PR #453 a #474, `main@53d554a` |
 | 2026-11-18 a 11-19 | Inicio rápido para corrección académica (`dev-setup.sh`, huésped demo) | PR #476, `main@f3d5eba` |
+| 2026-11-24 a 11-25 | Modernización de Playwright E2E/CI y frontend (`modern-web-guidance`) | PR #478 a #486, `main@7f4e846` |
+| 2026-11-25 a 11-26 | Sincronización de entregables y release **v1.1.0** | PR #487, #488, tag `v1.1.0` en `ae2ae02` |
+| 2026-12-02 | Limpieza de seguimiento interno, fix grilla móvil en Home, release **v1.1.1** y limpieza final de raíz | PR #489 a #492, tag `v1.1.1` en `1a66703`, `main@9a12551` |
 | 2026-11-24 | Modernización de Playwright E2E y CI (Ubuntu Noble, `mobile-webkit`, `axe-core` WCAG AA y snapshots visuales) | PR #478 a #480, `main@721fee2` |
 | 2026-11-24 a 11-25 | Modernización frontend (`modern-web-guidance`): LCP, tokens/tablas Admin, autofill/ARIA, `<dialog>` nativo y `@container` | PR #481 a #486, `main@7f4e846` |
 
@@ -143,7 +146,20 @@ Tras el corte documental de `#475` (`2113c00`) se sumaron el arranque simplifica
 | #484 y #485 | Primitiva `<dialog>` nativa (`ModalDialog` con `showModal()` y fallback para Safari/WebKit), migración de `ConfirmDialog`, los 3 modales Admin, `ShareModal`, `GalleryModal`, `UserProfileModal` y `LodgingFormModal`, y reemplazo de `window.confirm` en `MyReservationsPage` |
 | #486 | Container queries (`@container`) en `LodgingGallery`, `ProductCard`, `ReviewsSection` y `BookingPage`, y cierre accesible por `Escape`/click externo con retorno de foco en el menú mobile de `Header` |
 
-Al cierre de esta etapa `main` quedó en `7f4e846` con los 7 jobs de CI en verde en el run `45646830494` (`frontend`, `backend`, `e2e` en `chromium`, `firefox`, `mobile-chromium` y `mobile-webkit`, y `containers`). Sin nuevo tag publicado ni despliegue en producción.
+Al cierre de esta etapa `main` quedó en `7f4e846` con los 7 jobs de CI en verde en el run `45646830494` (`frontend`, `backend`, `e2e` en `chromium`, `firefox`, `mobile-chromium` y `mobile-webkit`, y `containers`).
+
+### 6.5 Releases v1.1.0, v1.1.1 y limpieza final de entrega (2026-11-25 a 2026-12-04)
+
+| PR | Cambio |
+| --- | --- |
+| #487 | Sincronización documental de la bitácora, PDF de entregables y `DESIGN.md` hasta `main@7f4e846` (`main@e7a3e9d`) |
+| #488 | Release **v1.1.0**: alineación de manifiestos y versión OpenAPI a `1.1.0`, tag anotado `v1.1.0` y publicación en GHCR (`main@ae2ae02`) |
+| #489 | Exclusión de los artefactos internos de seguimiento del repositorio entregado (`.gitignore`) y limpieza de sus citas en la bitácora (`main@0fcb331`) |
+| #490 | Corrección del desborde horizontal en Home móvil cuando fallan imágenes de tarjetas (`minmax(0, 1fr)` en `Home.css`, `max-width: 100%` en `ProductCard.css` y E2E en `mobile-shell.spec.js`, `main@36120b0`) |
+| #491 | Release **v1.1.1**: alineación de versión a `1.1.1`, tag anotado `v1.1.1`, GitHub Release `Latest` y publicación en GHCR (`main@1a66703`) |
+| #492 | Exclusión de archivos locales de herramientas de asistencia de la raíz del repositorio entregado y actualización del guard en `tools/tests/test_repo_hygiene.py` (`main@9a12551`) |
+
+Al cierre de esta etapa `main` quedó en `9a12551` con el CI 7/7 en verde (sin despliegue en producción externa).
 
 ## 7. Decisiones
 

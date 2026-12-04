@@ -69,10 +69,10 @@ Esta guía registra la verificación manual y el characterization testing realiz
 | 7 | Recargar la página (F5) estando logueado | Sesión persiste, no te desloguea | |
 | 8 | Editar manualmente el token en `localStorage` con un string inválido y recargar | **(conocido, histórico)** Sesión cae a estado "no logueado" en silencio — corresponde al flujo JWT previo a Sprint 4 | |
 
-**Notas de este TC:**
-si entro a un alojamiento no estando logueado me logueo desde el boton donde deberia estar el de reservas, cuando inicio sesion no vuelvo ahi me devuelve al /home
-file:///home/ginopc/Imágenes/Capturas de pantalla/Captura de pantalla_20260619_021026.png cuando inicio sesion con un mail no registrado despues de anteriormente haber iniciado con otro mail me muestra esto (no probe si muestra lo mismo si anteriromente no me logue con otro user)
-Los demas los probe y pasaron correctamente
+**Notas de este TC (históricas, corte previo a Sprint 4):**
+- Desde el botón de reserva sin sesión, el login redirigía a `/home` en vez de volver al alojamiento de origen (ver resumen abajo).
+- Al iniciar sesión con un email no registrado tras haber tenido una sesión previa con otro usuario, aparecía el aviso de sesión expirada en lugar de credenciales inválidas.
+- El resto de los pasos pasó correctamente.
 ---
 
 ## TC-FT02: Búsqueda y filtrado
@@ -112,11 +112,8 @@ La búsqueda actual se renderiza en Home y toma la URL como fuente de verdad. Lo
 | 8 | Intentar reservar fechas que se solapan con una reserva existente | Error visible, reserva no se crea | |
 | 9 | Verificar el campo de teléfono en el formulario | **(conocido)** El `<label>` no está asociado al input vía `htmlFor`/`id` — funciona igual, pero un lector de pantalla no anunciaría el label correctamente | |
 
-**Notas de este TC:**
-no me deja pedir una reserva por una sola noche
-9. no entendi bien, pero no me deja crear una reserva sin completar el telefono, si ya registre uno anteriormente toma ese y lo autocompleta en /booking/:id, comportamiento esperado entiendo
-
-el resto ok
+**Notas de este TC (históricas):**
+- La reserva por una sola noche quedó bloqueada en ese corte; el autocompletado del teléfono tras registrarlo funcionó según lo esperado. El resto de los pasos pasó correctamente.
 ---
 
 ## TC-FT04: Favoritos
@@ -133,11 +130,8 @@ el resto ok
 | 5 | Quitar un favorito desde `/favorites` | Item desaparece de la lista | |
 | 6 | Provocar un fallo de red al quitar un favorito desde `/favorites` | **(conocido — comportamiento distinto a `ProductCard`)** El item NO desaparece, pero tampoco aparece ningún mensaje de error visible — solo queda en consola | |
 
-**Notas de este TC:**
-3. no se si lo hice bien al test, pero bajando la base de datos no me deja agregar a favoritos
-6. igual no me deja hacer nada cuando esta desconectada de la BD
-
-el resto de los test los pasa
+**Notas de este TC (históricas):**
+- Los pasos 3 y 6 (simulando corte de BD) impidieron operar normalmente sin servidor; el resto de los pasos pasó correctamente.
 ---
 
 ## TC-FT05: Mis reservas y reviews
@@ -153,8 +147,8 @@ el resto de los test los pasa
 | 4 | Dejar una review nueva con 1 a 5 estrellas | Review se agrega a la lista | |
 | 5 | Intentar enviar una review sin seleccionar estrellas | Validación impide el envío | |
 
-**Notas de este TC:**
-pasa los test, tendriamos que agregar una notificacion de confrimacion de que se va pisar la reseña
+**Notas de este TC (históricas):**
+- El flujo pasa; se anotó como mejora posible avisar si se sobrescribe una reseña existente.
 ---
 
 ## TC-FT06: Admin — Usuarios y Alojamientos
@@ -173,10 +167,8 @@ pasa los test, tendriamos que agregar una notificacion de confrimacion de que se
 | 7 | Eliminar un alojamiento | Confirmación vía diálogo **in-app** (`ConfirmDialog`), distinto al de usuarios | |
 | 8 | Provocar un error al guardar un alojamiento (ej. nombre vacío) | Error inline visible debajo del campo (`.form-error`), sin `alert()` | |
 
-**Notas de este TC:**
-5. Crea el alojamiento pero no sube la imagen
-
-el resto de los test los pasa
+**Notas de este TC (históricas):**
+- En el paso 5 la imagen no se subía en ese corte; el resto de los pasos pasó correctamente.
 ---
 
 ## TC-FT07: Admin — Categorías, Features, Políticas y Reservas
@@ -194,12 +186,10 @@ el resto de los test los pasa
 | 6 | Ir a `/admin` → tab de Reservas | Lista histórica de reservas de TODOS los usuarios, sin acciones administrativas; la implementación actual consulta la lista con filtros, ordenamiento y paginación server-driven | |
 | 7 | Confirmar el estado de loading al entrar a la tab de Reservas | Mensaje "Cargando reservas..." visible brevemente antes de la lista | |
 
-**Notas de este TC:**
-5. no deberia ser obligatorio?
-6. deberiamos agregarle funciones, pero el test lo pasa ok
-7. carga demasiado rapido para verlo
-
-file:///home/ginopc/Imágenes/Capturas de pantalla/Captura de pantalla_20260619_033551.png hay que mejorar esto, es complicado seleccionar uno
+**Notas de este TC (históricas):**
+- Paso 5: se anotó revisar si la descripción de política debía ser obligatoria; el selector visual de íconos resultaba incómodo en ese corte (posteriormente reemplazado por `IconPicker` con búsqueda).
+- Paso 6: pasó en lectura; la gestión administrativa actual usa tabla paginada server-driven.
+- Paso 7: el estado de carga resultó demasiado breve para observarlo a simple vista.
 ---
 
 ## Resumen final
@@ -217,7 +207,7 @@ file:///home/ginopc/Imágenes/Capturas de pantalla/Captura de pantalla_20260619_
 **Bugs nuevos encontrados (no documentados por la suite — código de producción, no gap de testing):**
 
 1. **Login no preserva el redirect de origen** (TC-FT01.5) — entrando a un alojamiento sin sesión y logueándose desde el botón donde debería estar "Reservar", al loguearse exitosamente vuelve a `/home` en vez de al alojamiento de origen. El flujo `location.state.from` no se preserva en este punto de entrada específico.
-2. **Mensaje "Sesión expirada" engañoso en login fallido** (TC-FT01.6) — loguearse con un email no registrado, después de haber tenido una sesión previa con otro usuario, muestra el banner "Sesión expirada" en vez de un mensaje de credenciales inválidas. Probablemente el listener de `auth:unauthorized` se dispara donde no corresponde. Ver captura: `Captura de pantalla_20260619_021026.png`.
+2. **Mensaje "Sesión expirada" engañoso en login fallido** (TC-FT01.6) — loguearse con un email no registrado, después de haber tenido una sesión previa con otro usuario, mostraba el banner "Sesión expirada" en vez de un mensaje de credenciales inválidas (listener de `auth:unauthorized`).
 3. **No se puede reservar 1 sola noche** (TC-FT03.6) — el texto pluraliza bien ("1 noche"), pero el submit con ese rango de fechas no se deja completar. Hay una validación (frontend o backend) bloqueando el caso de 1 noche que el characterization test no llegó a ejercitar (solo verificó el texto, no el submit).
 4. **La imagen no se sube al crear un alojamiento** (TC-FT06.5) — el alojamiento se crea correctamente pero sin imagen asociada.
 
