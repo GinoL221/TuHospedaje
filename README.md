@@ -208,11 +208,11 @@ docker compose --env-file deploy/dev.env \
   -f compose.yaml -f compose.dev.yaml up -d db
 ```
 
-Configurá los archivos locales a partir de [`backend/.env.example`](backend/.env.example) y [`frontend/.env.example`](frontend/.env.example). Luego iniciá cada proceso en su propio terminal:
+Configurá los archivos locales a partir de [`backend/.env.example`](backend/.env.example) y [`frontend/.env.example`](frontend/.env.example). Luego iniciá cada proceso en su propio terminal (activando el perfil `dev` en el backend para usar `127.0.0.1:3307/tuhospedaje_dev` y `app.cookie.secure=false`; sin `dev`, Spring usa `localhost:3306/tuhospedaje` y cookies `Secure`):
 
 ```bash
 cd backend
-./mvnw spring-boot:run
+SPRING_PROFILES_ACTIVE=dev ./mvnw spring-boot:run
 ```
 
 ```bash
@@ -282,7 +282,7 @@ Este repositorio documenta y configura estos controles. Que estén escritos aqu�
 | Entrega real de correo | Outbox y SMTP configurables con `TUHOSPEDAJE_EMAIL_OUTBOX_ENABLED` y `MAIL_SMTP_ENABLED` | No comprobado: sin SMTP real no hay evidencia de recepción |
 | Backups externos | Scripts y runbook en [ops/mariadb](ops/mariadb/README.md) y [ops/uploads](ops/uploads/README.md) | No comprobado: no hay ejecución productiva registrada |
 | Imágenes canónicas | Montaje local opcional; los JPEG maestros no forman parte del repositorio | No comprobado: no hay publicación productiva de los JPEG canónicos |
-| Imágenes de contenedor | Build, escaneo Trivy y publicación en GHCR desde CI | Comprobado en CI para v1.0.0; el despliegue en un host propio no se registra |
+| Imágenes de contenedor | Build, escaneo Trivy y publicación en GHCR desde CI | Comprobado en CI hasta v1.1.1; el despliegue en un host propio no se registra |
 
 El volumen `tuhospedaje-prod-db` persiste entre recreaciones. Para una detención normal:
 
@@ -373,7 +373,7 @@ Las corridas locales reutilizan `tuhospedaje-dev-seeded`. Si el estado acumulado
 - [`docs/README.md`](docs/README.md): índice general de documentación y jerarquía de fuentes.
 - [`docs/markdown/api-reference.md`](docs/markdown/api-reference.md): referencia de la API HTTP (50 operaciones verificadas contra `/v3/api-docs`). En desarrollo, Swagger UI está en `http://localhost:8080/swagger-ui/index.html` y el esquema OpenAPI en `/v3/api-docs`; no hay colección Postman en el repositorio porque Swagger/OpenAPI la reemplaza.
 - [`docs/markdown/backend-architecture.md`](docs/markdown/backend-architecture.md): arquitectura del backend.
-- [`docs/markdown/bitacora-del-proyecto.md`](docs/markdown/bitacora-del-proyecto.md): bitácora del proyecto desde el Sprint 1 hasta `main@7f4e846` (v1.0.1 y modernización E2E/frontend).
+- [`docs/markdown/bitacora-del-proyecto.md`](docs/markdown/bitacora-del-proyecto.md): bitácora del proyecto desde el Sprint 1 hasta `main@9a12551` (v1.1.1 y limpieza final de entrega).
 - [`docs/markdown/delivery/current-main.md`](docs/markdown/delivery/current-main.md): registro histórico de la entrega académica del corte `18d9898` (anterior a v1.0.0). No describe el `main` actual; el historial y las verificaciones ligadas a ese SHA viven aquí.
 - [`product.md`](product.md): resumen de alcance subordinado a los PDF originales; recorridos de demostración, excepción móvil de Admin e incrementos posteriores.
 - [`DESIGN.md`](DESIGN.md): traducción técnica de identidad, convenciones registradas y diferencias pendientes frente a los requisitos oficiales; no sustituye su aceptación.

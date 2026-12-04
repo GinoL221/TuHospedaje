@@ -9,7 +9,7 @@ La demostración usa un entorno local descartable. El hardening operativo de pro
 ## Preparación
 
 1. Confirmar que el checkout contiene la revisión destinada a la demostración.
-2. Crear la base demo y cargar el seed siguiendo la sección **Datos de demo** del [README](../../../README.md).
+2. Crear la base demo y cargar el seed siguiendo la sección **Datos demo opcionales** del [README](../../../README.md).
 3. Verificar que las imágenes canónicas estén disponibles en el directorio externo configurado. Si no están, usar los placeholders y omitir el escenario visual de imágenes canónicas.
 4. Iniciar el backend con el perfil `dev` en `http://localhost:8080`.
 5. Iniciar el frontend en `http://localhost:5173`.
@@ -23,7 +23,7 @@ El usuario administrador de demo usa la credencial de desarrollo documentada en 
 
 - Abrir la página inicial.
 - Mostrar las tarjetas de alojamientos y el formulario de búsqueda.
-- Buscar por ciudad, fechas y cantidad de huéspedes.
+- Buscar por ciudad y fechas (check-in y check-out).
 - Abrir un resultado y mostrar nombre, ubicación, precio, descripción, características, políticas, galería y disponibilidad.
 - Intentar reservar sin sesión: el flujo debe llevar a iniciar sesión.
 
@@ -84,7 +84,7 @@ No usar una base productiva ni credenciales reales para este recorrido.
 - Abrir DevTools con un viewport móvil de `390x844`.
 - Mostrar el menú móvil, la navegación y el recorrido de **Mis reservas** sin overflow horizontal.
 - Mostrar brevemente el plan de pruebas y los resultados automatizados.
-- Resaltar que la validación observada de la entrega cubre backend, frontend, Chromium, Firefox, mobile Chromium y el escaneo de imágenes de contenedor.
+- Resaltar que la validación observada de la entrega cubre backend, frontend, Chromium, Firefox, mobile Chromium, mobile WebKit y el escaneo de imágenes de contenedor.
 
 **Evidencia:** TC-45, TC-46 y TC-47; resumen de ejecución de [sprint-4-test-plan.md](sprint-4-test-plan.md).
 
@@ -123,4 +123,4 @@ Los escenarios de imágenes canónicas sin sus JPEG maestros externos, SMTP sin 
 - Las imágenes canónicas externas no se presentan como verificadas cuando faltan los JPEG maestros; usar placeholders y dejar constancia de la omisión.
 - Con el outbox o SMTP deshabilitados, las filas `PENDING` en `email_outbox` prueban la solicitud de envío, no la recepción en un buzón. La entrega real requiere habilitar ambos flags y configurar Mailtrap u otro servidor SMTP.
 - La existencia de `ops/mariadb/backup.sh` y `restore-verify.sh` documenta el procedimiento, pero no prueba una ejecución real de backup/restore.
-- `backend/.env.example` fue actualizado manualmente con una plantilla sanitizada; esta sesión no leyó ni verificó el archivo local porque la política de seguridad bloqueó esa ruta.
+- `backend/.env.example` provee una plantilla sanitizada con marcadores de posición para ejecución local sin secretos reales.

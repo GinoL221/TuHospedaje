@@ -2,7 +2,7 @@
 
 > This document describes the backend as it is built today in `backend/src/main/java/com/tuhospedaje`. Every claim cites `path:line` against the current code; nothing is derived from sprint reports or historical definitions. Line numbers may drift with future edits; the cited file is always authoritative.
 
-Verified stack: Spring Boot 4.0.8 (`backend/pom.xml:7`), Jakarta Servlet API, Spring Security, Spring Data JPA on MariaDB, Flyway, Lombok.
+Verified stack: Spring Boot 4.0.8 (`backend/pom.xml:8`), Jakarta Servlet API, Spring Security, Spring Data JPA on MariaDB, Flyway, Lombok.
 
 ## 1. Package layout
 
@@ -29,7 +29,7 @@ The chain is built in `SecurityConfig.securityFilterChain` (`configuration/Secur
 
 **Filter order.** Three filters are registered before the `UsernamePasswordAuthenticationFilter` anchor, in this order (`SecurityConfig.java:135-137`):
 
-1. `authRateLimitFilter` — per-IP and per-email ceiling for `POST /api/auth/login` and `POST /api/auth/register` (`configuration/AuthRateLimitFilter.java:118`).
+1. `authRateLimitFilter` — per-IP and per-email ceiling for `POST /api/auth/login` and `POST /api/auth/register` (`configuration/AuthRateLimitFilter.java:150-180`).
 2. `refreshRateLimitFilter` — per-IP-only ceiling for `POST /api/auth/refresh` (`configuration/RefreshRateLimitFilter.java:49`).
 3. `jwtAuthenticationFilter` — authentication from the HTTP-only `ACCESS_TOKEN` cookie (`configuration/JwtAuthenticationFilter.java:26-79`).
 
@@ -56,17 +56,20 @@ The working rule: domain services keep an interface so they can be tested and su
 
 ## 4. Three locking strategies
 
-**Optimistic (`@Version`).** `Reservation.java:63`, `Lodging.java:79` and `RefreshTokenFamily.java:68` carry `@Version` columns: two concurrent writes to the same row produce `ObjectOptimisticLockingFailureException`, translated to 409 by `GlobalExceptionHandler` (`exception/GlobalExceptionHandler.java:226-230`).
+**Optimistic (`@Version`).** `Reservation.java:63`, `Lodging.java:79` and `RefreshTokenFamily.java:68` carry `@Version` columns: two concurrent writes to the same row produce `ObjectOptimisticLockingFailureException`, translated to 409 by `GlobalExceptionHandler` (`exception/GlobalExceptionHandler.java:222-226`).
 
-**Pessimistic write.** Three queries use `@Lock(LockModeType.PESSIMISTIC_WRITE)`:
+**Pessimistic locking.** Eight queries across six repositories use `@Lock(LockModeType.PESSIMISTIC_WRITE)` (plus one `PESSIMISTIC_READ`):
 
-- `LodgingRepository.findByIdForUpdate` (`repository/LodgingRepository.java:40-42`).
-- `ReservationRepository.lockByLodgingIdAndStatus` and `findByIdForUpdate` (`repository/ReservationRepository.java:34-37,52-54`).
+- `LodgingRepository.findByIdForUpdate` (`repository/LodgingRepository.java:44-46`).
+- `ReservationRepository.lockByLodgingIdAndStatus` and `findByIdForUpdate` (`repository/ReservationRepository.java:35-37,52-54`).
 - `RefreshTokenFamilyRepository.findByIdForUpdate` (`repository/RefreshTokenFamilyRepository.java:17-19`).
+- `RefreshTokenRepository.findByIdForUpdate` (`PESSIMISTIC_WRITE`, `repository/RefreshTokenRepository.java:20-22`) and `findByPredecessorId` (`PESSIMISTIC_READ`, `:18-19`).
+- `AdminInvariantLockRepository.lockById` (`repository/AdminInvariantLockRepository.java:16-18`).
+- `UserRepository.lockByEmail` and `lockEnabledAdminsInIdOrder` (`repository/UserRepository.java:22-24,30-32`).
 
 `createReservation` locks the **parent lodging row**, not the reservations: `ReservationServiceImpl.java:93-98` explains why — it serializes concurrent reservation attempts for the same lodging even when zero reservations exist (locking reservations would match no rows and would not prevent the first double booking). The repository comment adds that InnoDB gap-locks the indexed `lodging_id` range, serializing inserts even when the result set is empty (`ReservationRepository.java:29-33`). The order at `ReservationServiceImpl.java:97,106-110`: `findByIdForUpdate` on the lodging, then `lockByLodgingIdAndStatus` over CONFIRMED reservations for the overlap check.
 
-**Read paths deliberately stay lock-free.** Reads never touch the pessimistic queries: search and `checkAvailability` use the non-locking `findByLodgingIdAndStatus` (`ReservationServiceImpl.java:105`; `LodgingQueryServiceImpl.java:242`), and the history, admin and detail queries read under `@Transactional(readOnly = true)` without locks (`ReservationServiceImpl.java:143-220`). The cost of serializing reads against reservation writes is only paid inside `createReservation` and `cancelReservation` (`ReservationServiceImpl.java:62`, where the lock targets the reservation row being cancelled).
+**Read paths deliberately stay lock-free.** Reads never touch the pessimistic queries: `search` filters availability via a JPA `NOT EXISTS` subquery (`LodgingQueryServiceImpl.java:211-222`), `checkAvailability` uses the non-locking `findByLodgingIdAndStatus` (`LodgingQueryServiceImpl.java:243`), and the history, admin and detail queries read under `@Transactional(readOnly = true)` without locks (`ReservationServiceImpl.java:143-220`). The cost of serializing reads against reservation writes is only paid inside `createReservation` and `cancelReservation` (`ReservationServiceImpl.java:62`, where the lock targets the reservation row being cancelled).
 
 ## 5. Refresh token families
 
@@ -82,9 +85,9 @@ The logic lives in `RefreshSessionServiceImpl` (`service/impl/RefreshSessionServ
 
 - **Claim by lease token**: `claimBatch` generates a random UUID lease token and `leaseUntil = now + leaseDuration` (5 minutes by default, `configuration/EmailOutboxProperties.java:31`), then claims the batch with both values (`service/impl/EmailOutboxTransactionService.java:36-50`). The SQL (`repository/EmailOutboxRepositoryImpl.java:16-63`) selects rows with `FOR UPDATE SKIP LOCKED` — rows that are `PENDING` (or `PROCESSING` with an expired lease) — and flips them to `PROCESSING` with the token and `lease_until`. The `@Transactional` on `claimBatch` commits the claim on its own.
 - **Every outcome written in `REQUIRES_NEW`**: `markDelivered`, `releaseForRetry` and `markFailed` each open their own transaction (`EmailOutboxTransactionService.java:57-72`). Because the claim is already committed, a dispatcher crash between the SMTP submit and the outcome write cannot roll the claim back; the row stays `PROCESSING` until its lease expires and a later cycle re-claims it — hence the by-design at-least-once semantics with possible duplicates after a crash.
-- **Ownership via lease token**: every outcome updates by `id + lease_token` (`markDelivered(id, token, ...)` etc.); an update count of 0 means the lease changed hands and the result is discarded with a `stale_owner_rejected` log (`service/impl/EmailOutboxDispatcher.java:144-147,160-177,180-183`).
-- **Backoff**: a per-attempt list, by default 1 m / 5 m / 15 m / 1 h (`EmailOutboxProperties.java:37-41`; active values at `backend/src/main/resources/application.properties:159-162`), applied on `releaseForRetry` as `nextAttemptAt = outcomeTime + backoff[attempt - 1]` (`EmailOutboxDispatcher.java:170-171`). Beyond `maxAttempts` (5 by default, `EmailOutboxProperties.java:34`) or on a non-retryable failure, the row moves to `FAILED` (`EmailOutboxDispatcher.java:156-168`).
-- **Cycle and cleanup**: `EmailOutboxScheduler` polls with a `fixedDelay` of `tuhospedaje.email-outbox.poll-interval` over every `EmailOutboxType`, and cleans up completed rows past retention with a second `fixedDelay` (`service/impl/EmailOutboxScheduler.java:25-49`; 30-day retention, `EmailOutboxProperties.java:44,74-82`). The whole subsystem activates with `tuhospedaje.email-outbox.enabled=true` (`EmailOutboxScheduler.java:12`), and the dispatcher bean exists only when an `EmailTransport` bean exists (`EmailOutboxDispatcher.java:9-10`).
+- **Ownership via lease token**: every outcome updates by `id + lease_token` (`markDelivered(id, token, ...)` etc.); an update count of 0 means the lease changed hands and the result is discarded with a `stale_owner_rejected` log (`service/impl/EmailOutboxDispatcher.java:53-56,70-73,80-83,88-91`).
+- **Backoff**: a per-attempt list, by default 1 m / 5 m / 15 m / 1 h (`EmailOutboxProperties.java:37-41`; active values at `backend/src/main/resources/application.properties:159-162`), applied on `releaseForRetry` as `outcomeTime.plus(backoff.get(attempt - 1))` (`EmailOutboxDispatcher.java:78-79`). Beyond `maxAttempts` (5 by default, `EmailOutboxProperties.java:34`) or on a non-retryable failure, the row moves to `FAILED` (`EmailOutboxDispatcher.java:68-76`).
+- **Cycle and cleanup**: `EmailOutboxScheduler` polls with a `fixedDelay` of `tuhospedaje.email-outbox.poll-interval` over every `EmailOutboxType`, and cleans up completed rows past retention with a second `fixedDelay` (`service/impl/EmailOutboxScheduler.java:25-49`; 30-day retention, `EmailOutboxProperties.java:44,58`). The whole subsystem activates with `tuhospedaje.email-outbox.enabled=true` (`EmailOutboxScheduler.java:12`), and the dispatcher bean exists only when an `EmailTransport` bean exists (`EmailOutboxDispatcher.java:17-18`).
 
 Active outbox backoff values are configured in `backend/src/main/resources/application.properties:159-162`.
 
@@ -97,10 +100,10 @@ There are **two independent filter limiters** (plus the per-family ceiling from 
 
 Shared details:
 
-- **8192-byte body cap**: `MAX_BODY_BYTES` (`AuthRateLimitFilter.java:109`). An empty, malformed or oversized body never produces a 4xx from the filter: `extractEmailKey` returns `null` and the request degrades to IP-only keying; the downstream controller still answers with its normal 400 by re-reading the buffered body (`AuthRateLimitFilter.java:182-200`). The body is wrapped in a hand-rolled re-readable wrapper rather than `ContentCachingRequestWrapper` (`AuthRateLimitFilter.java:203-215`).
-- **Fixed window with lazy sweep**: per-minute counters in a `ConcurrentHashMap`, swept inline when the map exceeds `MAX_TRACKED_KEYS = 10_000`, guarded by an `AtomicBoolean` so exactly one thread sweeps (`AuthRateLimitFilter.java:171,280-288`; the same algorithm in `security/FixedWindowRateLimiter.java:23-58`, consumed by `RefreshRateLimitFilter` and the family ceiling).
+- **8192-byte body cap**: `MAX_BODY_BYTES` (`AuthRateLimitFilter.java:110`). An empty, malformed or oversized body never produces a 4xx from the filter: `extractEmailKey` returns `null` and the request degrades to IP-only keying; the downstream controller still answers with its normal 400 by re-reading the buffered body (`AuthRateLimitFilter.java:189-208`). The body is wrapped in a hand-rolled re-readable wrapper rather than `ContentCachingRequestWrapper` (`AuthRateLimitFilter.java:211-225`).
+- **Fixed window with lazy sweep**: per-minute counters in a `ConcurrentHashMap`, swept inline when the map exceeds `MAX_TRACKED_KEYS = 10_000`, guarded by an `AtomicBoolean` so exactly one thread sweeps (`AuthRateLimitFilter.java:104,278-288`; the same algorithm in `security/FixedWindowRateLimiter.java:23-58`, consumed by `RefreshRateLimitFilter` and the family ceiling).
 - **Matching hardening**: a case-insensitive path parser, a matcher accepting both the bare and trailing-slash patterns, and collapsing of repeated slashes before matching, to close casing and `//` bypasses (`AuthRateLimitFilter.java:132-147,192-199`; duplicated in `RefreshRateLimitFilter.java:51-93` by recorded design decision, `RefreshRateLimitFilter.java:36-41`).
-- Kill switches: both filters always exist as beans and disable through properties alone in `shouldNotFilter` (`AuthRateLimitFilter.java:187-190`, `RefreshRateLimitFilter.java:81-84`).
+- Kill switches: both filters always exist as beans and disable through properties alone in `shouldNotFilter` (`AuthRateLimitFilter.java:121-130`, `RefreshRateLimitFilter.java:81-84`).
 
 ## 8. Error handling
 
@@ -108,28 +111,29 @@ Shared details:
 
 | Exception | Status | Evidence (`GlobalExceptionHandler.java`) |
 | --- | --- | --- |
-| `ResourceNotFoundException` | 404 | :53-63 |
-| `NoResourceFoundException` (static resources) | 404 | :275-283 |
-| `DuplicateEmailException` | 409 + `code: duplicate_email` | :81-88 |
-| `DuplicateResourceException` | 409 | :97-103 |
-| `ReservationConflictException` | 409 | :122-132 |
-| `IllegalArgumentException` (+ `LocalizedIllegalArgumentException`) | 400 | :134-152 |
-| `ConstraintViolationException` | 400 | :166-173 |
-| `HandlerMethodValidationException` | 400 | :183-191 |
-| `MethodArgumentNotValidException` | 400 + `fields` | :216-224 |
-| `AuthenticationException` | 401 | :210-214 |
-| `ObjectOptimisticLockingFailureException` | 409 | :226-230 |
-| `LastEnabledAdminException` | 409 + `code` | :232-239 |
-| `PessimisticLockingFailureException` | 409 | :241-246 |
-| `MaxUploadSizeExceededException` | 413 | :255-260 |
-| `HttpMessageNotReadableException` | 400 | :291-296 |
-| `HttpRequestMethodNotSupportedException` | 405 | :298-303 |
-| `HttpMediaTypeNotSupportedException` | 415 | :305-310 |
-| `MissingServletRequestParameterException` | 400 | :312-317 |
-| `UploadException` | 500 | :326-331 |
-| `DataIntegrityViolationException` | 400 (`409` + `code: duplicate_email` on `UK_users_email`) | :333-340 |
-| `MethodArgumentTypeMismatchException` | 400 | :342-346 |
-| `Exception` (catch-all) | 500; re-throws `AccessDeniedException` toward Spring Security | :353-361 |
+| `ResourceNotFoundException` | 404 | :52-63 |
+| `NoResourceFoundException` (static resources) | 404 | :271-279 |
+| `DuplicateEmailException` | 409 + `code: duplicate_email` | :71-78 |
+| `DuplicateResourceException` | 409 | :87-94 |
+| `RateLimitExceededException` | 429 + `Retry-After` | :105-110 |
+| `ReservationConflictException` | 409 | :112-117 |
+| `IllegalArgumentException` (+ `LocalizedIllegalArgumentException`) | 400 | :119-133 |
+| `ConstraintViolationException` | 400 | :146-153 |
+| `HandlerMethodValidationException` | 400 | :163-171 |
+| `MethodArgumentNotValidException` | 400 + `fields` | :212-220 |
+| `AuthenticationException` | 401 | :206-210 |
+| `ObjectOptimisticLockingFailureException` | 409 | :222-226 |
+| `LastEnabledAdminException` | 409 + `code` | :228-235 |
+| `PessimisticLockingFailureException` | 409 | :237-242 |
+| `MaxUploadSizeExceededException` | 413 | :251-256 |
+| `HttpMessageNotReadableException` | 400 | :287-292 |
+| `HttpRequestMethodNotSupportedException` | 405 | :294-299 |
+| `HttpMediaTypeNotSupportedException` | 415 | :301-306 |
+| `MissingServletRequestParameterException` | 400 | :308-313 |
+| `UploadException` | 500 | :315-320 |
+| `DataIntegrityViolationException` | 400 (`409` + `code: duplicate_email` on `UK_users_email`) | :322-329 |
+| `MethodArgumentTypeMismatchException` | 400 | :331-335 |
+| `Exception` (catch-all) | 500; re-throws `AccessDeniedException` toward Spring Security | :342-350 |
 
 The two message paths:
 
