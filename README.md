@@ -2,15 +2,15 @@
 
 TuHospedaje es una plataforma web para descubrir y reservar alojamientos turísticos. Permite explorar por ciudad y fechas, consultar disponibilidad, guardar favoritos, reservar y administrar el catálogo.
 
-Es el proyecto final integrador de Digital House. Los PDF originales de los Sprints 1–4 definen las historias #1–#35 y sus criterios; [`product.md`](product.md) resume ese alcance y la [matriz de trazabilidad](docs/markdown/compliance/close-user-story-gaps-traceability.md) registra fuentes y evidencia. Una descripción funcional no certifica implementación ni aceptación.
+Es el proyecto final integrador de Digital House (Sprints 1–4, historias #1–#35). [`product.md`](product.md) resume el alcance, la [bitácora del proyecto](docs/markdown/bitacora-del-proyecto.md) documenta la evolución hasta `v1.1.1` y [`docs/entregables/`](docs/entregables/) reúne los informes y planes en PDF.
 
 Pasarelas de pago, chat interno y mapas en vivo quedan fuera de esta entrega. **Solo #19 (correo de registro) es explícitamente opcional/no evaluada.** Compartir, puntuaciones, WhatsApp y correo de reserva (#27, #28, #34 y #35) siguen en el alcance oficial aunque su prioridad sea baja. La exclusión de chat interno no excluye WhatsApp. Cancelación es una mejora posterior, no un criterio original ni un reemplazo del historial #33.
 
-La web del huésped debe adaptarse a dispositivos según los criterios oficiales; no se exige una app móvil nativa. **Admin es la excepción de #9:** no debe ser responsive y debe mostrar un mensaje de no disponibilidad en móvil. Los breakpoints concretos son decisiones técnicas. Las diferencias documentadas de calendario doble y ubicación móvil de WhatsApp están [pendientes de reconciliación](DESIGN.md#official-requirements-reconciliation), sin aprobación implícita ni cambios de interfaz en este ajuste.
+La web del huésped se adapta a desktop, tablet y móvil; no se exige una app móvil nativa. **Admin es la excepción de #9:** no es responsive por diseño y muestra un mensaje de no disponibilidad en móvil.
 
 ## Para corregir: inicio rápido
 
-Requisitos para este flujo: **Docker Compose v2** e internet en el primer build (Java y Node solo hacen falta para correr fuera de contenedores).
+Requisitos para este flujo: **Docker Compose v2**, **Bash** (Linux/macOS, o Git Bash/WSL en Windows) e internet en el primer build (Java y Node solo hacen falta para correr fuera de contenedores).
 
 1. Generá `deploy/dev.env` con secretos aleatorios y los hashes demo:
 
@@ -41,7 +41,16 @@ Requisitos para este flujo: **Docker Compose v2** e internet en el primer build 
      -f compose.yaml -f compose.dev.yaml -f compose.dev-seed.yaml down -v
    ```
 
-**Dónde mirar:** [índice de documentación](docs/README.md) · [alcance (`product.md`)](product.md) · [matriz de trazabilidad](docs/markdown/compliance/close-user-story-gaps-traceability.md) · [guía de demo académica](docs/markdown/sprint-4/academic-demo-guide.md) · [referencia de la API](docs/markdown/api-reference.md) · [arquitectura del backend](docs/markdown/backend-architecture.md).
+### Recorrido sugerido para corregir (5 min)
+
+1. **Explorar y buscar en `/`:** filtrá por categoría, ciudad y fechas de check-in/check-out; entrá a un alojamiento para ver la galería, características, políticas y el calendario doble de disponibilidad.
+2. **Recorrido huésped (`huesped@tuhospedaje.com` / `Huesped1234`):** iniciá sesión, marcá favoritos desde Home o el detalle, creá una reserva en fechas disponibles y revisá/cancelá desde **Mis reservas**.
+3. **Recorrido administrador (`admin@tuhospedaje.com` / `Admin1234`, desde desktop):** abrí `/administración` desde el encabezado (en móvil queda bloqueado por diseño según #9) y probá el dashboard y la gestión de alojamientos, categorías, características, políticas, reservas y usuarios.
+4. **Qué es esperado en local:** sin `compose.dev-assets.yaml` se muestran imágenes placeholder; sin servidor SMTP configurado, los correos de registro/reserva quedan en la tabla `email_outbox` con estado `PENDING` por diseño (no llegan a un buzón real); y el botón flotante de WhatsApp usa el número ficticio de desarrollo (`12025550100`).
+
+Para un guion paso a paso más detallado, consultá la [guía de demo académica](docs/markdown/sprint-4/academic-demo-guide.md).
+
+**Dónde mirar:** [guía de demo académica](docs/markdown/sprint-4/academic-demo-guide.md) · [bitácora del proyecto](docs/markdown/bitacora-del-proyecto.md) · [PDFs entregables](docs/entregables/) · [índice de documentación](docs/README.md) · [alcance (`product.md`)](product.md) · [referencia de la API](docs/markdown/api-reference.md) · [arquitectura del backend](docs/markdown/backend-architecture.md).
 
 ## Stack
 
