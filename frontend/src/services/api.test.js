@@ -628,6 +628,45 @@ describe("api service - request URL construction", () => {
 			expect.objectContaining({ method: "GET" }),
 		);
 	});
+
+	it("falls back to the local backend in development when VITE_API_URL is missing", async () => {
+		vi.resetModules();
+		vi.stubEnv("VITE_API_URL", undefined);
+		vi.stubEnv("DEV", true);
+
+		const { get: scopedGet } = await import("./api");
+
+		const fetchMock = mockFetchResolved();
+		vi.stubGlobal("fetch", fetchMock);
+
+		await scopedGet("/lodgings");
+
+		expect(fetchMock.mock.calls[0][0]).toBe(
+			"http://localhost:8080/api/lodgings",
+		);
+		vi.unstubAllEnvs();
+	});
+});
+
+describe("api service - resolveApiBase", () => {
+	it("uses VITE_API_URL when it is set", async () => {
+		const { resolveApiBase } = await import("./api");
+		expect(resolveApiBase({ VITE_API_URL: "/api", DEV: false })).toBe("/api");
+	});
+
+	it("treats a blank VITE_API_URL as missing", async () => {
+		const { resolveApiBase } = await import("./api");
+		expect(resolveApiBase({ VITE_API_URL: "  ", DEV: true })).toBe(
+			"http://localhost:8080/api",
+		);
+	});
+
+	it("fails loudly in a production build without VITE_API_URL", async () => {
+		const { resolveApiBase } = await import("./api");
+		expect(() => resolveApiBase({ DEV: false })).toThrow(
+			"VITE_API_URL no está definida",
+		);
+	});
 });
 
 describe("api service - ok response with unparseable body", () => {

@@ -41,6 +41,19 @@ Requisitos para este flujo: **Docker Compose v2**, **Bash** (Linux/macOS, o Git 
      -f compose.yaml -f compose.dev.yaml -f compose.dev-seed.yaml down -v
    ```
 
+### Si corrés el frontend fuera de Docker
+
+El quickstart anterior ya configura todo. Si preferís levantar solo el frontend con `npm run dev` (con el backend de Docker corriendo en `localhost:8080`):
+
+```bash
+cd frontend
+cp .env.example .env   # define VITE_API_URL
+npm ci
+npm run dev
+```
+
+Si falta `VITE_API_URL`, el modo desarrollo usa `http://localhost:8080/api` por defecto. Un build de producción sin esa variable falla con un error explícito en lugar de enviar pedidos a `undefined/...`.
+
 ### Recorrido sugerido para corregir (5 min)
 
 1. **Explorar y buscar en `/`:** filtrá por categoría, ciudad y fechas de check-in/check-out; entrá a un alojamiento para ver la galería, características, políticas y el calendario doble de disponibilidad.
