@@ -7,7 +7,22 @@ import { ensureRefreshed } from "./refreshCoordinator";
 // Evaluated once at module import time (top-level), so vi.stubEnv calls
 // made after this module is first imported (e.g. in beforeEach) will not
 // change API_BASE; use vi.resetModules() + a dynamic import() to re-evaluate it.
-const API_BASE = import.meta.env.VITE_API_URL;
+const DEV_API_FALLBACK = "http://localhost:8080/api";
+
+// A missing VITE_API_URL used to turn every request into `undefined/<endpoint>`,
+// a relative URL that hit the Vite server and failed with an opaque 404.
+// In development we fall back to the default local backend; a production build
+// without it is a misconfiguration and must fail loudly instead.
+export function resolveApiBase(env) {
+	const configured = env.VITE_API_URL?.trim();
+	if (configured) return configured;
+	if (env.DEV) return DEV_API_FALLBACK;
+	throw new Error(
+		"VITE_API_URL no está definida: configurala al construir el frontend (por ejemplo, VITE_API_URL=/api).",
+	);
+}
+
+const API_BASE = resolveApiBase(import.meta.env);
 
 const UNSAFE_METHODS = new Set(["POST", "PUT", "DELETE", "PATCH"]);
 
