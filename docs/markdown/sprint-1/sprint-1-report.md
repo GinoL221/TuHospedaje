@@ -34,6 +34,8 @@ h1, h2, h3, h4 { page-break-after: avoid; }
 **Stack Tecnológico:** Java 17 / Spring Boot 3.5 / MariaDB / React 19 / Vite
 
 > **Nota:** Este documento describe el estado del proyecto al cierre del Sprint 1. Las referencias a endpoints sin autenticación reflejan el estado original del sistema, antes de la implementación de seguridad en Sprint 2.
+>
+> **Nota histórica de stack:** al cierre de este sprint `backend/pom.xml` declaraba Spring Boot 3.5.0 (`74cb8a2`). El 2026-10-07 (`7ecefbf`), antes del release v1.0.0, el backend pasó a Spring Boot 4.0.8, que es la versión vigente. La línea de stack describe el sprint, no la entrega actual.
 
 
 

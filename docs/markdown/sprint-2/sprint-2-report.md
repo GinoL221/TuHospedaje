@@ -33,7 +33,7 @@ h1, h2, h3, h4 { page-break-after: avoid; }
 **Foco del Incremento:** Seguridad y Organización — Autenticación JWT, Roles, Categorías y Características
 **Stack Tecnológico:** Java 17 / Spring Boot 3.5 / Spring Security 6 / MariaDB / React 19 / Vite
 
-
+> **Nota histórica de stack:** al cierre de este sprint `backend/pom.xml` declaraba Spring Boot 3.5.0. El 2026-10-07 (`7ecefbf`), antes del release v1.0.0, el backend pasó a Spring Boot 4.0.8, que es la versión vigente. La línea de stack y la mención de `@ServiceConnection` describen el sprint, no la entrega actual.
 
 ## 1. Resumen del Incremento (Scope)
 

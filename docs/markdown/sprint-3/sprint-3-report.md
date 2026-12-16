@@ -33,6 +33,8 @@ h1, h2, h3, h4 { page-break-after: avoid; }
 **Foco del Incremento:** Búsqueda y Disponibilidad — Búsqueda por ciudad y fechas, Calendario de disponibilidad, Favoritos, Políticas, Galería de imágenes, Lucide Icons, Reseñas y Compartir en redes
 **Stack Tecnológico:** Java 17 / Spring Boot 3.5 / Spring Security 6 / MariaDB / React 19 / Vite / Lucide React / SpringDoc OpenAPI
 
+> **Nota histórica de stack:** al cierre de este sprint `backend/pom.xml` declaraba Spring Boot 3.5.0 (`7c29cf7`). El 2026-10-07 (`7ecefbf`), antes del release v1.0.0, el backend pasó a Spring Boot 4.0.8, que es la versión vigente. La línea de stack describe el sprint, no la entrega actual.
+
 ## 1. Resumen del Incremento (Scope)
 
 El Sprint 3 se centró en dotar a la plataforma de funcionalidades de búsqueda avanzada, visualización de disponibilidad, gestión de favoritos, y contenido social. Se implementó un motor de búsqueda unificado con filtros dinámicos (ciudad, fechas, capacidad, precio, categoría) utilizando Specifications de Spring Data JPA, un sistema de reservas con control de concurrencia mediante optimistic locking, un calendario de disponibilidad visual, favoritos con toggle desde las cards del home, políticas de producto, reseñas con puntuación de estrellas, y la capacidad de compartir alojamientos en redes sociales. Adicionalmente, se incorporó documentación automática de la API mediante SpringDoc OpenAPI con Swagger UI.
