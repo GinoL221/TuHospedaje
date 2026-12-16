@@ -55,11 +55,11 @@ Para el entorno local, si el outbox o SMTP están deshabilitados (`TUHOSPEDAJE_E
 ### 4. Historial y cancelación — huésped autenticado
 
 - Abrir **Mis reservas**.
-- Mostrar nombre del alojamiento, ciudad, fechas, noches, contacto, número de reserva, total y estado `CONFIRMED`.
+- Mostrar nombre del alojamiento, ciudad, fechas, noches, número de reserva, fecha de creación, total y estado **Confirmada** (`CONFIRMED` en la API).
 - Hacer click en **Cancelar reserva**.
 - Confirmar la operación en el diálogo.
-- Verificar que el estado cambia a `CANCELLED` y que la acción de cancelación deja de aparecer.
-- No repetir la cancelación desde la interfaz: al pasar a `CANCELLED` el botón desaparece. La segunda cancelación es idempotente solo en la API (`ReservationServiceImpl`), no es un paso demostrable en **Mis reservas**.
+- Verificar que el estado cambia a **Cancelada** (`CANCELLED` en la API) y que la acción de cancelación deja de aparecer.
+- No repetir la cancelación desde la interfaz: al pasar a **Cancelada** el botón desaparece. La segunda cancelación es idempotente solo en la API (`ReservationServiceImpl`), no es un paso demostrable en **Mis reservas**.
 
 **Evidencia:** TC-33, TC-44 y TC-47.
 
@@ -71,7 +71,7 @@ Para el entorno local, si el outbox o SMTP están deshabilitados (`TUHOSPEDAJE_E
 - Recorrer las pestañas de categorías, características, políticas, alojamientos, reservas y usuarios.
 - Abrir la edición de un alojamiento y mostrar los campos precargados.
 - Para evidenciar CRUD sin dejar basura, crear un registro de prueba en una entidad simple, editarlo y eliminarlo dentro de la misma sesión.
-- Cerrar sesión y volver a la página pública.
+- Cerrar sesión con **Salir** (botón del panel) y volver a la página pública.
 
 No usar una base productiva ni credenciales reales para este recorrido.
 
@@ -101,7 +101,7 @@ Una ejecución local posterior sobre el entorno descartable `tuhospedaje-dev-see
 - registro de un huésped único, rechazo de acceso a `/administración`, creación y consulta de una reserva futura, cancelación y estado final `CANCELLED` sin una segunda acción de cancelación;
 - 7 checks Chromium exitosos para acceso administrativo, dashboard y CRUD de políticas con limpieza de los registros creados.
 
-El primer intento del recorrido huésped usó `127.0.0.1` y el navegador mostró `Failed to fetch`, porque el origen CORS configurado para desarrollo es `http://localhost:5173`. El mismo recorrido pasó al usar el origen configurado. Esta incidencia no se presenta como un defecto del registro.
+El primer intento del recorrido huésped usó `127.0.0.1` y la interfaz mostró «No pudimos conectarnos con el servidor…» (en la consola, un error de CORS), porque el origen CORS configurado para desarrollo es `http://localhost:5173`. El mismo recorrido pasó al usar el origen configurado. Esta incidencia no se presenta como un defecto del registro.
 
 También se ejecutó un ensayo técnico directo de dump y restore entre dos MariaDB 10.11 efímeras: coincidió el SHA-256 y se recuperaron historial de migración, tablas y un registro marcador. Ese ensayo no ejecutó `ops/mariadb/backup.sh` ni `restore-verify.sh`, y no validó S3, KMS, retención, RPO/RTO, health de una aplicación restaurada ni cutover productivo.
 

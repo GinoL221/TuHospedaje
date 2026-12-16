@@ -18,7 +18,7 @@ Requisitos para este flujo: **Docker Compose v2**, **Bash** (Linux/macOS, o Git 
    ./scripts/dev-setup.sh
    ```
 
-   Si `deploy/dev.env` ya existe, el script termina con código 1. Reemplazalo con `./scripts/dev-setup.sh --force`. `--force` regenera la contraseña de la base: después hace falta `down -v` (paso 4) para que MariaDB aplique la nueva. El script necesita `htpasswd` (paquete `apache2-utils`) o Docker para calcular los hashes bcrypt.
+   Si `deploy/dev.env` ya existe, el script termina con código 1 y no lo toca: podés seguir con el paso 2 sin regenerarlo. Usá `./scripts/dev-setup.sh --force` solo si querés reemplazarlo; como `--force` regenera la contraseña de la base, después hace falta `down -v` (paso 4) para que MariaDB aplique la nueva. El script necesita `htpasswd` (paquete `apache2-utils`) o Docker para calcular los hashes bcrypt.
 
 2. Levantá MariaDB, backend con datos demo y frontend:
 
@@ -27,7 +27,7 @@ Requisitos para este flujo: **Docker Compose v2**, **Bash** (Linux/macOS, o Git 
      -f compose.yaml -f compose.dev.yaml -f compose.dev-seed.yaml up --build
    ```
 
-   El primer build descarga dependencias de Maven y npm y tarda varios minutos. Sin `compose.dev-assets.yaml`, los alojamientos muestran imágenes placeholder. Los puertos `5173`, `8080` y `3307` tienen que estar libres: si otro stack de TuHospedaje (por ejemplo `compose.local.yaml`) está corriendo, detenelo antes.
+   El primer build descarga dependencias de Maven y npm y tarda varios minutos. El comando queda corriendo en esa terminal: dejala abierta (o agregá `-d` para correrlo en segundo plano). Sin `compose.dev-assets.yaml`, los alojamientos muestran imágenes placeholder. Los puertos `5173`, `8080` y `3307` tienen que estar libres: si otro stack de TuHospedaje (por ejemplo `compose.local.yaml`) está corriendo, detenelo antes.
 
 3. Abrí `http://localhost:5173` (usá `localhost`, **no** `127.0.0.1`, por la política CORS de desarrollo). El panel de administración muestra por diseño un mensaje de no disponibilidad en móvil (#9). Swagger UI queda en `http://localhost:8080/swagger-ui/index.html`.
 
@@ -36,7 +36,16 @@ Requisitos para este flujo: **Docker Compose v2**, **Bash** (Linux/macOS, o Git 
    | `ADMIN` | `admin@tuhospedaje.com` | `Admin1234` |
    | `USER` (huésped) | `huesped@tuhospedaje.com` | `Huesped1234` |
 
-4. Para detener sin borrar datos, usá `down`; para reiniciar la base demo, usá `down -v` con los mismos tres archivos. Hacé lo mismo si una migración de seed falla, o si el backend no arranca con `Access denied for user 'tuhospedaje_dev'`: MariaDB solo aplica la contraseña de `deploy/dev.env` al crear el volumen, así que un volumen de una corrida anterior conserva la contraseña vieja.
+4. Para detener sin borrar datos, cortá con Ctrl+C (si no usaste `-d`) y ejecutá `down`; para reiniciar la base demo, usá `down -v` con los mismos tres archivos. Hacé lo mismo si una migración de seed falla, o si el backend no arranca con `Access denied for user 'tuhospedaje_dev'`: MariaDB solo aplica la contraseña de `deploy/dev.env` al crear el volumen, así que un volumen de una corrida anterior conserva la contraseña vieja.
+
+   Detener conservando los datos:
+
+   ```bash
+   docker compose --env-file deploy/dev.env \
+     -f compose.yaml -f compose.dev.yaml -f compose.dev-seed.yaml down
+   ```
+
+   Reiniciar la base demo (**borra** reservas, favoritos y alojamientos creados):
 
    ```bash
    docker compose --env-file deploy/dev.env \
@@ -45,7 +54,7 @@ Requisitos para este flujo: **Docker Compose v2**, **Bash** (Linux/macOS, o Git 
 
 ### Si corrés el frontend fuera de Docker
 
-El quickstart anterior ya configura todo. Si preferís levantar solo el frontend con `npm run dev` (con el backend de Docker corriendo en `localhost:8080`):
+El quickstart anterior ya configura todo. Si preferís levantar solo el frontend con `npm run dev` (con el backend de Docker corriendo en `localhost:8080`), detené primero el frontend de Compose (`docker compose … stop frontend`, con los mismos tres archivos): si el puerto `5173` está ocupado, Vite usa otro y la política CORS de desarrollo lo rechaza.
 
 ```bash
 cd frontend
@@ -58,9 +67,9 @@ Si falta `VITE_API_URL`, el modo desarrollo usa `http://localhost:8080/api` por 
 
 ### Recorrido sugerido para corregir (5 min)
 
-1. **Explorar y buscar en `/`:** filtrá por categoría, ciudad y fechas de check-in/check-out; entrá a un alojamiento para ver la galería, características, políticas y el calendario doble de disponibilidad.
+1. **Explorar y buscar en `/`:** elegí una categoría en la fila de categorías, o buscá por ciudad y fechas de check-in/check-out; entrá a un alojamiento para ver la galería, características, políticas y el calendario doble de disponibilidad.
 2. **Recorrido huésped (`huesped@tuhospedaje.com` / `Huesped1234`):** iniciá sesión, marcá favoritos con el corazón de las tarjetas de Home (`ProductCard`; el detalle no tiene ese control y en **Favoritos** solo se pueden quitar), creá una reserva en fechas disponibles y revisá/cancelá desde **Mis reservas**.
-3. **Recorrido administrador (`admin@tuhospedaje.com` / `Admin1234`, desde desktop):** abrí `/administración` desde el encabezado (en móvil queda bloqueado por diseño según #9) y probá el dashboard y la gestión de alojamientos, categorías, características, políticas, reservas y usuarios.
+3. **Recorrido administrador (`admin@tuhospedaje.com` / `Admin1234`, desde desktop):** hacé click en tu nombre ("Admin") en el encabezado para abrir `/administración` (en móvil —dispositivo táctil o emulación móvil en DevTools— queda bloqueado por diseño según #9) y probá el dashboard y la gestión de alojamientos, categorías, características, políticas, reservas y usuarios.
 4. **Qué es esperado en local:** sin `compose.dev-assets.yaml` se muestran imágenes placeholder; sin servidor SMTP configurado, los correos de registro/reserva quedan en la tabla `email_outbox` con estado `PENDING` por diseño (no llegan a un buzón real); y el botón flotante de WhatsApp usa el número ficticio de desarrollo (`12025550100`).
 
 Para un guion paso a paso más detallado, consultá la [guía de demo académica](docs/markdown/sprint-4/academic-demo-guide.md).
