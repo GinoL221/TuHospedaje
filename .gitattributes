@@ -1,0 +1,6 @@
+# Shell scripts run under bash/sh (Git Bash on the host, or inside Linux
+# containers). Git for Windows defaults to core.autocrlf=true, and a CRLF
+# shell script fails before doing any work, so pin them to LF on every OS.
+# tools/tests/test_line_endings.py enforces this for every tracked shell script.
+*.sh text eol=lf
+scripts/safetyunit text eol=lf
