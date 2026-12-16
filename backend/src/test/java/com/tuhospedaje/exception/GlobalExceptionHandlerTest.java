@@ -155,7 +155,7 @@ class GlobalExceptionHandlerTest extends AbstractIntegrationTest {
         // order. "a","b","c" looked safe but coincidentally landed in ascending
         // buckets under HashMap too, so that version of this test could not have
         // caught a regression back to HashMap — verified empirically before
-        // settling on this set (see commit message / engram for details).
+        // settling on this set.
         BindingResult bindingResult = mock(BindingResult.class);
         List<FieldError> fieldErrors = List.of(
                 new FieldError("lodgingDTO", "z", "error Z"),

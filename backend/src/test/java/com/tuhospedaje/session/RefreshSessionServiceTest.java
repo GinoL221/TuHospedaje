@@ -580,8 +580,8 @@ class RefreshSessionServiceTest {
         assertThat(events.countByFamilyId(issued.familyId())).isEqualTo(1);
     }
 
-    // Pins the fix for the sdd-verify WARNING-1 finding: the family rate-limit check
-    // must run AFTER isEligibleForRotation, so a token that resolves but belongs to an
+    // The family rate-limit check must run AFTER isEligibleForRotation, so a token
+    // that resolves but belongs to an
     // ineligible session (here, a disabled user) always gets its ordinary Rejected/401
     // even when the family is already over its rate-limit ceiling — never a 429, which
     // would both waste family quota on dead credentials and leak whether a dead family

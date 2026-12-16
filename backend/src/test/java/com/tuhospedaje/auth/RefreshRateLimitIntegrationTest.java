@@ -153,9 +153,9 @@ class RefreshRateLimitIntegrationTest extends AbstractIntegrationTest {
         assertThat(body.has("error")).isTrue();
     }
 
-    // Closes the sdd-verify BLOCKER: I-1 above only ever drives the IP ceiling with a
-    // garbage credential, leaving "identical IP-limit behavior regardless of token
-    // validity" half-proven. Each iteration here is a genuinely valid, distinct family
+    // I-1 above only ever drives the IP ceiling with a garbage credential, which leaves
+    // "identical IP-limit behavior regardless of token validity" half-proven. Each
+    // iteration here is a genuinely valid, distinct family
     // (fresh register+login), rotated exactly once — well under FAMILY_LIMIT=3 for any
     // single family — so only the IP counter, not the family counter, can plausibly trip.
     // The bounded extra attempts cover at most two minute windows during the
