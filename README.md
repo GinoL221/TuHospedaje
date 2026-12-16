@@ -2,7 +2,7 @@
 
 TuHospedaje es una plataforma web para descubrir y reservar alojamientos turísticos. Permite explorar por ciudad y fechas, consultar disponibilidad, guardar favoritos, reservar y administrar el catálogo.
 
-Es el proyecto final integrador de Digital House (Sprints 1–4, historias #1–#35). [`product.md`](product.md) resume el alcance, la [bitácora del proyecto](docs/markdown/bitacora-del-proyecto.md) documenta la evolución hasta `v1.1.1` y [`docs/entregables/`](docs/entregables/) reúne los informes y planes en PDF.
+Es el proyecto final integrador de Digital House (Sprints 1–4, historias #1–#35). [`product.md`](product.md) resume el alcance, la [bitácora del proyecto](docs/markdown/bitacora-del-proyecto.md) documenta la evolución hasta `v1.1.3` y [`docs/entregables/`](docs/entregables/) reúne los informes y planes en PDF.
 
 Pasarelas de pago, chat interno y mapas en vivo quedan fuera de esta entrega. **Solo #19 (correo de registro) es explícitamente opcional/no evaluada.** Compartir, puntuaciones, WhatsApp y correo de reserva (#27, #28, #34 y #35) siguen en el alcance oficial aunque su prioridad sea baja. La exclusión de chat interno no excluye WhatsApp. Cancelación es una mejora posterior, no un criterio original ni un reemplazo del historial #33.
 
@@ -18,6 +18,8 @@ Requisitos para este flujo: **Docker Compose v2**, **Bash** (Linux/macOS, o Git 
    ./scripts/dev-setup.sh
    ```
 
+   Si `deploy/dev.env` ya existe, el script termina con código 1 y no lo toca: podés seguir con el paso 2 sin regenerarlo. Usá `./scripts/dev-setup.sh --force` solo si querés reemplazarlo; como `--force` regenera la contraseña de la base, después hace falta `down -v` (paso 4) para que MariaDB aplique la nueva. El script necesita `htpasswd` (paquete `apache2-utils`) o Docker para calcular los hashes bcrypt.
+
 2. Levantá MariaDB, backend con datos demo y frontend:
 
    ```bash
@@ -25,7 +27,7 @@ Requisitos para este flujo: **Docker Compose v2**, **Bash** (Linux/macOS, o Git 
      -f compose.yaml -f compose.dev.yaml -f compose.dev-seed.yaml up --build
    ```
 
-   El primer build descarga dependencias de Maven y npm y tarda varios minutos. Sin `compose.dev-assets.yaml`, los alojamientos muestran imágenes placeholder. Los puertos `5173`, `8080` y `3307` tienen que estar libres: si otro stack de TuHospedaje (por ejemplo `compose.local.yaml`) está corriendo, detenelo antes.
+   El primer build descarga dependencias de Maven y npm y tarda varios minutos. El comando queda corriendo en esa terminal: dejala abierta (o agregá `-d` para correrlo en segundo plano). Sin `compose.dev-assets.yaml`, los alojamientos muestran imágenes placeholder. Los puertos `5173`, `8080` y `3307` tienen que estar libres: si otro stack de TuHospedaje (por ejemplo `compose.local.yaml`) está corriendo, detenelo antes.
 
 3. Abrí `http://localhost:5173` (usá `localhost`, **no** `127.0.0.1`, por la política CORS de desarrollo). El panel de administración muestra por diseño un mensaje de no disponibilidad en móvil (#9). Swagger UI queda en `http://localhost:8080/swagger-ui/index.html`.
 
@@ -34,7 +36,16 @@ Requisitos para este flujo: **Docker Compose v2**, **Bash** (Linux/macOS, o Git 
    | `ADMIN` | `admin@tuhospedaje.com` | `Admin1234` |
    | `USER` (huésped) | `huesped@tuhospedaje.com` | `Huesped1234` |
 
-4. Para detener sin borrar datos, usá `down`; para reiniciar la base demo, usá `down -v` con los mismos tres archivos. Hacé lo mismo si una migración de seed falla, o si el backend no arranca con `Access denied for user 'tuhospedaje_dev'`: MariaDB solo aplica la contraseña de `deploy/dev.env` al crear el volumen, así que un volumen de una corrida anterior conserva la contraseña vieja.
+4. Para detener sin borrar datos, cortá con Ctrl+C (si no usaste `-d`) y ejecutá `down`; para reiniciar la base demo, usá `down -v` con los mismos tres archivos. Hacé lo mismo si una migración de seed falla, o si el backend no arranca con `Access denied for user 'tuhospedaje_dev'`: MariaDB solo aplica la contraseña de `deploy/dev.env` al crear el volumen, así que un volumen de una corrida anterior conserva la contraseña vieja.
+
+   Detener conservando los datos:
+
+   ```bash
+   docker compose --env-file deploy/dev.env \
+     -f compose.yaml -f compose.dev.yaml -f compose.dev-seed.yaml down
+   ```
+
+   Reiniciar la base demo (**borra** reservas, favoritos y alojamientos creados):
 
    ```bash
    docker compose --env-file deploy/dev.env \
@@ -43,7 +54,7 @@ Requisitos para este flujo: **Docker Compose v2**, **Bash** (Linux/macOS, o Git 
 
 ### Si corrés el frontend fuera de Docker
 
-El quickstart anterior ya configura todo. Si preferís levantar solo el frontend con `npm run dev` (con el backend de Docker corriendo en `localhost:8080`):
+El quickstart anterior ya configura todo. Si preferís levantar solo el frontend con `npm run dev` (con el backend de Docker corriendo en `localhost:8080`), detené primero el frontend de Compose (`docker compose … stop frontend`, con los mismos tres archivos): si el puerto `5173` está ocupado, Vite usa otro y la política CORS de desarrollo lo rechaza.
 
 ```bash
 cd frontend
@@ -56,9 +67,9 @@ Si falta `VITE_API_URL`, el modo desarrollo usa `http://localhost:8080/api` por 
 
 ### Recorrido sugerido para corregir (5 min)
 
-1. **Explorar y buscar en `/`:** filtrá por categoría, ciudad y fechas de check-in/check-out; entrá a un alojamiento para ver la galería, características, políticas y el calendario doble de disponibilidad.
-2. **Recorrido huésped (`huesped@tuhospedaje.com` / `Huesped1234`):** iniciá sesión, marcá favoritos desde Home o el detalle, creá una reserva en fechas disponibles y revisá/cancelá desde **Mis reservas**.
-3. **Recorrido administrador (`admin@tuhospedaje.com` / `Admin1234`, desde desktop):** abrí `/administración` desde el encabezado (en móvil queda bloqueado por diseño según #9) y probá el dashboard y la gestión de alojamientos, categorías, características, políticas, reservas y usuarios.
+1. **Explorar y buscar en `/`:** elegí una categoría en la fila de categorías, o buscá por ciudad y fechas de check-in/check-out; entrá a un alojamiento para ver la galería, características, políticas y el calendario doble de disponibilidad.
+2. **Recorrido huésped (`huesped@tuhospedaje.com` / `Huesped1234`):** iniciá sesión, marcá favoritos con el corazón de las tarjetas de Home (`ProductCard`; el detalle no tiene ese control y en **Favoritos** solo se pueden quitar), creá una reserva en fechas disponibles y revisá/cancelá desde **Mis reservas**.
+3. **Recorrido administrador (`admin@tuhospedaje.com` / `Admin1234`, desde desktop):** hacé click en tu nombre ("Admin") en el encabezado para abrir `/administración` (en móvil —dispositivo táctil o emulación móvil en DevTools— queda bloqueado por diseño según #9) y probá el dashboard y la gestión de alojamientos, categorías, características, políticas, reservas y usuarios.
 4. **Qué es esperado en local:** sin `compose.dev-assets.yaml` se muestran imágenes placeholder; sin servidor SMTP configurado, los correos de registro/reserva quedan en la tabla `email_outbox` con estado `PENDING` por diseño (no llegan a un buzón real); y el botón flotante de WhatsApp usa el número ficticio de desarrollo (`12025550100`).
 
 Para un guion paso a paso más detallado, consultá la [guía de demo académica](docs/markdown/sprint-4/academic-demo-guide.md).
@@ -125,6 +136,8 @@ La forma recomendada es generar `deploy/dev.env` con el script del repositorio (
 ```bash
 ./scripts/dev-setup.sh
 ```
+
+Si `deploy/dev.env` ya existe, el script sale con código 1 salvo `--force`. `--force` regenera la contraseña y exige `down -v` antes de reutilizar el volumen, como en el inicio rápido.
 
 Si preferís generar los hashes manualmente con Python (`bcrypt`, costo 10–14) para tus propias contraseñas de desarrollo, agregá en `deploy/dev.env` las líneas `DEV_ADMIN_PASSWORD_HASH='...'` y `DEV_GUEST_PASSWORD_HASH='...'` (las comillas simples son opcionales, pero evitan que Compose intente interpolar `$`).
 
@@ -230,7 +243,7 @@ docker compose --env-file deploy/dev.env \
   -f compose.yaml -f compose.dev.yaml up -d db
 ```
 
-Configurá los archivos locales a partir de [`backend/.env.example`](backend/.env.example) y [`frontend/.env.example`](frontend/.env.example). Luego iniciá cada proceso en su propio terminal (activando el perfil `dev` en el backend para usar `127.0.0.1:3307/tuhospedaje_dev` y `app.cookie.secure=false`; sin `dev`, Spring usa `localhost:3306/tuhospedaje` y cookies `Secure`):
+Configurá los archivos locales a partir de [`backend/.env.example`](backend/.env.example) y [`frontend/.env.example`](frontend/.env.example). Luego iniciá cada proceso en su propio terminal (activando el perfil `dev` en el backend para usar `localhost:3307/tuhospedaje_dev` y `app.cookie.secure=false`; sin `dev`, Spring usa `localhost:3306/tuhospedaje` y cookies `Secure`):
 
 ```bash
 cd backend
@@ -243,7 +256,7 @@ npm ci
 npm run dev
 ```
 
-El backend queda disponible en `http://localhost:8080` y Vite en `http://localhost:5173`. Para scripts y estructura del paquete frontend, consultá [`frontend/package.json`](frontend/package.json).
+El backend queda disponible en `http://localhost:8080` y Vite en `http://localhost:5173`. Por defecto, `application.properties` publica las fotos subidas con el prefijo relativo `/uploads`. Desde Vite en `:5173` esas fotos no cargan, porque el navegador las pide al origen de Vite y no al backend. Para este arranque manual definí `TUHOSPEDAJE_UPLOADS_PUBLIC_PREFIX=http://localhost:8080/uploads`, el mismo valor que usa `compose.dev.yaml`. Para scripts y estructura del paquete frontend, consultá [`frontend/package.json`](frontend/package.json).
 
 ## Producción con Docker Compose
 
@@ -304,7 +317,7 @@ Este repositorio documenta y configura estos controles. Que estén escritos aqu�
 | Entrega real de correo | Outbox y SMTP configurables con `TUHOSPEDAJE_EMAIL_OUTBOX_ENABLED` y `MAIL_SMTP_ENABLED` | No comprobado: sin SMTP real no hay evidencia de recepción |
 | Backups externos | Scripts y runbook en [ops/mariadb](ops/mariadb/README.md) y [ops/uploads](ops/uploads/README.md) | No comprobado: no hay ejecución productiva registrada |
 | Imágenes canónicas | Montaje local opcional; los JPEG maestros no forman parte del repositorio | No comprobado: no hay publicación productiva de los JPEG canónicos |
-| Imágenes de contenedor | Build, escaneo Trivy y publicación en GHCR desde CI | Comprobado en CI hasta v1.1.1; el despliegue en un host propio no se registra |
+| Imágenes de contenedor | Build, escaneo Trivy y publicación en GHCR desde CI | Comprobado en CI del workflow; el despliegue en un host propio no se registra para v1.1.3 |
 
 El volumen `tuhospedaje-prod-db` persiste entre recreaciones. Para una detención normal:
 
@@ -395,8 +408,7 @@ Las corridas locales reutilizan `tuhospedaje-dev-seeded`. Si el estado acumulado
 - [`docs/README.md`](docs/README.md): índice general de documentación y jerarquía de fuentes.
 - [`docs/markdown/api-reference.md`](docs/markdown/api-reference.md): referencia de la API HTTP (50 operaciones verificadas contra `/v3/api-docs`). En desarrollo, Swagger UI está en `http://localhost:8080/swagger-ui/index.html` y el esquema OpenAPI en `/v3/api-docs`; no hay colección Postman en el repositorio porque Swagger/OpenAPI la reemplaza.
 - [`docs/markdown/backend-architecture.md`](docs/markdown/backend-architecture.md): arquitectura del backend.
-- [`docs/markdown/bitacora-del-proyecto.md`](docs/markdown/bitacora-del-proyecto.md): bitácora del proyecto desde el Sprint 1 hasta `main@9a12551` (v1.1.1 y limpieza final de entrega).
-- [`docs/markdown/delivery/current-main.md`](docs/markdown/delivery/current-main.md): registro histórico de la entrega académica del corte `18d9898` (anterior a v1.0.0). No describe el `main` actual; el historial y las verificaciones ligadas a ese SHA viven aquí.
+- [`docs/markdown/bitacora-del-proyecto.md`](docs/markdown/bitacora-del-proyecto.md): bitácora del proyecto desde el Sprint 1 hasta `v1.1.3`.
 - [`product.md`](product.md): resumen de alcance subordinado a los PDF originales; recorridos de demostración, excepción móvil de Admin e incrementos posteriores.
 - [`DESIGN.md`](DESIGN.md): traducción técnica de identidad, convenciones registradas y diferencias pendientes frente a los requisitos oficiales; no sustituye su aceptación.
 - [`docs/diseno/manual-identidad.md`](docs/diseno/manual-identidad.md): autoridad de identidad visual.

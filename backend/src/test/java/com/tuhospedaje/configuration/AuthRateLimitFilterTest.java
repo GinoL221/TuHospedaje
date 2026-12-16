@@ -342,8 +342,8 @@ class AuthRateLimitFilterTest {
     }
 
     // --- Task 2.13: bounded eviction sweep (design "no scheduler" decision) ---
-    // sdd-verify (Engram #6919) found this shipped GREEN with no RED and zero Jacoco
-    // coverage. This test drives real key growth past MAX_TRACKED_KEYS (10_000) with a
+    // The sweep previously had no test and no coverage. This test drives real key
+    // growth past MAX_TRACKED_KEYS (10_000) with a
     // stale clock, then advances the clock by one minute and confirms the very next
     // request triggers an inline sweep that evicts every stale bucket — proving the
     // "no scheduler" design decision actually bounds memory instead of growing forever.

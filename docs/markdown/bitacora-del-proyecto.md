@@ -1,6 +1,6 @@
 ---
 title: "Bitácora del Proyecto"
-subtitle: "TuHospedaje — de la base del sistema a la versión 1.1.1"
+subtitle: "TuHospedaje — de la base del sistema a la versión 1.1.3"
 author: "Equipo de Desarrollo"
 date: "Diciembre 2026"
 ---
@@ -11,7 +11,7 @@ date: "Diciembre 2026"
 
 Esta bitácora cuenta en orden cronológico cómo se construyó TuHospedaje: qué se entregó en cada etapa, qué se decidió y por qué, qué quedó fuera a propósito y qué no se comprobó. Cada hito cita su fuente (commit, pull request o documento) para que pueda verificarse.
 
-- **Corte:** 2026-12-04. Todos los hitos hasta `main@9a12551` (tag `v1.1.1` y limpieza final de entrega) están integrados: las tareas T1 a T14 cerraron en `main@c9d91d0` y el tag `v1.0.1` (`bd3bc43`), seguidas por el cierre del contrato `409`, la documentación técnica, la higiene de compilación y el primer lote de `NullAway` (PRs #453 a #474), el inicio rápido para corrección académica (PR #476), la modernización de Playwright E2E y CI (PRs #478 a #480), la modernización del frontend con `modern-web-guidance` (PRs #481 a #486), la publicación de los releases **v1.1.0** (`ae2ae02`, PR #488) y **v1.1.1** (`1a66703`, PRs #489 a #491), y la exclusión de archivos locales de herramientas en la raíz del repositorio (`9a12551`, PR #492).
+- **Corte:** 2026-12-16, tag **v1.1.3**. Siguen integrados los hitos anteriores: las tareas T1 a T14 cerraron en `main@c9d91d0` y el tag `v1.0.1` (`bd3bc43`), seguidas por el cierre del contrato `409`, la documentación técnica, la higiene de compilación y el primer lote de `NullAway` (PRs #453 a #474), el inicio rápido para corrección académica (PR #476), la modernización de Playwright E2E y CI (PRs #478 a #480), la modernización del frontend (PRs #481 a #486), los releases **v1.1.0** (`ae2ae02`, PR #488) y **v1.1.1** (`1a66703`, PRs #489 a #491), la exclusión de archivos locales de la raíz (`9a12551`, PR #492), el release **v1.1.2** (`e092c36`, PR #495), el fallback de la API en desarrollo (PR #496, `efe0352`), la glibc parcheada de la imagen de runtime (PR #497, `main@757269c`), las fotos de alojamiento en el inicio rápido de desarrollo (PR #498) y los scripts de shell en LF (PR #499). El detalle está en la sección 6.6.
 - **Alcance:** resume y enlaza los informes y planes de prueba de cada sprint. No los reemplaza ni redefine el alcance de [product.md](../../product.md).
 - **Límite:** no afirma que el sistema esté desplegado ni verificado en producción. La sección 9 detalla qué falta comprobar.
 
@@ -33,11 +33,13 @@ Esta bitácora cuenta en orden cronológico cómo se construyó TuHospedaje: qu�
 | 2026-11-11 | Release **v1.0.1** (T14) con entregables regenerados | PR #451, tag `v1.0.1` en `bd3bc43` |
 | 2026-11-12 a 11-17 | Cierre posterior a v1.0.1: contrato 409, docs de API/backend, guards de compilación y NullAway lote 1 | PR #453 a #474, `main@53d554a` |
 | 2026-11-18 a 11-19 | Inicio rápido para corrección académica (`dev-setup.sh`, huésped demo) | PR #476, `main@f3d5eba` |
-| 2026-11-24 a 11-25 | Modernización de Playwright E2E/CI y frontend (`modern-web-guidance`) | PR #478 a #486, `main@7f4e846` |
-| 2026-11-25 a 11-26 | Sincronización de entregables y release **v1.1.0** | PR #487, #488, tag `v1.1.0` en `ae2ae02` |
-| 2026-12-02 | Limpieza de seguimiento interno, fix grilla móvil en Home, release **v1.1.1** y limpieza final de raíz | PR #489 a #492, tag `v1.1.1` en `1a66703`, `main@9a12551` |
 | 2026-11-24 | Modernización de Playwright E2E y CI (Ubuntu Noble, `mobile-webkit`, `axe-core` WCAG AA y snapshots visuales) | PR #478 a #480, `main@721fee2` |
-| 2026-11-24 a 11-25 | Modernización frontend (`modern-web-guidance`): LCP, tokens/tablas Admin, autofill/ARIA, `<dialog>` nativo y `@container` | PR #481 a #486, `main@7f4e846` |
+| 2026-11-24 a 11-25 | Modernización del frontend: LCP, tokens y tablas del Admin, autofill/ARIA, `<dialog>` nativo y `@container` | PR #481 a #486, `main@7f4e846` |
+| 2026-11-25 a 11-26 | Sincronización de entregables y release **v1.1.0** | PR #487, #488, tag `v1.1.0` en `ae2ae02` |
+| 2026-12-02 | Corrección de la grilla móvil en Home, release **v1.1.1** y exclusión de archivos locales de la raíz | PR #489 a #492, tag `v1.1.1` en `1a66703`, `main@9a12551` |
+| 2026-12-05 | Release **v1.1.2** | PR #495, tag `v1.1.2` en `e092c36` |
+| 2026-12-15 | Fallback de la API en desarrollo y glibc parcheada en la imagen de runtime | PR #496 y #497, `main@757269c` |
+| 2026-12-15 a 12-16 | Fotos de alojamiento en el inicio rápido de desarrollo, scripts de shell en LF y cierre documental **v1.1.3** | PR #498, PR #499 y PR de cierre; tag `v1.1.3` |
 
 ## 3. Sprint por sprint
 
@@ -148,18 +150,30 @@ Tras el corte documental de `#475` (`2113c00`) se sumaron el arranque simplifica
 
 Al cierre de esta etapa `main` quedó en `7f4e846` con los 7 jobs de CI en verde en el run `45646830494` (`frontend`, `backend`, `e2e` en `chromium`, `firefox`, `mobile-chromium` y `mobile-webkit`, y `containers`).
 
-### 6.5 Releases v1.1.0, v1.1.1 y limpieza final de entrega (2026-11-25 a 2026-12-04)
+### 6.5 Releases v1.1.0 y v1.1.1 (2026-11-25 a 2026-12-04)
 
 | PR | Cambio |
 | --- | --- |
 | #487 | Sincronización documental de la bitácora, PDF de entregables y `DESIGN.md` hasta `main@7f4e846` (`main@e7a3e9d`) |
 | #488 | Release **v1.1.0**: alineación de manifiestos y versión OpenAPI a `1.1.0`, tag anotado `v1.1.0` y publicación en GHCR (`main@ae2ae02`) |
-| #489 | Exclusión de los artefactos internos de seguimiento del repositorio entregado (`.gitignore`) y limpieza de sus citas en la bitácora (`main@0fcb331`) |
+| #489 | Exclusión de archivos locales ajenos al producto (`.gitignore`) y limpieza de sus citas en la bitácora (`main@0fcb331`) |
 | #490 | Corrección del desborde horizontal en Home móvil cuando fallan imágenes de tarjetas (`minmax(0, 1fr)` en `Home.css`, `max-width: 100%` en `ProductCard.css` y E2E en `mobile-shell.spec.js`, `main@36120b0`) |
 | #491 | Release **v1.1.1**: alineación de versión a `1.1.1`, tag anotado `v1.1.1`, GitHub Release `Latest` y publicación en GHCR (`main@1a66703`) |
-| #492 | Exclusión de archivos locales de herramientas de asistencia de la raíz del repositorio entregado y actualización del guard en `tools/tests/test_repo_hygiene.py` (`main@9a12551`) |
+| #492 | Exclusión de archivos locales de herramientas de la raíz del repositorio entregado y actualización del guard en `tools/tests/test_repo_hygiene.py` (`main@9a12551`) |
 
 Al cierre de esta etapa `main` quedó en `9a12551` con el CI 7/7 en verde (sin despliegue en producción externa).
+
+### 6.6 Cierre v1.1.2 y v1.1.3 (2026-12-05 a 2026-12-16)
+
+| PR | Cambio |
+| --- | --- |
+| #495 | Release **v1.1.2**: alineación de versión a `1.1.2` en backend, frontend, e2e y OpenAPI, y tag anotado `v1.1.2` (`e092c36`) |
+| #496 | Si falta `VITE_API_URL`, el frontend de desarrollo usa `http://localhost:8080/api`. Sin ese fallback, una revisión vio `POST http://localhost:5173/undefined/lodgings` con 404. Una build de producción sin la variable falla de forma explícita (`efe0352`) |
+| #497 | La imagen de runtime exige glibc parcheada: el build falla si `libc6` queda por debajo de `2.43-2ubuntu2.8` (CVE-2026-136270) (`757269c`) |
+| #498 | Alta y edición de alojamientos con fotos en el inicio rápido de desarrollo. El validador solo aceptaba `https`, y ese entorno sirve `http://localhost`. `http` queda permitido solo para `localhost` o `127.0.0.1`, con ruta bajo `/uploads/` o `/canonical-lodging-images/`, y solo si el único perfil activo es `dev`. Producción sigue exigiendo `https` (PR #498). Una regresión E2E cubre la carga real y la edición (`1e5b45a`) |
+| #499 | Los scripts de shell quedan fijados a LF para que un checkout en Windows pueda ejecutar `dev-setup.sh` y los entrypoints de los contenedores (`2efabd2`) |
+
+El tag **v1.1.3** alinea backend, frontend, e2e y OpenAPI y cierra esta documentación en el PR de cierre. Los PR #495 a #499 están en `main` (`2efabd2`). No hubo despliegue en producción externa.
 
 ## 7. Decisiones
 
@@ -184,7 +198,7 @@ Las decisiones que cambian contratos o comportamiento visible se consultaron ant
 - **H5:** contenedor de desarrollo como root sobre `./backend`, pospuesto por la razón de la sección 7.
 - **Migración V14 para `Category.imageUrl`:** en base es `VARCHAR(2048)` (`V6`) mientras `HttpsImageUrlValidator` valida hasta 255; se difiere para no alterar el esquema antes del corte.
 - **Extensión de `@NullMarked` a `service/impl`, `dto/**` y `entity`:** tras cubrir 11 paquetes en `#467` y `#468`, el resto se difiere para no modificar entidades JPA ni DTOs en el corte de entrega.
-- **N10 a N19, H7 y H8:** hallazgos menores y limpieza local, reservados para issues posteriores. El detalle de cada uno está en el seguimiento interno de la auditoría, no en este repositorio.
+- **N10 a N19, H7 y H8:** hallazgos menores y limpieza local, reservados para issues posteriores. El detalle de cada uno no forma parte de este repositorio.
 
 ## 9. Límites conocidos
 
@@ -198,7 +212,7 @@ Esta tabla separa lo que el repositorio configura de lo que se comprobó en un e
 | Imágenes canónicas | Montaje local opcional; los JPEG maestros no están en el repositorio | No comprobado |
 | Longitud URL de categoría | Base admite 2048 (`V6`), validador restringe a 255 sin migración V14 | Restringido por API, esquema diferido |
 
-Los informes anteriores a v1.0.0, como `auditoria-estado-actual.md` y `current-main.md`, son registros históricos y no describen el estado actual.
+Los informes anteriores a v1.0.0 son registros históricos y no describen el estado actual. La correspondencia de las historias oficiales #1 a #35 está en la [matriz de trazabilidad](compliance/close-user-story-gaps-traceability.md).
 
 ## 10. Fuentes
 

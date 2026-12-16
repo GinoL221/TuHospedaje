@@ -27,8 +27,9 @@ Seguí este orden cuando necesites resolver una duda:
 ## Documentación vigente y normativa
 
 - [Alcance del producto y definición de terminado](../product.md)
-- [Manual de identidad visual](diseno/manual-identidad.md)
+- [Manual de identidad visual](diseno/manual-identidad.md) · [PDF](diseno/manual-identidad-visual.pdf) · [paleta de colores](diseno/Paleta_de_colores_TuHospedaje.pdf)
 - [Sistema técnico de diseño](../DESIGN.md)
+- [README del frontend](../frontend/README.md)
 - [Definición del proyecto, arquitectura y ADRs](markdown/project-definition.md)
 - [Arquitectura del backend — fuente única de verdad](markdown/backend-architecture.md)
 - [Referencia de la API HTTP — 50 operaciones verificadas contra `/v3/api-docs`](markdown/api-reference.md)
@@ -40,34 +41,34 @@ Estos documentos deben enlazar a su autoridad superior cuando traducen una decis
 ## Cumplimiento académico y evidencia
 
 - [Matriz de trazabilidad US #1–#35](markdown/compliance/close-user-story-gaps-traceability.md)
-- [Evidencia browser y CI](markdown/compliance/close-user-story-gaps-browser-evidence.md)
 - [Guía de demo académica](markdown/sprint-4/academic-demo-guide.md)
 - [Verificación manual del frontend](markdown/frontend-testing/frontend-testing-manual-verification.md)
 
-La matriz conserva separados los requisitos oficiales y los incrementos posteriores. La evidencia browser/CI identifica su revisión y sus límites. La cobertura de un job no demuestra automáticamente cada criterio de una user story.
+La matriz conserva separados los requisitos oficiales y los incrementos posteriores, con sus fuentes y límites de evidencia. La cobertura de un job no demuestra automáticamente cada criterio de una user story.
 
 ## Auditorías, seguridad y operación
 
-- [Auditoría del estado actual](markdown/audits/auditoria-estado-actual.md)
 - [Reporte de hardening de seguridad del backend](markdown/backend-security-hardening/backend-security-hardening-report.md)
 - [Contrato de errores de la API](markdown/api-error-contract.md)
 - [Política de rollback de migraciones](markdown/migrations/migration-rollback-policy.md)
 - [Migraciones Flyway](../backend/src/main/resources/db/migration/)
+- [Runbook de MariaDB](../ops/mariadb/README.md)
+- [Runbook de uploads](../ops/uploads/README.md)
 
-Las auditorías son fechadas. Antes de usar un hallazgo para cambiar el producto, verificá la revisión, el entorno y la vigencia del dato. La existencia de una migración, un volumen o un informe no demuestra por sí sola un backup/restauración operativa, un rollback probado ni preparación para producción.
+Antes de usar un informe fechado para cambiar el producto, verificá la revisión, el entorno y la vigencia del dato. La existencia de una migración, un volumen o un informe no demuestra por sí sola un backup/restauración operativa, un rollback probado ni preparación para producción.
 
 ## Sprints y documentos históricos
 
 Los reportes y planes de Sprint describen cortes históricos del proyecto. Usalos para reconstruir decisiones y contexto, no como sustituto de `product.md`, de los PDFs originales o de la evidencia de una revisión actual.
 
 - [Sprint 1 — reporte](markdown/sprint-1/sprint-1-report.md) · [test plan](markdown/sprint-1/sprint-1-test-plan.md)
-- [Sprint 2 — reporte](markdown/sprint-2/sprint-2-report.md) · [test plan](markdown/sprint-2/sprint-2-test-plan.md)
+- [Sprint 2 — reporte](markdown/sprint-2/sprint-2-report.md) · [test plan](markdown/sprint-2/sprint-2-test-plan.md) · [modelo de datos](markdown/sprint-2/sprint-2-data-model.mmd) · [SVG](markdown/sprint-2/sprint-2-data-model.svg)
 - [Sprint 3 — reporte](markdown/sprint-3/sprint-3-report.md) · [test plan](markdown/sprint-3/sprint-3-test-plan.md)
 - [Sprint 4 — reporte](markdown/sprint-4/sprint-4-report.md) · [test plan](markdown/sprint-4/sprint-4-test-plan.md)
 
 ## Entregables publicados en el repositorio
 
-- [Bitácora del proyecto](markdown/bitacora-del-proyecto.md) · [PDF](entregables/bitacora-del-proyecto.pdf): línea de tiempo desde el Sprint 1 hasta `main@9a12551` (v1.1.1 y limpieza final de entrega), con decisiones, exclusiones y límites
+- [Bitácora del proyecto](markdown/bitacora-del-proyecto.md) · [PDF](entregables/bitacora-del-proyecto.pdf): línea de tiempo desde el Sprint 1 hasta `v1.1.3`, con decisiones, exclusiones y límites
 - [Definición del proyecto en PDF](entregables/project-definition.pdf)
 - [Sprint 1 — reporte PDF](entregables/sprint-1-report.pdf) · [test plan PDF](entregables/sprint-1-test-plan.pdf)
 - [Sprint 2 — reporte PDF](entregables/sprint-2-report.pdf) · [test plan PDF](entregables/sprint-2-test-plan.pdf)

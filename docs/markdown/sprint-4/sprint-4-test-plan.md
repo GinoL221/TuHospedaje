@@ -226,9 +226,9 @@ h1, h2, h3, h4 { page-break-after: avoid; }
 
 <div style="page-break-before: always;"></div>
 
-### TC-40: Búsqueda Multi-Categoría Paginada en Servidor (US #38, Incremento 3)
+### TC-40: Búsqueda Multi-Categoría Paginada en Servidor (US #38, incremento interno, fuera de #1 a #35)
 
-* **Historias de Usuario Asociadas:** US #38 (Búsqueda por múltiples categorías con paginación server-side)
+* **Historias de Usuario Asociadas:** US #38, incremento interno fuera del conjunto oficial #1 a #35 (búsqueda por múltiples categorías con paginación server-side). Los pasos de UI describen la página `SearchResults` de ese incremento. Esa página se retiró el 2026-08-25 (`33080f1`); `/search` redirige a Home y conserva la consulta.
 * **Precondiciones:** Al menos 2 alojamientos en categorías distintas y suficientes registros para superar una página (`size` default 9).
 * **Tipos de Verificación:** API Rest, Test de Integración Automatizado (backend, Testcontainers), Test Unitario de Componente (frontend), UI Manual.
 
@@ -239,11 +239,11 @@ h1, h2, h3, h4 { page-break-after: avoid; }
 | **3** | `GET /api/lodgings/search?page=-1` | HTTP 400 Bad Request | ✔ Pasa |
 | **4** | `GET /api/lodgings/search?size=0` | HTTP 400 Bad Request | ✔ Pasa |
 | **5** | `GET /api/lodgings/search?page=999` (fuera de rango) | HTTP 200 con `lodgings` vacío y `currentPage: 999` | ✔ Pasa |
-| **6** | Seleccionar 2+ categorías en el sidebar de `SearchResults` | Un único fetch al backend con `categories` repetido; sin filtrado en memoria | ✔ Pasa |
+| **6** | Seleccionar 2+ categorías en el sidebar de `SearchResults` (página del incremento; hoy la búsqueda está en Home) | Un único fetch al backend con `categories` repetido; sin filtrado en memoria | ✔ Pasa |
 | **7** | Click en control de paginación tras aplicar filtros | Refetch real al servidor con los mismos filtros aplicados, no un slice local | ✔ Pasa |
 
 **Cobertura automatizada (backend):** `LodgingServiceImplTest` (filtro `IN`, paginación, defaults, fuera de rango), `LodgingControllerIntegrationTest` (7 escenarios de contrato, validación `page`/`size`).
-**Cobertura automatizada (frontend):** `SearchResults.test.jsx` (filtrado server-side, respuesta paginada, refetch en paginación), `lodgingService.test.js`.
+**Cobertura automatizada (frontend):** `SearchResults.test.jsx` (filtrado server-side, respuesta paginada, refetch en paginación; archivo eliminado con la página), `lodgingService.test.js`.
 
 ### TC-41: Mensajes de Error Localizados (US #39, Incremento 3)
 
@@ -322,9 +322,9 @@ h1, h2, h3, h4 { page-break-after: avoid; }
 **Cobertura automatizada (backend):** `ReservationCancellationServiceTest` (límite de corte al segundo exacto de la fecha de negocio, no-propietario/inexistente, idempotencia, fallo de email no revierte la cancelación), `ReservationCancellationConcurrencyTest`, 6 casos nuevos en `ReservationControllerIntegrationTest`.
 **Cobertura automatizada (frontend):** 4 casos nuevos en `MyReservationsPage.test.jsx`.
 
-### TC-45: Carga Diferida de Rutas y Metadata en Español (US #43, Incremento 4)
+### TC-45: Carga Diferida de Rutas y Metadata en Español (US #43, incremento interno, fuera de #1 a #35)
 
-* **Historias de Usuario Asociadas:** US #43 (Que un fallo de carga de una página no deje la aplicación en blanco)
+* **Historias de Usuario Asociadas:** US #43, incremento interno fuera del conjunto oficial #1 a #35 (que un fallo de carga de una página no deje la aplicación en blanco)
 * **Precondiciones:** Aplicación frontend construida y servida (build de producción o dev server).
 * **Tipos de Verificación:** Test Unitario de Componente (frontend, con fake timers), UI Manual.
 
@@ -396,12 +396,12 @@ La cobertura actual de sesiones renovables incluye `POST /api/auth/refresh`, `PO
 | TC-37 — Suite E2E Playwright (agregado, Inc. 1) | 45 TC | Automatizado E2E | ✔ Completo |
 | US #36 — Tablas administrativas uniformes (Inc. 2) | 5 TC | Automatizado (frontend) + Manual | ✔ Completo |
 | US #37 — Dashboard, reservas recientes (Inc. 2) | 5 TC | Automatizado (backend + frontend) + Manual | ✔ Completo |
-| US #38 — Búsqueda multi-categoría paginada (Inc. 3) | 7 TC | Automatizado (backend + frontend) + Manual | ✔ Completo |
+| US #38 — Búsqueda multi-categoría paginada (incremento interno, fuera de #1 a #35) | 7 TC | Automatizado (backend + frontend) + Manual | ✔ Completo |
 | US #39 — Mensajes de error localizados (Inc. 3) | 5 TC | Automatizado (backend) | ✔ Completo |
 | US #40 — Ruta admin con `/unauthorized` (Inc. 3) | 4 TC | Automatizado (frontend) + Manual | ✔ Completo |
 | US #41 — Autenticación por cookie HttpOnly + CSRF (Inc. 4) | 7 TC | Automatizado (backend + frontend) + Manual (`curl`) | ✔ Completo |
 | US #42 — Cancelación de reserva propia (Inc. 4) | 10 TC | Automatizado (backend + frontend) + Manual | ✔ Completo |
-| US #43 — Carga diferida resiliente de rutas (Inc. 4) | 7 TC | Automatizado (frontend) + Manual | ✔ Completo |
+| US #43 — Carga diferida resiliente de rutas (incremento interno, fuera de #1 a #35) | 7 TC | Automatizado (frontend) + Manual | ✔ Completo |
 
 ## 4. Herramientas Utilizadas
 

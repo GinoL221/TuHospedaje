@@ -21,7 +21,7 @@ All components live under `com.tuhospedaje`, with `BackendApplication.java` (1 c
 | `security` | 2 | `FixedWindowRateLimiter` (reusable fixed-window counter) and `RefreshTokenHasher` (HMAC hashing of refresh credentials). |
 | `service` | 20 + 1 | Service interfaces per domain, terminal collaborators (`EmailTransport`, `EmailTemplateRenderer`, `ImageContentValidator`, email renderers), and a `command` subpackage with `UploadImageCommand`. |
 | `service/impl` | 18 | Service implementations and orchestration beans (dispatcher, scheduler, outbox transaction service, registration persistence, local image storage). |
-| `validation` | 2 | `HttpsImageUrl` + `HttpsImageUrlValidator`: Bean Validation for HTTPS image URLs. |
+| `validation` | 2 | `HttpsImageUrl` + `HttpsImageUrlValidator`: Bean Validation for absolute HTTPS image URLs and for relative `/uploads/` or `/canonical-lodging-images/` paths (`HttpsImageUrlValidator.java:46-80`). Lodging images opt in with `allowDevLoopback`: when `dev` is the only active profile, `http` is also accepted for host `localhost` or `127.0.0.1` under those two paths, which is how the dev quickstart serves uploads and demo images (`HttpsImageUrlValidator.java:82-94`). Categories and every other profile, including production, keep the HTTPS rule. |
 
 ## 2. Actual request flow
 

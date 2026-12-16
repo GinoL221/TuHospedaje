@@ -25,28 +25,28 @@ Para una instalación limpia y reproducible, también podés usar `npm ci`. El c
 
 Vite incorpora al bundle del navegador las variables con prefijo `VITE_`. No pongas secretos, tokens ni credenciales en ellas.
 
-| Variable | Uso |
-| --- | --- |
-| `VITE_API_URL` | Base de las solicitudes HTTP del cliente en `src/services/api.js`. El código la consume directamente y no define un fallback. |
-| `VITE_WHATSAPP_NUMBER` | Número que habilita el botón de WhatsApp en `src/components/WhatsAppButton/WhatsAppButton.jsx` cuando cumple el formato esperado. |
+| Variable               | Uso                                                                                                                                                                                                                                                          |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `VITE_API_URL`         | Base de las solicitudes HTTP del cliente en `src/services/api.js` (`resolveApiBase`). Si falta, el modo desarrollo usa `http://localhost:8080/api`; un build de producción sin la variable falla con un error explícito en lugar de pedir a `undefined/...`. |
+| `VITE_WHATSAPP_NUMBER` | Número que habilita el botón de WhatsApp en `src/components/WhatsAppButton/WhatsAppButton.jsx` cuando cumple el formato esperado.                                                                                                                            |
 
-Definí los nombres necesarios en tu configuración local sin publicar sus valores. No se documentan valores concretos en este archivo.
+Definí los nombres necesarios en tu configuración local sin publicar secretos. El valor por defecto de `VITE_API_URL` en desarrollo es comportamiento del código, no una credencial.
 
 ## Scripts disponibles
 
 Ejecutá estos comandos desde `frontend/`:
 
-| Comando | Uso |
-| --- | --- |
-| `npm run dev` | Inicia el servidor de desarrollo de Vite. |
-| `npm run build` | Genera el bundle de producción. |
-| `npm run preview` | Sirve localmente el bundle generado para inspección. |
-| `npm run lint` | Ejecuta ESLint sobre el paquete frontend. |
-| `npm run test` | Ejecuta Vitest una vez. |
-| `npm run test:watch` | Ejecuta Vitest en modo interactivo/watch. |
-| `npm run coverage` | Ejecuta Vitest con cobertura V8. |
-| `npm run format` | Formatea archivos fuente con Prettier y modifica archivos. |
-| `npm run format:check` | Comprueba el formato con Prettier sin modificar archivos. |
+| Comando                | Uso                                                        |
+| ---------------------- | ---------------------------------------------------------- |
+| `npm run dev`          | Inicia el servidor de desarrollo de Vite.                  |
+| `npm run build`        | Genera el bundle de producción.                            |
+| `npm run preview`      | Sirve localmente el bundle generado para inspección.       |
+| `npm run lint`         | Ejecuta ESLint sobre el paquete frontend.                  |
+| `npm run test`         | Ejecuta Vitest una vez.                                    |
+| `npm run test:watch`   | Ejecuta Vitest en modo interactivo/watch.                  |
+| `npm run coverage`     | Ejecuta Vitest con cobertura V8.                           |
+| `npm run format`       | Formatea archivos fuente con Prettier y modifica archivos. |
+| `npm run format:check` | Comprueba el formato con Prettier sin modificar archivos.  |
 
 El hook versionado de pre-commit conserva Gitleaks y aplica el formateo staged mediante `frontend/scripts/pre-commit.sh`.
 

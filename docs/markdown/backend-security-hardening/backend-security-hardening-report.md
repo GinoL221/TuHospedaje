@@ -30,7 +30,7 @@ h1, h2, h3, h4 { page-break-after: avoid; }
 
 # BITÁCORA DE EJECUCIÓN Y CIERRE — BACKEND SECURITY HARDENING
 
-> **Registro histórico (Junio 2026 — post-Sprint 4).** Documenta el incremento inicial de endurecimiento sobre Spring Boot 3.5. El estado vigente del backend en `v1.1.1` (Spring Boot 4.0.8, `LocalImageStorageService` en reemplazo de `CloudinaryServiceImpl`, `UploadException` → `500`, lock pesimista sobre `Lodging`, subquery `NOT EXISTS` en `search()`, límite de 100 en `findAll()` y `409` en duplicados) se consulta en [`backend-architecture.md`](../backend-architecture.md), [`api-reference.md`](../api-reference.md) y [`bitacora-del-proyecto.md`](../bitacora-del-proyecto.md).
+> **Registro histórico (Junio 2026 — post-Sprint 4).** Documenta el incremento inicial de endurecimiento sobre Spring Boot 3.5. El estado vigente del backend en `v1.1.3` (Spring Boot 4.0.8, `LocalImageStorageService` en reemplazo de `CloudinaryServiceImpl`, `UploadException` → `500`, lock pesimista sobre `Lodging`, subquery `NOT EXISTS` en `search()`, límite de 100 en `findAll()` y `409` en duplicados) se consulta en [`backend-architecture.md`](../backend-architecture.md), [`api-reference.md`](../api-reference.md) y [`bitacora-del-proyecto.md`](../bitacora-del-proyecto.md).
 
 **Foco del Incremento:** Seguridad de API, integridad transaccional, eliminación de N+1 y consistencia de semántica HTTP
 **Stack Tecnológico:** Java 17 / Spring Boot 3.5 / Spring Security 6 / MariaDB / JPA (Hibernate) / Testcontainers / JUnit 5
