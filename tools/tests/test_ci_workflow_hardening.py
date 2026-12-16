@@ -29,7 +29,8 @@ class CiWorkflowHardeningTest(unittest.TestCase):
         uses_lines = re.findall(r"uses:\s*([^\s]+)", self.content)
         self.assertTrue(uses_lines, "CI workflow must have uses: entries")
 
-        sha_pattern = re.compile(r"^[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+@[a-f0-9]{40}$")
+        # Sub-actions such as actions/cache/restore are allowed; the full SHA is not optional.
+        sha_pattern = re.compile(r"^[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+(/[a-zA-Z0-9_.-]+)*@[a-f0-9]{40}$")
         unpinned = [action for action in uses_lines if not sha_pattern.match(action)]
 
         self.assertEqual(
@@ -73,6 +74,8 @@ class CiWorkflowHardeningTest(unittest.TestCase):
             "actions/checkout": "3d3c42e5aac5ba805825da76410c181273ba90b1",
             "actions/setup-node": "949feb2413d6458794dcd2491c4babbbce0c15c1",
             "actions/setup-java": "77dd5b2ce225ea11469928ac317850245a74ae78",
+            "actions/cache": "55cc8345863c7cc4c66a329aec7e433d2d1c52a9",
+            "actions/cache/restore": "55cc8345863c7cc4c66a329aec7e433d2d1c52a9",
             "actions/upload-artifact": "cf430e030ddbb5b0abf93d22962f4752f3646cd9",
             "docker/setup-buildx-action": "f87e5991a6d7451dcb8d9637bfbc97413f497069",
             "docker/build-push-action": "c3c9e263c25d99ce0380d002d59b67737d91b0dc",
@@ -89,6 +92,57 @@ class CiWorkflowHardeningTest(unittest.TestCase):
                     f"Action {action} must be pinned to Node 24 release SHA {expected_sha}, but found {found_sha}",
                 )
 
+
+
+class MavenCacheTest(unittest.TestCase):
+    """Maven Central rate-limits shared CI runner IPs (HTTP 429), so jobs must reuse ~/.m2.
+
+    setup-java's `cache: maven` keys only on the pom.xml hash and has no fallback:
+    any pom change (even a version bump) dropped the whole cache and every Java job
+    re-downloaded ~160 MB in parallel. The backend job owns the cache and falls back
+    to the previous one through restore-keys; e2e (which needs backend) only restores it.
+    """
+
+    CACHE_SHA = "55cc8345863c7cc4c66a329aec7e433d2d1c52a9"
+    # The key is a double-quoted YAML scalar split with a trailing backslash (80-column lint).
+    KEY = "key: \"maven-${{ runner.os }}-\\\n            ${{ hashFiles('backend/pom.xml', 'backend/.mvn/**') }}\""
+    RESTORE_KEYS = "restore-keys: maven-${{ runner.os }}-"
+
+    def setUp(self):
+        content = CI_WORKFLOW.read_text(encoding="utf-8")
+        self.backend_job = content.split("\n  backend:\n", 1)[1].split("\n  frontend:\n", 1)[0]
+        self.e2e_job = content.split("\n  e2e:\n", 1)[1].split("\n  containers:\n", 1)[0]
+
+    def test_setup_java_no_longer_uses_its_pom_only_maven_cache(self):
+        for name, job in (("backend", self.backend_job), ("e2e", self.e2e_job)):
+            self.assertIn("actions/setup-java@", job, name)
+            self.assertNotIn("cache: maven", job, f"{name} must not use setup-java's cache: maven")
+
+    def test_backend_saves_maven_cache_with_fallback_to_previous_cache(self):
+        job = self.backend_job
+        self.assertIn(f"uses: actions/cache@{self.CACHE_SHA}", job)
+        self.assertIn("~/.m2/repository", job)
+        self.assertIn("~/.m2/wrapper", job)
+        self.assertIn(self.KEY, job)
+        self.assertIn(self.RESTORE_KEYS, job)
+
+    def test_e2e_only_restores_the_cache_backend_saved(self):
+        job = self.e2e_job
+        self.assertIn("needs: [backend, frontend]", job)
+        self.assertIn(f"uses: actions/cache/restore@{self.CACHE_SHA}", job)
+        self.assertNotIn(f"uses: actions/cache@{self.CACHE_SHA}", job)
+        self.assertIn("~/.m2/repository", job)
+        self.assertIn("~/.m2/wrapper", job)
+        self.assertIn(self.KEY, job)
+        self.assertIn(self.RESTORE_KEYS, job)
+
+    def test_cache_steps_run_before_maven(self):
+        for name, job, step in (
+            ("backend", self.backend_job, f"actions/cache@{self.CACHE_SHA}"),
+            ("e2e", self.e2e_job, f"actions/cache/restore@{self.CACHE_SHA}"),
+        ):
+            self.assertIn(step, job, name)
+            self.assertLess(job.index(step), job.index("./mvnw"), name)
 
 class PlaywrightCiAntiDriftTest(unittest.TestCase):
 

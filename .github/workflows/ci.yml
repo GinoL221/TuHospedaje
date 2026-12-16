@@ -25,7 +25,19 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-          cache: maven
+      # Maven Central rate-limits shared runner IPs (HTTP 429). setup-java's
+      # built-in Maven cache drops everything when pom.xml changes; restore-keys
+      # reuses the previous cache so only new artifacts are downloaded.
+      # This job owns the cache; e2e (which needs backend) only restores it.
+      # v6.1.0
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: "maven-${{ runner.os }}-\
+            ${{ hashFiles('backend/pom.xml', 'backend/.mvn/**') }}"
+          restore-keys: maven-${{ runner.os }}-
       - name: Generate per-run backend test secrets
         run: |
           JWT_SECRET=$(openssl rand -base64 48 | tr -d '\n')
@@ -111,8 +123,17 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-          cache: maven
-          cache-dependency-path: backend/pom.xml
+
+      # Read-only: the backend job saved this cache earlier in the run.
+      # v6.1.0
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: "maven-${{ runner.os }}-\
+            ${{ hashFiles('backend/pom.xml', 'backend/.mvn/**') }}"
+          restore-keys: maven-${{ runner.os }}-
 
       # v7.1.0
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
