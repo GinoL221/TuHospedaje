@@ -3,3 +3,7 @@ dist
 coverage
 test-results
 package-lock.json
+# npm owns this manifest (two-space indent). Prettier uses tabs, and
+# pi-lens applies it at the end of each turn, so formatting it only
+# creates a whitespace diff.
+package.json
