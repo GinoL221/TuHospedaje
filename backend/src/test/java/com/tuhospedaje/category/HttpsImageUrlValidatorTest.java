@@ -32,6 +32,8 @@ class HttpsImageUrlValidatorTest {
             "not-a-url",
             "ftp://cdn.tuhospedaje.test/image.jpg",
             "http://cdn.tuhospedaje.test/image.jpg",
+            "http://localhost:8080/uploads/3f2c9a1e-8c1d-4b7e-9f0a-2d6e5b8c7a1f.jpg",
+            "http://127.0.0.1:8080/canonical-lodging-images/hotel.jpg",
             "javascript:alert(1)",
             "data:image/png;base64,AAAA",
             "//cdn.tuhospedaje.test/image.jpg",

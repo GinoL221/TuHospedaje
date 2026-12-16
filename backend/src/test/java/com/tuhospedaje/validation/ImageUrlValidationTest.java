@@ -98,6 +98,15 @@ class ImageUrlValidationTest {
     }
 
     @Test
+    void lodgingRejectsLoopbackHttpWhenNoDevEnvironmentIsPresent() {
+        LodgingDTO dto = validLodgingDTO();
+        dto.setImageUrls(List.of("http://localhost:8080/uploads/3f2c9a1e-8c1d-4b7e-9f0a-2d6e5b8c7a1f.jpg"));
+
+        Set<ConstraintViolation<LodgingDTO>> violations = validator.validate(dto);
+        assertThat(violations).anyMatch(v -> v.getPropertyPath().toString().contains("imageUrls"));
+    }
+
+    @Test
     void lodgingAcceptsHttpsAndLocalUploadUrls() {
         LodgingDTO dto = validLodgingDTO();
         dto.setImageUrls(List.of(

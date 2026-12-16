@@ -57,7 +57,7 @@ public class LodgingDTO {
     private String email;
 
     @Schema(description = "List of image URLs for the lodging", example = "[\"https://cdn.example.com/lodgings/42/main.jpg\", \"https://cdn.example.com/lodgings/42/room1.jpg\"]")
-    private List<@HttpsImageUrl String> imageUrls;
+    private List<@HttpsImageUrl(allowDevLoopback = true) String> imageUrls;
 
     @Schema(description = "ID of the category this lodging belongs to", example = "3")
     private Long categoryId;
