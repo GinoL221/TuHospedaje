@@ -109,14 +109,25 @@ class MavenCacheTest(unittest.TestCase):
     RESTORE_KEYS = "restore-keys: maven-${{ runner.os }}-"
 
     def setUp(self):
-        content = CI_WORKFLOW.read_text(encoding="utf-8")
-        self.backend_job = content.split("\n  backend:\n", 1)[1].split("\n  frontend:\n", 1)[0]
-        self.e2e_job = content.split("\n  e2e:\n", 1)[1].split("\n  containers:\n", 1)[0]
+        self.content = CI_WORKFLOW.read_text(encoding="utf-8")
+        self.backend_job = self._job("backend", "frontend")
+        self.e2e_job = self._job("e2e", "containers")
+
+    def _job(self, name, next_name):
+        start, end = f"\n  {name}:\n", f"\n  {next_name}:\n"
+        self.assertIn(start, self.content, f"CI workflow must define the {name} job")
+        body = self.content.split(start, 1)[1]
+        self.assertIn(end, body, f"the {name} job is expected to be followed by {next_name}")
+        return body.split(end, 1)[0]
 
     def test_setup_java_no_longer_uses_its_pom_only_maven_cache(self):
         for name, job in (("backend", self.backend_job), ("e2e", self.e2e_job)):
             self.assertIn("actions/setup-java@", job, name)
-            self.assertNotIn("cache: maven", job, f"{name} must not use setup-java's cache: maven")
+        # Workflow-wide, so a new Java job cannot reintroduce the pom-only cache.
+        self.assertIsNone(
+            re.search(r"^\s*cache:\s*maven\s*$", self.content, re.MULTILINE),
+            "no job may use setup-java's cache: maven; use the shared ~/.m2 cache",
+        )
 
     def test_backend_saves_maven_cache_with_fallback_to_previous_cache(self):
         job = self.backend_job
