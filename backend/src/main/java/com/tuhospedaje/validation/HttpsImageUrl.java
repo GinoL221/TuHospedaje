@@ -9,10 +9,12 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 /**
- * Constrains a representative-media field to an absolute {@code https} URL, or to
- * {@code null} (used by callers that also need {@code @NotBlank} for a create-only
- * requirement, e.g. category media). See {@link HttpsImageUrlValidator} for the exact
- * accept/reject rules; no remote fetch or content inspection is performed.
+ * Constrains a representative-media field to an absolute {@code https} URL, a managed
+ * relative path, or {@code null}. {@code allowDevLoopback} is a lodging-only opt-in:
+ * when the sole active profile is {@code dev}, {@code http} is also accepted for host
+ * {@code localhost} or {@code 127.0.0.1} and a {@code /uploads/} or
+ * {@code /canonical-lodging-images/} path. Production and mixed profiles keep the
+ * https rule. See {@link HttpsImageUrlValidator}.
  */
 @Target({ElementType.FIELD, ElementType.PARAMETER, ElementType.TYPE_USE})
 @Retention(RetentionPolicy.RUNTIME)
@@ -24,4 +26,6 @@ public @interface HttpsImageUrl {
     Class<?>[] groups() default {};
 
     Class<? extends Payload>[] payload() default {};
+
+    boolean allowDevLoopback() default false;
 }
