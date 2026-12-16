@@ -9,11 +9,9 @@ La demostración usa un entorno local descartable. El hardening operativo de pro
 ## Preparación
 
 1. Confirmar que el checkout contiene la revisión destinada a la demostración.
-2. Crear la base demo y cargar el seed siguiendo la sección **Datos demo opcionales** del [README](../../../README.md).
-3. Verificar que las imágenes canónicas estén disponibles en el directorio externo configurado. Si no están, usar los placeholders y omitir el escenario visual de imágenes canónicas.
-4. Iniciar el backend con el perfil `dev` en `http://localhost:8080`.
-5. Iniciar el frontend en `http://localhost:5173`.
-6. Abrir una ventana incógnito para el recorrido de huésped y otra ventana normal para el administrador.
+2. Seguir el inicio rápido del [README](../../../README.md) («Para corregir: inicio rápido»): `./scripts/dev-setup.sh` y el Compose de desarrollo con seed. Ese flujo ya levanta MariaDB, backend y frontend; no hace falta iniciarlos por separado.
+3. Abrir `http://localhost:5173` (usar `localhost`, no `127.0.0.1`, por la política CORS de desarrollo). Sin `compose.dev-assets.yaml` los alojamientos muestran placeholders: omitir el escenario visual de imágenes canónicas.
+4. Abrir una ventana incógnito para el recorrido de huésped y otra ventana normal para el administrador.
 
 El usuario administrador de demo usa la credencial de desarrollo documentada en el README. Para el recorrido de huésped podés usar directamente el usuario demo sembrado (`huesped@tuhospedaje.com` / `Huesped1234`), o crear una cuenta nueva si querés mostrar el registro (#16/#17).
 
@@ -33,7 +31,7 @@ El usuario administrador de demo usa la credencial de desarrollo documentada en 
 
 - Crear una cuenta desde **Crear cuenta** e iniciar sesión con ella (o saltar el registro e iniciar sesión con el huésped demo sembrado `huesped@tuhospedaje.com` / `Huesped1234`).
 - Mostrar en el encabezado el usuario autenticado, **Favoritos**, **Mis reservas** y **Cerrar sesión**.
-- Agregar el alojamiento seleccionado a favoritos y abrir la sección **Favoritos**.
+- Volver a Home y marcar el alojamiento con el corazón de la tarjeta (`ProductCard`); después abrir **Favoritos**. El detalle no tiene control para marcar favoritos. En **Favoritos** la acción disponible es **Quitar de favoritos**.
 - Recargar la página para mostrar que la sesión persiste mediante cookies.
 
 Como evidencia técnica opcional, mostrar en las herramientas del navegador que `ACCESS_TOKEN` es `HttpOnly` y que las mutaciones usan el token CSRF. No mostrar valores sensibles en una grabación o presentación.
@@ -61,7 +59,7 @@ Para el entorno local, si el outbox o SMTP están deshabilitados (`TUHOSPEDAJE_E
 - Hacer click en **Cancelar reserva**.
 - Confirmar la operación en el diálogo.
 - Verificar que el estado cambia a `CANCELLED` y que la acción de cancelación deja de aparecer.
-- Si el tiempo lo permite, repetir sobre la misma reserva para mostrar la idempotencia.
+- No repetir la cancelación desde la interfaz: al pasar a `CANCELLED` el botón desaparece. La segunda cancelación es idempotente solo en la API (`ReservationServiceImpl`), no es un paso demostrable en **Mis reservas**.
 
 **Evidencia:** TC-33, TC-44 y TC-47.
 
@@ -84,15 +82,15 @@ No usar una base productiva ni credenciales reales para este recorrido.
 - Abrir DevTools con un viewport móvil de `390x844`.
 - Mostrar el menú móvil, la navegación y el recorrido de **Mis reservas** sin overflow horizontal.
 - Mostrar brevemente el plan de pruebas y los resultados automatizados.
-- Resaltar que la validación observada de la entrega cubre backend, frontend, Chromium, Firefox, mobile Chromium, mobile WebKit y el escaneo de imágenes de contenedor.
+- Resaltar que el workflow actual de CI cubre backend, frontend, Chromium, Firefox, mobile Chromium, mobile WebKit y el escaneo de imágenes de contenedor.
 
 **Evidencia:** TC-45, TC-46 y TC-47; resumen de ejecución de [sprint-4-test-plan.md](sprint-4-test-plan.md).
 
 ## Evidencia de CI
 
-La ejecución observada del PR #233 (`35346391939`) validó la entrega antes del merge y terminó con los seis checks exitosos: backend, frontend, E2E Chromium, E2E Firefox, E2E mobile Chromium y containers/Trivy. [Ver ejecución en GitHub Actions](https://github.com/GinoL221/TuHospedaje/actions/runs/35346391939).
+El workflow actual (`.github/workflows/ci.yml`) ejecuta backend, frontend, E2E en cuatro proyectos (Chromium, Firefox, mobile Chromium y mobile WebKit) y el escaneo de imágenes de contenedor. Una ejecución histórica del PR #233 (`35346391939`) terminó con seis checks (backend, frontend, E2E Chromium, E2E Firefox, E2E mobile Chromium y containers/Trivy) y no incluía mobile WebKit. [Ver ejecución en GitHub Actions](https://github.com/GinoL221/TuHospedaje/actions/runs/35346391939).
 
-Esta referencia prueba la validación del candidato del PR; no se presenta como una ejecución posterior al merge sobre `main`. Los artefactos de Playwright de las ejecuciones de CI se conservan durante siete días.
+Esa referencia histórica prueba la validación de ese candidato; no describe la matriz actual de CI ni una ejecución posterior al merge sobre `main`. Los artefactos de Playwright de las ejecuciones de CI se conservan durante siete días.
 
 ## Validación local del recorrido académico
 

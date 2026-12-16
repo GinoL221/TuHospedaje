@@ -31,12 +31,12 @@ h1, h2, h3, h4 { page-break-after: avoid; }
 # GUÍA DE VERIFICACIÓN MANUAL — FRONTEND TESTING
 
 **Foco del Incremento:** Bootstrap de Vitest + React Testing Library en `/frontend` (0 → 173 tests, 22 archivos) y characterization testing de los flujos existentes.
-**Cadena de PRs:** #12, #14, #15, #16, #17, #18, #19, #20, #21 (stacked-to-main) — change SDD `frontend-testing`, ya verificado y archivado.
+**Cadena de PRs:** #12, #14, #15, #16, #17, #18, #19, #20, #21 (stacked-to-main) — incremento de pruebas de frontend, ya verificado y archivado.
 **Propósito de esta guía:** confirmar a mano, en el navegador, que el comportamiento real de la app coincide con lo que la suite automatizada caracterizó. No es para encontrar bugs nuevos — es para validar que los tests no mienten.
 
 ## Cómo usar esta guía
 
-1. Levantá el backend (`./mvnw spring-boot:run` desde `/backend`) y el frontend (`npm run dev` desde `/frontend`).
+1. Levantá el proyecto como indica el inicio rápido del [README](../../../README.md) (Compose arranca backend y frontend). No ejecutes `./mvnw spring-boot:run` sin perfil ni variables: `CORS_ALLOWED_ORIGINS` no tiene valor por defecto en `application.properties` y el proceso no arranca.
 2. Recorré cada TC en orden — varios dependen de estado creado en uno anterior (ej. necesitás estar logueado para reservar).
 3. Marcá la columna **Estado** de cada paso: `✔ Pasa`, `✘ Falla`, o `⚠ Distinto a lo esperado` (y anotá qué pasó en la sección de Notas al final del TC).
 4. Los pasos marcados **(conocido)** corresponden a comportamiento que la suite automatizada ya documentó como hallazgo (gap de a11y, race condition, etc.) — no debería sorprenderte, solo confirmá que sigue siendo así.
