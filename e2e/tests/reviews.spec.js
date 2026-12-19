@@ -10,10 +10,10 @@ const { test, expect } = require('../fixtures/fixtures');
  * (US-28.1-S6) doubles as the "ineligible" scenario.
  */
 const LODGING_ELIGIBLE = 1;
-const LODGING_OTHER = 2;
+const LODGING_OTHER = 8; // The guest has stays on lodgings 1–7 in the demo seed.
 
 test.describe('Reviews — eligibility gating', () => {
-  test('anonymous visitors see public ratings but no eligibility fetch or form', async ({ page, homePage }) => {
+  test('anonymous visitors see public ratings but no eligibility fetch or form', async ({ page }) => {
     let eligibilityCalls = 0;
     page.on('request', (req) => {
       if (req.url().includes('/ratings/lodging/') && req.url().includes('/eligibility')) {
@@ -29,8 +29,12 @@ test.describe('Reviews — eligibility gating', () => {
 
   test.describe('authenticated', () => {
     test.skip(!process.env.TEST_USER_EMAIL, 'Set TEST_USER_EMAIL and TEST_USER_PASSWORD in .env');
+    // Request the shared signed-in session before each guest scenario.
+    test.beforeEach(async ({ authUser }) => {
+      expect(authUser.email).toBeTruthy();
+    });
 
-    test('an ineligible user sees an explanation and no submission form', async ({ page, authUser }) => {
+    test('an ineligible user sees an explanation and no submission form', async ({ page }) => {
       await page.goto(`/lodgings/${LODGING_OTHER}`);
       await expect(page.locator('.review-form h3')).toHaveText('Dejá tu reseña');
       await expect(
@@ -39,7 +43,7 @@ test.describe('Reviews — eligibility gating', () => {
       await expect(page.locator('.star-selector')).toHaveCount(0);
     });
 
-    test('eligibility failure shows an accessible alert with retry', async ({ page, authUser }) => {
+    test('eligibility failure shows an accessible alert with retry', async ({ page }) => {
       const pattern = '**/ratings/lodging/*/eligibility';
       // Fail every request while routed — see home-recommendations.spec.js
       // for why a "fail-once" toggle races with StrictMode's double effect.
@@ -55,7 +59,7 @@ test.describe('Reviews — eligibility gating', () => {
       await expect(page.locator('.star-selector')).toBeVisible();
     });
 
-    test('an eligible user can select a score and submit; a server rejection keeps the score/comment and shows an inline alert', async ({ page, authUser }) => {
+    test('an eligible user can select a score and submit; a server rejection keeps the score/comment and shows an inline alert', async ({ page }) => {
       await page.goto(`/lodgings/${LODGING_ELIGIBLE}`);
       await expect(page.locator('.star-selector')).toBeVisible();
 
@@ -75,7 +79,7 @@ test.describe('Reviews — eligibility gating', () => {
       await expect(page.locator('.review-form textarea')).toHaveValue('Excelente ubicación y atención.');
     });
 
-    test('a real successful submission refreshes the public ratings list', async ({ page, authUser }) => {
+    test('a real successful submission refreshes the public ratings list', async ({ page }) => {
       await page.goto(`/lodgings/${LODGING_ELIGIBLE}`);
       await expect(page.locator('.star-selector')).toBeVisible();
 
