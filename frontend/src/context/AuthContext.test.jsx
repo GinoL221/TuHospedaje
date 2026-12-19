@@ -67,6 +67,33 @@ beforeEach(() => {
 });
 
 describe("AuthContext - bootstrap on mount", () => {
+	it.each([401, 500])(
+		"reports only unexpected bootstrap failures (%i)",
+		async (status) => {
+			const error = Object.assign(new Error("Bootstrap failed"), { status });
+			getCurrentUser.mockRejectedValue(error);
+			const log = vi.spyOn(console, "error").mockImplementation(() => {});
+			try {
+				renderWithProvider();
+				await waitFor(() => {
+					expect(screen.getByTestId("loading")).toHaveTextContent("ready");
+				});
+				expect(screen.getByTestId("user")).toHaveTextContent("no-user");
+				expect(screen.queryByTestId("login-sentinel")).not.toBeInTheDocument();
+				if (status === 401) {
+					expect(log).not.toHaveBeenCalled();
+				} else {
+					expect(log).toHaveBeenCalledWith(
+						"Auth bootstrap failed on mount:",
+						error,
+					);
+				}
+			} finally {
+				log.mockRestore();
+			}
+		},
+	);
+
 	it("sets the user when the current-user service resolves", async () => {
 		getCurrentUser.mockResolvedValue(meUser);
 

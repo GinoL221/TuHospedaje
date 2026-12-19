@@ -44,7 +44,10 @@ export function AuthProvider({ children }) {
 			})
 			.catch((error) => {
 				if (!cancelled && generation === authGeneration.current) {
-					console.error("Auth bootstrap failed on mount:", error);
+					// Visitors without a session are expected to receive a 401.
+					if (error?.status !== 401) {
+						console.error("Auth bootstrap failed on mount:", error);
+					}
 					setAuth({ user: null, loading: false });
 				}
 			});
