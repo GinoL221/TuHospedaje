@@ -237,7 +237,7 @@ jobs:
         run: |
           EMAIL="e2e-ci-$(date +%s)@tuhospedaje.com"
           PAYLOAD=$(printf '%s%s%s%s%s' \
-            '{"firstName":"E2E","lastName":"Runner","email":"' \
+            '{"firstName":"Eva","lastName":"Runner","email":"' \
             "$EMAIL" \
             '","password":"' \
             "$TEST_USER_PASSWORD" \
@@ -286,7 +286,7 @@ jobs:
           TEST_ADMIN_PASSWORD: ${{ env.CI_ADMIN_PASSWORD }}
           TEST_USER_EMAIL: ${{ steps.test-user.outputs.email }}
           TEST_USER_PASSWORD: ${{ env.CI_TEST_USER_PASSWORD }}
-          TEST_USER_NAME: E2E
+          TEST_USER_NAME: Eva
           E2E_ENABLE_WEBKIT: >-
             ${{ matrix.browser == 'mobile-webkit' && '1' || '0' }}
         run: |
