@@ -2,11 +2,22 @@
 
 TuHospedaje es una plataforma web para descubrir y reservar alojamientos turísticos. Permite explorar por ciudad y fechas, consultar disponibilidad, guardar favoritos, reservar y administrar el catálogo.
 
+[Probar la demo](#para-corregir-inicio-rápido) · [Recorrido en imágenes](docs/portfolio/README.md) · [Arquitectura](#arquitectura) · [Pruebas](#pruebas)
+
+![Buscador de TuHospedaje con destino, fechas y categorías](docs/portfolio/screenshots/home.jpg)
+
+**Para ver el flujo completo**, usá la cuenta de huésped de la demo. En **Mis reservas** hay una estadía terminada en *Departamento Palermo Soho*. Abrí el alojamiento para escribir una reseña. En *Hostel Córdoba Backpackers* podés consultar las fechas ocupadas de una reserva futura. No hace falta modificar el reloj ni la base de datos.
+
+<details>
+<summary>Contexto académico y alcance de la entrega</summary>
+
 Es el proyecto final integrador de Digital House (Sprints 1–4, historias #1–#35). [`product.md`](product.md) resume el alcance, la [bitácora del proyecto](docs/markdown/bitacora-del-proyecto.md) documenta la evolución hasta `v1.1.3` y [`docs/entregables/`](docs/entregables/) reúne los informes y planes en PDF.
 
 Pasarelas de pago, chat interno y mapas en vivo quedan fuera de esta entrega. **Solo #19 (correo de registro) es explícitamente opcional/no evaluada.** Compartir, puntuaciones, WhatsApp y correo de reserva (#27, #28, #34 y #35) siguen en el alcance oficial aunque su prioridad sea baja. La exclusión de chat interno no excluye WhatsApp. Cancelación es una mejora posterior, no un criterio original ni un reemplazo del historial #33.
 
 La web del huésped se adapta a desktop, tablet y móvil; no se exige una app móvil nativa. **Admin es la excepción de #9:** no es responsive por diseño y muestra un mensaje de no disponibilidad en móvil.
+
+</details>
 
 ## Para corregir: inicio rápido
 
@@ -75,6 +86,26 @@ Si falta `VITE_API_URL`, el modo desarrollo usa `http://localhost:8080/api` por 
 Para un guion paso a paso más detallado, consultá la [guía de demo académica](docs/markdown/sprint-4/academic-demo-guide.md).
 
 **Dónde mirar:** [guía de demo académica](docs/markdown/sprint-4/academic-demo-guide.md) · [bitácora del proyecto](docs/markdown/bitacora-del-proyecto.md) · [PDFs entregables](docs/entregables/) · [índice de documentación](docs/README.md) · [alcance (`product.md`)](product.md) · [referencia de la API](docs/markdown/api-reference.md) · [arquitectura del backend](docs/markdown/backend-architecture.md).
+
+## Arquitectura
+
+```mermaid
+flowchart LR
+    Web[React + Vite] -->|HTTP /api| API[Spring Boot]
+    API -->|JPA| DB[(MariaDB)]
+    Flyway -->|Migraciones| DB
+    API -->|Fotos| Files[Almacenamiento local]
+    DB -->|Correo pendiente| Worker[Despachador asíncrono]
+    Worker -->|Si está configurado| SMTP[Servidor SMTP]
+```
+
+El despachador corre dentro del backend. Registrar un correo pendiente en la misma transacción que la reserva evita depender de la respuesta de SMTP para confirmarla. La entrega del mensaje se verifica por separado.
+
+- **Búsqueda:** el [controlador](backend/src/main/java/com/tuhospedaje/controller/LodgingController.java) recibe parámetros HTTP. El [servicio de consultas](backend/src/main/java/com/tuhospedaje/service/impl/LodgingQueryServiceImpl.java) valida fechas y precios antes de consultar disponibilidad.
+- **Reserva:** [el estado de las fechas](frontend/src/pages/ProductDetail/useBookingAvailability.js) se conserva en la página mientras el [calendario](frontend/src/pages/ProductDetail/AvailabilityCalendar.jsx) y el [bloque de reserva](frontend/src/pages/ProductDetail/BookingSection.jsx) presentan las opciones al huésped.
+- **Datos de prueba:** el [seed opcional](backend/src/main/resources/db/dev/) permite probar reseñas sin aceptar reservas retroactivas en la aplicación.
+
+Más detalle: [arquitectura del backend](docs/markdown/backend-architecture.md) y [contrato de la API](docs/markdown/api-reference.md).
 
 ## Stack
 
@@ -378,6 +409,8 @@ cd e2e && npm run test:local -- --project=chromium
 ```
 
 El runner verifica que los contenedores `db`, `backend` y `frontend` del proyecto Compose desechable estén en estado `running`, comprueba readiness HTTP en frontend (`BASE_URL/`) y backend (`API_BASE_URL/actuator/health/readiness`), y luego invoca Playwright con los argumentos recibidos. No levanta servidores, no descarga imágenes ni borra volúmenes automáticamente.
+
+Para la suite completa, definí `TEST_ADMIN_PASSWORD` con la contraseña del administrador **del entorno descartable**. Para ejecutar también los casos autenticados de huésped, configurá `TEST_USER_EMAIL`, `TEST_USER_PASSWORD` y `TEST_USER_NAME`. No uses cuentas reales ni subas archivos de credenciales al repositorio.
 
 Variables y opciones admitidas:
 
