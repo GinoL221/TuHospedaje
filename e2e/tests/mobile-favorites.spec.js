@@ -39,7 +39,7 @@ async function registerOrdinaryUser(page, registerPage) {
   );
   await registerPage.register({
     firstName: 'Favorites',
-    lastName: 'E2E',
+    lastName: 'Runner',
     email: uniqueEmail,
     password: 'Test1234',
   });

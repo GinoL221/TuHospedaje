@@ -71,7 +71,7 @@ test.describe('Auth flow', () => {
     );
     await registerPage.register({
       firstName: 'Test',
-      lastName: 'E2E',
+      lastName: 'Runner',
       email: uniqueEmail,
       password: 'Test1234',
     });
