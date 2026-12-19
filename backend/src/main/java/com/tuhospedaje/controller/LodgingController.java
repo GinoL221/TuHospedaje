@@ -186,21 +186,8 @@ public class LodgingController {
             @RequestParam(required = false) @PositiveOrZero(message = "{error.search.price.non_negative}") BigDecimal maxPrice,
             @RequestParam(defaultValue = "0") @Min(value = 0, message = "{error.page.negative}") int page,
             @RequestParam(defaultValue = "9") @Min(value = 1, message = "{error.size.negative}") @Max(value = 100, message = "{error.size.max}") int size) {
-        validateSearchFilters(checkIn, checkOut, minPrice, maxPrice);
         return ResponseEntity.ok(lodgingService.search(
                 city, checkIn, checkOut, guests, categories, minPrice, maxPrice, page, size));
-    }
-
-    private void validateSearchFilters(LocalDate checkIn, LocalDate checkOut, BigDecimal minPrice, BigDecimal maxPrice) {
-        if ((checkIn == null) != (checkOut == null)) {
-            throw new IllegalArgumentException("error.search.dates.required");
-        }
-        if (checkIn != null && !checkIn.isBefore(checkOut)) {
-            throw new IllegalArgumentException("error.search.dates.order");
-        }
-        if (minPrice != null && maxPrice != null && minPrice.compareTo(maxPrice) > 0) {
-            throw new IllegalArgumentException("error.search.price.range");
-        }
     }
 
     @GetMapping("/cities")

@@ -105,6 +105,18 @@ describe("Header - authenticated user", () => {
 		);
 	});
 
+	it("styles the profile buttons from the stylesheet, not inline", () => {
+		customRender(<Header />);
+
+		const avatarButton = screen.getByRole("button", { name: /Ver perfil de/ });
+		const textButton = screen.getByRole("button", { name: "Mi perfil" });
+
+		expect(avatarButton).toHaveClass("header-profile-btn");
+		expect(avatarButton).not.toHaveAttribute("style");
+		expect(textButton).toHaveClass("nav-link", "header-profile-link-btn");
+		expect(textButton).not.toHaveAttribute("style");
+	});
+
 	it("renders a non-admin name as non-interactive text", () => {
 		customRender(<Header />);
 
