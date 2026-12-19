@@ -143,14 +143,6 @@ export default function Header() {
 										setMenuOpen(false);
 									}}
 									aria-label={`Ver perfil de ${user.firstName}`}
-									style={{
-										background: "none",
-										border: "none",
-										padding: 0,
-										cursor: "pointer",
-										display: "inline-flex",
-										alignItems: "center",
-									}}
 								>
 									{avatar}
 								</button>
@@ -172,14 +164,6 @@ export default function Header() {
 								onClick={() => {
 									setProfileModalOpen(true);
 									setMenuOpen(false);
-								}}
-								style={{
-									background: "none",
-									border: "none",
-									font: "inherit",
-									cursor: "pointer",
-									padding: 0,
-									color: "inherit",
 								}}
 							>
 								Mi perfil
