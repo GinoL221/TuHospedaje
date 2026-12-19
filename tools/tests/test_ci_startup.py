@@ -73,6 +73,30 @@ class StartupTest(unittest.TestCase):
         self.readiness(2, 2)
         self.assertEqual((self.cwd / 'first_timeout').read_text(), '10\n')
 
+    def test_deadline_caps_last_request_and_sleep_then_stops(self):
+        from unittest.mock import patch
+
+        # Unsetting Bash's special SECONDS makes it a deterministic clock.
+        # Run both doubles in the same shell so elapsed time survives each call.
+        clock = self.cwd / 'clock.bash'
+        clock.write_text('''
+            unset SECONDS
+            SECONDS=175
+            curl() {
+                echo "curl $*" >> calls
+                SECONDS=$((SECONDS + 4))
+                return 28
+            }
+            sleep() {
+                echo "sleep $1" >> calls
+                SECONDS=$((SECONDS + $1))
+            }
+        ''')
+        with patch.dict(os.environ, BASH_ENV=str(clock)):
+            self.check('tools/ci/wait-backend.sh', [str(os.getpid())], 0, 1,
+                       'Backend never became ready:\nBackend not ready within 180 seconds\nstartup detail\n',
+                       ['curl -sf --max-time 5 http://localhost:8080/api/lodgings', 'sleep 1'])
+
     def test_slow_start(self):
         self.readiness(45, 45)
 
