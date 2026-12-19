@@ -1,8 +1,8 @@
 # TuHospedaje en ocho pantallas
 
-[Cómo levantar la demo](../../README.md#para-corregir-inicio-rápido) · [Decisiones técnicas y presentación](presentacion.md)
+[Cómo levantar la demo](../../README.md#demo-local-inicio-rápido) · [Decisiones técnicas y presentación](presentacion.md)
 
-Las capturas provienen de la aplicación conectada a MariaDB con los datos de desarrollo. La demo no incluye las fotos externas del catálogo: las tarjetas muestran «Sin imagen». Las fechas se calculan al cargar los datos y pueden diferir de las capturas.
+Las capturas provienen de la aplicación conectada a MariaDB con los datos de desarrollo. Las capturas se tomaron antes de incorporar las fotos al repositorio. La demo actual incluye cinco imágenes por alojamiento. Las fechas se calculan al cargar los datos y pueden diferir de las capturas.
 
 ## 1. Buscar alojamiento
 
