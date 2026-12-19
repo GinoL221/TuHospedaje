@@ -179,7 +179,7 @@ CANONICAL_ASSETS_HOST_DIR=/ruta/absoluta/a/canonical-lodging-images \
   -f compose.yaml -f compose.dev.yaml -f compose.dev-seed.yaml -f compose.dev-assets.yaml up --build
 ```
 
-Si ejecutás el backend fuera de Docker desde `backend/`, el valor por defecto es `../assets/canonical-lodging-images`; `TUHOSPEDAJE_CANONICAL_ASSETS_ROOT` lo reemplaza.
+Si ejecutás el backend con el perfil `dev` fuera de Docker, desde la raíz del repositorio o desde `backend/`, sin configuración usa `assets/canonical-lodging-images` del repositorio (sólo se busca en esos dos directorios, con `backend/pom.xml` como marcador). Si lo ejecutás desde otro directorio, no se sirven imágenes hasta definir `TUHOSPEDAJE_CANONICAL_ASSETS_ROOT`, que siempre tiene prioridad.
 
 ### Entorno local persistente con imágenes aprobadas
 
