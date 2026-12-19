@@ -402,7 +402,13 @@ Las corridas locales reutilizan `tuhospedaje-dev-seeded`. Si el estado acumulado
       --project=chromium --project=mobile-chromium --workers=1 --update-snapshots
   ```
 
-- **Assets canónicos:** la prueba `canonical-lodging-images` sigue siendo opt-in con `CANONICAL_ASSETS_E2E=1` porque requiere el seed demo cargado; las imágenes ya vienen en el repositorio.
+- **Imágenes canónicas:** con la demo del inicio rápido recién creada, ejecutá desde `e2e/` el siguiente comando. El paso de autenticación de Playwright necesita las cuentas de la tabla del inicio rápido. Para ver las fotos en la aplicación no necesitás estas variables.
+
+  ```bash
+  TEST_ADMIN_PASSWORD=Admin1234 TEST_USER_EMAIL=huesped@tuhospedaje.com \
+    TEST_USER_PASSWORD=Huesped1234 CANONICAL_ASSETS_E2E=1 \
+    npx playwright test canonical-lodging-images.spec.js --project=chromium
+  ```
 - **Aislamiento de datos:** las suites de autenticación, reservas, reseñas y administración escriben en la base; ejecutalas únicamente contra un stack desechable, nunca contra la base local preservada.
 
 ## Documentación y recorridos
