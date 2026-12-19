@@ -217,7 +217,7 @@ class DatabaseMigrationIntegrationTest {
             JdbcTemplate probeJdbcTemplate = context.getBean(JdbcTemplate.class);
             assertThat(context.getEnvironment().getActiveProfiles()).containsExactly("dev");
 assertThat(probeJdbcTemplate.queryForObject(
-                    "SELECT COUNT(*) FROM flyway_schema_history", Integer.class)).isEqualTo(16);
+                    "SELECT COUNT(*) FROM flyway_schema_history", Integer.class)).isEqualTo(17);
             assertThat(probeJdbcTemplate.queryForObject("SELECT COUNT(*) FROM categories", Integer.class)).isEqualTo(6);
             assertThat(probeJdbcTemplate.queryForObject("SELECT COUNT(*) FROM features", Integer.class)).isEqualTo(8);
             assertThat(probeJdbcTemplate.queryForObject("SELECT COUNT(*) FROM policies", Integer.class)).isEqualTo(6);
@@ -297,22 +297,88 @@ assertThat(probeJdbcTemplate.queryForObject(
             assertThat(template.queryForObject("SELECT COUNT(*) FROM reservations", Integer.class)).isEqualTo(1);
             assertThat(template.queryForObject("SELECT COUNT(*) FROM ratings", Integer.class)).isZero();
             assertThat(template.queryForList(
-                    "SELECT CONCAT(version, ':', checksum) FROM flyway_schema_history WHERE version IS NOT NULL AND version <> '13.9002' ORDER BY installed_rank",
+                    "SELECT CONCAT(version, ':', checksum) FROM flyway_schema_history WHERE version IS NOT NULL AND version NOT IN ('13.9002', '13.9003') ORDER BY installed_rank",
                     String.class)).isEqualTo(appliedChecksums);
             assertThat(template.queryForObject(
-                    "SELECT COUNT(*) FROM flyway_schema_history WHERE version = '13.9002' AND success = 1",
+                    "SELECT COUNT(*) FROM flyway_schema_history WHERE version IN ('13.9002', '13.9003') AND success = 1",
+                    Integer.class)).isEqualTo(2);
+        } finally {
+            dropProbeDatabase(probe);
+        }
+    }
+
+    @Test
+    void addsDemoReviewsOnlyOnPristineDemoStaysAndKeepsExistingRows() {
+        ProbeDatabase probe = createProbeDatabase("dev_demo_reviews_probe");
+        try {
+            migrateDevSeedTo(probe, "13.9002");
+            JdbcTemplate template = jdbcTemplateFor(probe);
+            List<String> before = template.queryForList(
+                    "SELECT CONCAT_WS('|', id, lodging_id, check_in, check_out, total_price, created_at) FROM reservations ORDER BY id",
+                    String.class);
+            List<String> ratingsBefore = template.queryForList(
+                    "SELECT CONCAT_WS('|', id, lodging_id, score, comment, created_at) FROM ratings ORDER BY id", String.class);
+            assertThat(before).hasSize(4);
+
+            configuredDevSeedFlyway(probe, validDevAdminPasswordHash()).migrate();
+
+            assertThat(template.queryForList(
+                    "SELECT CONCAT_WS('|', id, lodging_id, check_in, check_out, total_price, created_at) FROM reservations ORDER BY id LIMIT 4",
+                    String.class)).isEqualTo(before);
+            assertThat(template.queryForList(
+                    "SELECT CONCAT_WS('|', id, lodging_id, score, comment, created_at) FROM ratings ORDER BY id LIMIT 2",
+                    String.class)).isEqualTo(ratingsBefore);
+            assertThat(template.queryForObject("SELECT COUNT(*) FROM reservations", Integer.class)).isEqualTo(7);
+            assertThat(template.queryForObject("SELECT COUNT(*) FROM ratings", Integer.class)).isEqualTo(5);
+        } finally {
+            dropProbeDatabase(probe);
+        }
+    }
+
+    @Test
+    void skipsDemoReviewsWhenDemoStaysHaveExtraActivity() {
+        ProbeDatabase probe = createProbeDatabase("dev_demo_reviews_skip_probe");
+        try {
+            migrateDevSeedTo(probe, "13.9002");
+            JdbcTemplate template = jdbcTemplateFor(probe);
+            template.update("""
+                    INSERT INTO reservations (check_in, check_out, total_price, lodging_id, user_id, version,
+                                              guest_email, guest_name, guest_phone, status)
+                    SELECT DATE '2030-01-10', DATE '2030-01-12', 10.00, 9, id, 0,
+                           email, 'Extra', '+5400000000', 'CONFIRMED'
+                    FROM users WHERE email = 'admin@tuhospedaje.com'
+                    """);
+
+            configuredDevSeedFlyway(probe, validDevAdminPasswordHash()).migrate();
+
+            assertThat(template.queryForObject("SELECT COUNT(*) FROM reservations", Integer.class)).isEqualTo(5);
+            assertThat(template.queryForObject("SELECT COUNT(*) FROM ratings", Integer.class)).isEqualTo(2);
+            assertThat(template.queryForObject(
+                    "SELECT COUNT(*) FROM flyway_schema_history WHERE version = '13.9003' AND success = 1",
                     Integer.class)).isEqualTo(1);
         } finally {
             dropProbeDatabase(probe);
         }
     }
 
+    private void migrateDevSeedTo(ProbeDatabase probe, String target) {
+        Flyway.configure()
+                .dataSource(probe.jdbcUrl(), probe.username(), probe.password())
+                .locations("classpath:db/migration", "classpath:db/dev")
+                .placeholders(Map.of(
+                        "dev_admin_password_hash", validDevAdminPasswordHash(),
+                        "dev_guest_password_hash", validDevGuestPasswordHash))
+                .target(target)
+                .load()
+                .migrate();
+    }
+
     private void assertDemoStaysForRatingAndCalendar(JdbcTemplate template) {
         String guest = "(SELECT id FROM users WHERE email = 'huesped@tuhospedaje.com')";
-        assertThat(template.queryForObject("SELECT COUNT(*) FROM reservations", Integer.class)).isEqualTo(4);
+        assertThat(template.queryForObject("SELECT COUNT(*) FROM reservations", Integer.class)).isEqualTo(7);
         assertThat(template.queryForObject(
                 "SELECT COUNT(*) FROM reservations WHERE user_id = " + guest + " AND status = 'CONFIRMED' AND notes IS NULL",
-                Integer.class)).isEqualTo(4);
+                Integer.class)).isEqualTo(7);
         // Same predicate as RatingServiceImpl.isEligible: CONFIRMED and check_out before today.
         assertThat(template.queryForList(
                 "SELECT l.name FROM reservations r JOIN lodgings l ON l.id = r.lodging_id"
@@ -324,11 +390,14 @@ assertThat(probeJdbcTemplate.queryForObject(
                         + " JOIN lodgings l ON l.id = g.lodging_id"
                         + " JOIN reservations r ON r.user_id = g.user_id AND r.lodging_id = g.lodging_id"
                         + " WHERE g.user_id = " + guest + " AND r.status = 'CONFIRMED' AND r.check_out < CURDATE() - INTERVAL 2 DAY"
-                        + " ORDER BY g.score DESC",
-                String.class)).as("two rated finished stays").containsExactly(
+                        + " ORDER BY g.score DESC, g.lodging_id",
+                String.class)).as("five rated finished stays").containsExactly(
                 "Hotel Buenos Aires Centro|5|Excelente estadía, todo tal como en las fotos.",
-                "Cabaña Los Arrayanes|3|Buena ubicación, pero la limpieza podría mejorar.");
-        assertThat(template.queryForObject("SELECT COUNT(*) FROM ratings", Integer.class)).isEqualTo(2);
+                "Cabaña del Lago|5|Muelle privado y kayaks incluidos: una experiencia inolvidable.",
+                "Hotel Internacional|4|Muy buen servicio y pileta climatizada, volveríamos.",
+                "Cabaña Los Arrayanes|3|Buena ubicación, pero la limpieza podría mejorar.",
+                "Cabaña El Mirador|2|La vista es hermosa, pero la calefacción no funcionaba bien.");
+        assertThat(template.queryForObject("SELECT COUNT(*) FROM ratings", Integer.class)).isEqualTo(5);
         assertThat(template.queryForList(
                 "SELECT l.name FROM reservations r JOIN lodgings l ON l.id = r.lodging_id"
                         + " WHERE r.status = 'CONFIRMED' AND r.check_in > CURDATE() + INTERVAL 2 DAY",
