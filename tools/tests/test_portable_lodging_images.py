@@ -102,10 +102,13 @@ class PortableLodgingImagesTest(unittest.TestCase):
         self.assertNotIn("/home/", text)
         self.assertNotRegex(text, r"(?m)^CANONICAL_ASSETS_HOST_DIR=.+")
 
-    def test_standalone_backend_default_is_bundled_relative_path(self):
+    def test_standalone_backend_default_is_bundled_absolute_path(self):
         props = (ROOT / "backend/src/main/resources/application.properties").read_text(encoding="utf-8")
         self.assertIn(
-            "${TUHOSPEDAJE_CANONICAL_ASSETS_ROOT:../assets/canonical-lodging-images}", props)
+            "${TUHOSPEDAJE_CANONICAL_ASSETS_ROOT:${user.dir}/../assets/canonical-lodging-images}",
+            props)
+        # A bare relative "../" default fails Path conversion in servlet contexts.
+        self.assertNotIn(":../assets/canonical-lodging-images}", props)
         self.assertNotIn("TuHospedajeAssets", props)
 
 
