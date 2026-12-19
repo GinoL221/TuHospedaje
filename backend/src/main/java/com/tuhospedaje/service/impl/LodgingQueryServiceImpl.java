@@ -196,10 +196,23 @@ public class LodgingQueryServiceImpl implements LodgingQueryService {
         return enrichWithRatings(dtos);
     }
 
+    private void validateSearchFilters(LocalDate checkIn, LocalDate checkOut, BigDecimal minPrice, BigDecimal maxPrice) {
+        if ((checkIn == null) != (checkOut == null)) {
+            throw new IllegalArgumentException("error.search.dates.required");
+        }
+        if (checkIn != null && !checkIn.isBefore(checkOut)) {
+            throw new IllegalArgumentException("error.search.dates.order");
+        }
+        if (minPrice != null && maxPrice != null && minPrice.compareTo(maxPrice) > 0) {
+            throw new IllegalArgumentException("error.search.price.range");
+        }
+    }
+
     @Override
     @Transactional(readOnly = true)
     public LodgingSearchResponse search(String city, LocalDate checkIn, LocalDate checkOut, Integer guests,
                                         List<Long> categories, BigDecimal minPrice, BigDecimal maxPrice, int page, int size) {
+        validateSearchFilters(checkIn, checkOut, minPrice, maxPrice);
         Specification<Lodging> spec = (root, query, criteriaBuilder) -> criteriaBuilder.conjunction();
         if (city != null && !city.isBlank()) {
             spec = spec.and((root, query, criteriaBuilder) -> criteriaBuilder.like(criteriaBuilder.lower(root.get("city")), "%" + city.toLowerCase() + "%"));
