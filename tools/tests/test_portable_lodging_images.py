@@ -102,13 +102,16 @@ class PortableLodgingImagesTest(unittest.TestCase):
         self.assertNotIn("/home/", text)
         self.assertNotRegex(text, r"(?m)^CANONICAL_ASSETS_HOST_DIR=.+")
 
-    def test_standalone_backend_default_is_bundled_absolute_path(self):
+    def test_standalone_backend_root_has_no_relative_or_machine_default(self):
         props = (ROOT / "backend/src/main/resources/application.properties").read_text(encoding="utf-8")
-        self.assertIn(
-            "${TUHOSPEDAJE_CANONICAL_ASSETS_ROOT:${user.dir}/../assets/canonical-lodging-images}",
-            props)
-        # A bare relative "../" default fails Path conversion in servlet contexts.
-        self.assertNotIn(":../assets/canonical-lodging-images}", props)
+        match = re.search(r"(?m)^tuhospedaje\.canonical-assets\.root=(.*)$", props)
+        self.assertIsNotNone(match)
+        value = match.group(1)
+        # The override variable stays; the bundled default is discovered in Java, not hardcoded
+        # as a relative "../" path (rejected by servlet Path conversion) or a workstation path.
+        self.assertIn("TUHOSPEDAJE_CANONICAL_ASSETS_ROOT", value)
+        self.assertNotIn("..", value)
+        self.assertNotIn("/home/", props)
         self.assertNotIn("TuHospedajeAssets", props)
 
 
