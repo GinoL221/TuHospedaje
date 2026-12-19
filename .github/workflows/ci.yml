@@ -193,17 +193,15 @@ jobs:
           JWT_SECRET: ${{ env.CI_JWT_SECRET }}
           SESSION_ACTIVE_KEY_ID: ${{ env.CI_SESSION_KEY_ID }}
           SESSION_REFRESH_KEY: ${{ env.CI_SESSION_REFRESH_KEY }}
-        run: nohup ./mvnw -B spring-boot:run > ../backend.log 2>&1 &
+        id: backend-start
+        run: |
+          nohup ./mvnw -B spring-boot:run > ../backend.log 2>&1 &
+          echo "pid=$!" >> "$GITHUB_OUTPUT"
 
       - name: Wait for backend
-        run: |
-          for _ in $(seq 1 30); do
-            curl -sf http://localhost:8080/api/lodgings > /dev/null && exit 0
-            sleep 3
-          done
-          echo "Backend never became ready:" >&2
-          tail -n 200 backend.log >&2
-          exit 1
+        env:
+          BACKEND_PID: ${{ steps.backend-start.outputs.pid }}
+        run: bash tools/ci/wait-backend.sh "$BACKEND_PID"
 
       - name: Install and start frontend
         working-directory: frontend
