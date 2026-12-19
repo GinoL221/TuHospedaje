@@ -10,7 +10,7 @@ const { test, expect } = require('@playwright/test');
 test.describe('Canonical lodging images', () => {
   test.skip(
     process.env.CANONICAL_ASSETS_E2E !== '1',
-    'This test requires external canonical lodging assets.',
+    'Set CANONICAL_ASSETS_E2E=1 with the seeded demo stack running (bundled canonical images).',
   );
 
   test('all 38 seeded lodgings expose five loadable canonical images', async ({ page }) => {

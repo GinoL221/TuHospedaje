@@ -27,7 +27,7 @@ Requisitos para este flujo: **Docker Compose v2**, **Bash** (Linux/macOS, o Git 
      -f compose.yaml -f compose.dev.yaml -f compose.dev-seed.yaml up --build
    ```
 
-   El primer build descarga dependencias de Maven y npm y tarda varios minutos. El comando queda corriendo en esa terminal: dejala abierta (o agregá `-d` para correrlo en segundo plano). Sin `compose.dev-assets.yaml`, los alojamientos muestran imágenes placeholder. Los puertos `5173`, `8080` y `3307` tienen que estar libres: si otro stack de TuHospedaje (por ejemplo `compose.local.yaml`) está corriendo, detenelo antes.
+   El primer build descarga dependencias de Maven y npm y tarda varios minutos. El comando queda corriendo en esa terminal: dejala abierta (o agregá `-d` para correrlo en segundo plano). El catálogo carga las 190 imágenes incluidas en el repositorio. Los puertos `5173`, `8080` y `3307` tienen que estar libres: si otro stack de TuHospedaje (por ejemplo `compose.local.yaml`) está corriendo, detenelo antes.
 
 3. Abrí `http://localhost:5173` (usá `localhost`, **no** `127.0.0.1`, por la política CORS de desarrollo). El panel de administración muestra por diseño un mensaje de no disponibilidad en móvil (#9). Swagger UI queda en `http://localhost:8080/swagger-ui/index.html`.
 
@@ -70,7 +70,7 @@ Si falta `VITE_API_URL`, el modo desarrollo usa `http://localhost:8080/api` por 
 1. **Explorar y buscar en `/`:** elegí una categoría en la fila de categorías, o buscá por ciudad y fechas de check-in/check-out; entrá a un alojamiento para ver la galería, características, políticas y el calendario doble de disponibilidad.
 2. **Recorrido huésped (`huesped@tuhospedaje.com` / `Huesped1234`):** iniciá sesión, marcá favoritos con el corazón de las tarjetas de Home (`ProductCard`; el detalle no tiene ese control y en **Favoritos** solo se pueden quitar), creá una reserva en fechas disponibles y revisá/cancelá desde **Mis reservas**. El seed ya trae para el huésped siete reservas confirmadas: cinco estadías finalizadas y valoradas (*Hotel Buenos Aires Centro*, *Cabaña Los Arrayanes*, *Cabaña del Lago*, *Hotel Internacional* y *Cabaña El Mirador*), una finalizada **pendiente de valorar** (*Departamento Palermo Soho*) y una futura (*Hostel Córdoba Backpackers*, que ocupa días del calendario). Para probar la HU #28: en **Mis reservas** usá «Ver alojamiento» en la reserva de *Departamento Palermo Soho*, andá a la sección **Reseñas** y completá «Dejá tu reseña» (la web no permite crear reservas en fechas pasadas). Las fechas son relativas al día en que se aplica el seed; en un volumen demo que ya tenía actividad (o que no coincide con el seed original) las migraciones no agregan estas reservas.
 3. **Recorrido administrador (`admin@tuhospedaje.com` / `Admin1234`, desde desktop):** hacé click en tu nombre ("Admin") en el encabezado para abrir `/administración` (en móvil —dispositivo táctil o emulación móvil en DevTools— queda bloqueado por diseño según #9) y probá el dashboard y la gestión de alojamientos, categorías, características, políticas, reservas y usuarios.
-4. **Qué es esperado en local:** sin `compose.dev-assets.yaml` se muestran imágenes placeholder; sin servidor SMTP configurado, los correos de registro/reserva quedan en la tabla `email_outbox` con estado `PENDING` por diseño (no llegan a un buzón real); y el botón flotante de WhatsApp usa el número ficticio de desarrollo (`12025550100`).
+4. **Qué es esperado en local:** cada alojamiento de la demo incluye cinco imágenes; sin servidor SMTP configurado, los correos de registro/reserva quedan en la tabla `email_outbox` con estado `PENDING` por diseño (no llegan a un buzón real); y el botón flotante de WhatsApp usa el número ficticio de desarrollo (`12025550100`).
 
 Para un guion paso a paso más detallado, consultá la [guía de demo académica](docs/markdown/sprint-4/academic-demo-guide.md).
 
@@ -167,21 +167,23 @@ docker compose --env-file deploy/dev.env \
   -f compose.yaml -f compose.dev.yaml -f compose.dev-seed.yaml down -v
 ```
 
-### Imágenes canónicas opcionales
+### Imágenes canónicas
 
-Los JPEG maestros no forman parte del repositorio. Para montarlos de forma local, `CANONICAL_ASSETS_HOST_DIR` debe ser una ruta absoluta existente en tu máquina:
+Las 190 fotografías (38 alojamientos × 5) están en `assets/canonical-lodging-images/` y se versionan con el repositorio. El overlay `compose.dev-seed.yaml` las monta en modo lectura en `/canonical-assets` y define `TUHOSPEDAJE_CANONICAL_ASSETS_ROOT=/canonical-assets`, así que un clon limpio las muestra sin configuración adicional.
+
+Para usar otro directorio, agregá el overlay opcional `compose.dev-assets.yaml` después del seed; `CANONICAL_ASSETS_HOST_DIR` debe ser una ruta absoluta existente y reemplaza el montaje por defecto:
 
 ```bash
 CANONICAL_ASSETS_HOST_DIR=/ruta/absoluta/a/canonical-lodging-images \
   docker compose --env-file deploy/dev.env \
-  -f compose.yaml -f compose.dev.yaml -f compose.dev-assets.yaml up --build
+  -f compose.yaml -f compose.dev.yaml -f compose.dev-seed.yaml -f compose.dev-assets.yaml up --build
 ```
 
-Podés combinar `compose.dev-seed.yaml` y `compose.dev-assets.yaml` en el mismo comando cuando necesites ambos overlays.
+Si ejecutás el backend fuera de Docker desde `backend/`, el valor por defecto es `../assets/canonical-lodging-images`; `TUHOSPEDAJE_CANONICAL_ASSETS_ROOT` lo reemplaza.
 
 ### Entorno local persistente con imágenes aprobadas
 
-Este modo requiere los directorios externos de JPEG canónicos (38 carpetas `masters` bajo `CANONICAL_ASSETS_HOST_DIR`) y falla al iniciar si faltan; para evaluar el proyecto usá el inicio rápido de arriba.
+Este modo monta las 38 carpetas `masters` de `assets/canonical-lodging-images/` por defecto. `CANONICAL_ASSETS_HOST_DIR` (opcional) apunta a un directorio externo con la misma estructura; si falta alguna carpeta, el arranque falla.
 
 Usá `compose.local.yaml` como archivo independiente (sin los overlays dev/prod).
 Crea el proyecto `tuhospedaje-local` y el volumen `tuhospedaje-local-db`, sin usar
@@ -210,8 +212,8 @@ antes del arranque, sin borrar sus datos.
 
    El backend monta solo los 38 directorios `masters` en lectura, con los nombres
    exactos del seed. No copia imágenes al repositorio ni publica notas, prompts o
-   evidencias. La ruta raíz la define `CANONICAL_ASSETS_HOST_DIR`;
-   un directorio ausente impide el arranque en vez de crear uno vacío.
+   evidencias. La ruta raíz por defecto es `./assets/canonical-lodging-images`;
+   `CANONICAL_ASSETS_HOST_DIR` la reemplaza. Un directorio ausente impide el arranque en vez de crear uno vacío.
 
 3. Para detener y volver a arrancar conservando la base:
 
@@ -316,7 +318,7 @@ Este repositorio documenta y configura estos controles. Que estén escritos aqu�
 | TLS y reverse proxy | Fuera de Compose; se documenta el contrato (`Host`, `X-Forwarded-Proto: https`) | No comprobado: depende de infraestructura externa |
 | Entrega real de correo | Outbox y SMTP configurables con `TUHOSPEDAJE_EMAIL_OUTBOX_ENABLED` y `MAIL_SMTP_ENABLED` | No comprobado: sin SMTP real no hay evidencia de recepción |
 | Backups externos | Scripts y runbook en [ops/mariadb](ops/mariadb/README.md) y [ops/uploads](ops/uploads/README.md) | No comprobado: no hay ejecución productiva registrada |
-| Imágenes canónicas | Montaje local opcional; los JPEG maestros no forman parte del repositorio | No comprobado: no hay publicación productiva de los JPEG canónicos |
+| Imágenes canónicas | La demo monta por defecto las 190 copias optimizadas del repositorio; el montaje de los originales externos es opcional | No comprobado: no hay publicación productiva de los JPEG canónicos |
 | Imágenes de contenedor | Build, escaneo Trivy y publicación en GHCR desde CI | Comprobado en CI del workflow; el despliegue en un host propio no se registra para v1.1.3 |
 
 El volumen `tuhospedaje-prod-db` persiste entre recreaciones. Para una detención normal:
@@ -400,7 +402,13 @@ Las corridas locales reutilizan `tuhospedaje-dev-seeded`. Si el estado acumulado
       --project=chromium --project=mobile-chromium --workers=1 --update-snapshots
   ```
 
-- **Assets canónicos:** las pruebas sobre imágenes canónicas siguen siendo opt-in mediante `CANONICAL_ASSETS_E2E=1`.
+- **Imágenes canónicas:** con la demo del inicio rápido recién creada, ejecutá desde `e2e/` el siguiente comando. El paso de autenticación de Playwright necesita las cuentas de la tabla del inicio rápido. Para ver las fotos en la aplicación no necesitás estas variables.
+
+  ```bash
+  TEST_ADMIN_PASSWORD=Admin1234 TEST_USER_EMAIL=huesped@tuhospedaje.com \
+    TEST_USER_PASSWORD=Huesped1234 CANONICAL_ASSETS_E2E=1 \
+    npx playwright test canonical-lodging-images.spec.js --project=chromium
+  ```
 - **Aislamiento de datos:** las suites de autenticación, reservas, reseñas y administración escriben en la base; ejecutalas únicamente contra un stack desechable, nunca contra la base local preservada.
 
 ## Documentación y recorridos
