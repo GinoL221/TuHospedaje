@@ -10,7 +10,7 @@ La demostración usa un entorno local descartable. El hardening operativo de pro
 
 1. Confirmar que el checkout contiene la revisión destinada a la demostración.
 2. Seguir el inicio rápido del [README](../../../README.md) («Para corregir: inicio rápido»): `./scripts/dev-setup.sh` y el Compose de desarrollo con seed. Ese flujo ya levanta MariaDB, backend y frontend; no hace falta iniciarlos por separado.
-3. Abrir `http://localhost:5173` (usar `localhost`, no `127.0.0.1`, por la política CORS de desarrollo). Sin `compose.dev-assets.yaml` los alojamientos muestran placeholders: omitir el escenario visual de imágenes canónicas.
+3. Abrir `http://localhost:5173` (usar `localhost`, no `127.0.0.1`, por la política CORS de desarrollo). Verificar las imágenes incluidas en el catálogo, la búsqueda y la galería de un alojamiento.
 4. Abrir una ventana incógnito para el recorrido de huésped y otra ventana normal para el administrador.
 
 El usuario administrador de demo usa la credencial de desarrollo documentada en el README. Para el recorrido de huésped podés usar directamente el usuario demo sembrado (`huesped@tuhospedaje.com` / `Huesped1234`), o crear una cuenta nueva si querés mostrar el registro (#16/#17).
@@ -116,11 +116,11 @@ La demo está completa cuando se observan estos cuatro resultados:
 - reserva, consulta y cancelación por parte del huésped;
 - administración del catálogo con permisos de administrador.
 
-Los escenarios de imágenes canónicas sin sus JPEG maestros externos, SMTP sin Mailtrap y hardening productivo no bloquean el recorrido académico si quedan documentados como condiciones del entorno.
+Los escenarios de SMTP sin Mailtrap y hardening productivo no bloquean el recorrido académico si quedan documentados como condiciones del entorno.
 
 ## Límites de evidencia
 
-- Las imágenes canónicas externas no se presentan como verificadas cuando faltan los JPEG maestros; usar placeholders y dejar constancia de la omisión.
+- Cada alojamiento de la demo tiene cinco imágenes. Si aparece «Sin imagen», revisar el montaje de `assets/canonical-lodging-images/` y registrar el fallo.
 - Con el outbox o SMTP deshabilitados, las filas `PENDING` en `email_outbox` prueban la solicitud de envío, no la recepción en un buzón. La entrega real requiere habilitar ambos flags y configurar Mailtrap u otro servidor SMTP.
 - La existencia de `ops/mariadb/backup.sh` y `restore-verify.sh` documenta el procedimiento, pero no prueba una ejecución real de backup/restore.
 - `backend/.env.example` provee una plantilla sanitizada con marcadores de posición para ejecución local sin secretos reales.

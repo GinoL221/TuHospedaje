@@ -4,8 +4,11 @@ services:
   backend:
     environment:
       SPRING_FLYWAY_LOCATIONS: classpath:db/migration,classpath:db/dev
+      TUHOSPEDAJE_CANONICAL_ASSETS_ROOT: /canonical-assets
     volumes:
       - ./deploy/dev.env:/run/dev-admin.env:ro
+      # Bundled demo photos; compose.dev-assets.yaml replaces this mount.
+      - ./assets/canonical-lodging-images:/canonical-assets:ro
     entrypoint: ["/bin/sh", "/workspace/docker/seed-entrypoint.sh"]
 
 volumes:
