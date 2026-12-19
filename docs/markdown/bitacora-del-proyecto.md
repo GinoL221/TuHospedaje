@@ -209,7 +209,7 @@ Esta tabla separa lo que el repositorio configura de lo que se comprobó en un e
 | TLS y reverse proxy | Fuera de Compose; el proxy debe conservar `Host` y enviar `X-Forwarded-Proto: https` | No comprobado |
 | Entrega real de correo | Outbox y SMTP configurables, desactivados por defecto | No comprobado |
 | Backups externos | Scripts y runbooks para MariaDB y uploads | No comprobado |
-| Imágenes canónicas | La demo monta por defecto las 190 copias optimizadas del repositorio; el montaje de los originales externos es opcional | No comprobado |
+| Imágenes canónicas | Al corte de v1.1.3: montaje local opcional; los JPEG maestros no están en el repositorio | No comprobado |
 | Longitud URL de categoría | Base admite 2048 (`V6`), validador restringe a 255 sin migración V14 | Restringido por API, esquema diferido |
 
 Los informes anteriores a v1.0.0 son registros históricos y no describen el estado actual. La correspondencia de las historias oficiales #1 a #35 está en la [matriz de trazabilidad](compliance/close-user-story-gaps-traceability.md).
