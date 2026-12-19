@@ -9,7 +9,7 @@ describe("reservation path visual contract", () => {
 		const gallery = readSource("components/LodgingGallery/LodgingGallery.jsx");
 		const modal = readSource("components/GalleryModal/GalleryModal.jsx");
 		const modalDialog = readSource("components/ModalDialog/ModalDialog.jsx");
-		const productDetail = readSource("pages/ProductDetail/ProductDetail.jsx");
+		const bookingSection = readSource("pages/ProductDetail/BookingSection.jsx");
 		const product = readSource("pages/ProductDetail/ProductDetail.css");
 		const bookingPage = readSource("pages/Booking/BookingPage.jsx");
 		const booking = readSource("pages/Booking/BookingPage.css");
@@ -25,7 +25,7 @@ describe("reservation path visual contract", () => {
 		expect(modal).toContain('closedBy="any"');
 		expect(modalDialog).toContain("dialog.showModal()");
 		expect(modalDialog).toContain('dialog.addEventListener("cancel"');
-		expect(productDetail).toContain("retryAvailability");
+		expect(bookingSection).toContain("retryAvailability");
 		expect(bookingPage).toContain("preflight?.available === false");
 		expect(confirmationPage).toContain('navigate("/", { replace: true })');
 		expect(product).toContain("var(--surface-raised)");
