@@ -91,6 +91,46 @@ class AuthControllerIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
+    void shouldReturn400WhenNamesContainDigitsOrOnlyPunctuation() throws Exception {
+        RegisterRequest request = new RegisterRequest("1", "1", "badnames@test.com", "Pass1234");
+        mockMvc.perform(post("/api/auth/register")
+                        .locale(Locale.forLanguageTag("es"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fields.firstName").value("El nombre solo puede contener letras, espacios, guiones y apóstrofes."))
+                .andExpect(jsonPath("$.fields.lastName").value("El apellido solo puede contener letras, espacios, guiones y apóstrofes."));
+        assertThat(userRepository.findByEmail("badnames@test.com")).isEmpty();
+
+        for (String bad : new String[] {"\u0301", "---", "'", "Ana2", "- '"}) {
+            mockMvc.perform(post("/api/auth/register")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(
+                                    new RegisterRequest(bad, "Pérez", "badnames@test.com", "Pass1234"))))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.fields.firstName").exists());
+        }
+        assertThat(userRepository.findByEmail("badnames@test.com")).isEmpty();
+    }
+
+    @Test
+    void shouldRegisterCompoundAndAccentedNames() throws Exception {
+        String[][] valid = {
+                {"María José", "Núñez-O'Connor", "valid1@test.com"},
+                {"Zoë", "D’Angelo", "valid2@test.com"},
+                {"Jean-Luc", "de la Cruz", "valid3@test.com"}
+        };
+        for (String[] v : valid) {
+            mockMvc.perform(post("/api/auth/register")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(new RegisterRequest(v[0], v[1], v[2], "Pass1234"))))
+                    .andExpect(status().isCreated())
+                    .andExpect(jsonPath("$.firstName").value(v[0]))
+                    .andExpect(jsonPath("$.lastName").value(v[1]));
+        }
+    }
+
+    @Test
     void shouldReturn409WithDuplicateEmailCodeWhenEmailAlreadyRegistered() throws Exception {
         RegisterRequest first = new RegisterRequest("Juan", "Pérez", "duplicate@test.com", "Pass1234");
         mockMvc.perform(post("/api/auth/register")

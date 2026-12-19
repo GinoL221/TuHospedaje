@@ -6,6 +6,8 @@ import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import "../App.css";
 import "../assets/css/auth.css";
 
+const NAME_PATTERN = /^\p{L}[\p{L}\p{M}]*(?:[ '’-]\p{L}[\p{L}\p{M}]*)*$/u;
+
 export default function RegisterPage() {
 	useDocumentTitle("Crear cuenta");
 	const { register } = useAuth();
@@ -54,8 +56,18 @@ export default function RegisterPage() {
 
 	const validate = () => {
 		const errors = {};
-		if (!form.firstName.trim()) errors.firstName = "El nombre es obligatorio";
-		if (!form.lastName.trim()) errors.lastName = "El apellido es obligatorio";
+		if (!form.firstName.trim()) {
+			errors.firstName = "El nombre es obligatorio";
+		} else if (!NAME_PATTERN.test(form.firstName.trim())) {
+			errors.firstName =
+				"El nombre solo puede contener letras, espacios, guiones y apóstrofes";
+		}
+		if (!form.lastName.trim()) {
+			errors.lastName = "El apellido es obligatorio";
+		} else if (!NAME_PATTERN.test(form.lastName.trim())) {
+			errors.lastName =
+				"El apellido solo puede contener letras, espacios, guiones y apóstrofes";
+		}
 		if (!form.email.trim()) {
 			errors.email = "El email es obligatorio";
 		} else if (!/\S+@\S+\.\S+/.test(form.email)) {

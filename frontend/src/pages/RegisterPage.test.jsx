@@ -426,3 +426,74 @@ describe("RegisterPage — password visibility", () => {
 		expect(confirm).toHaveAttribute("type", "text");
 	});
 });
+
+describe("RegisterPage - name and surname rules", () => {
+	it("rejects '1' in both fields, focuses the first, and does not register", async () => {
+		const user = userEvent.setup();
+		const authValue = makeAuthValue();
+		renderRegisterPage({ authValue });
+
+		await fillForm(user, { firstName: "1", lastName: "1" });
+		await user.click(screen.getByRole("button", { name: "Crear cuenta" }));
+
+		expect(
+			screen.getByText(
+				"El nombre solo puede contener letras, espacios, guiones y apóstrofes",
+			),
+		).toBeInTheDocument();
+		expect(
+			screen.getByText(
+				"El apellido solo puede contener letras, espacios, guiones y apóstrofes",
+			),
+		).toBeInTheDocument();
+		expect(getInput("firstName")).toHaveAttribute("aria-invalid", "true");
+		expect(getInput("lastName")).toHaveAttribute("aria-invalid", "true");
+		expect(getInput("firstName")).toHaveFocus();
+		expect(authValue.register).not.toHaveBeenCalled();
+	});
+
+	it.each(["\u0301", "---", "'", "Ana 2", "...", "- -"])(
+		"rejects digits or punctuation-only value %j",
+		async (value) => {
+			const user = userEvent.setup();
+			const authValue = makeAuthValue();
+			renderRegisterPage({ authValue });
+
+			await fillForm(user, { firstName: value });
+			await user.click(screen.getByRole("button", { name: "Crear cuenta" }));
+
+			expect(getInput("firstName")).toHaveAttribute("aria-invalid", "true");
+			expect(authValue.register).not.toHaveBeenCalled();
+		},
+	);
+
+	it("keeps the required message for blank values", async () => {
+		const user = userEvent.setup();
+		renderRegisterPage();
+
+		await fillForm(user, { firstName: "   " });
+		await user.click(screen.getByRole("button", { name: "Crear cuenta" }));
+
+		expect(screen.getByText("El nombre es obligatorio")).toBeInTheDocument();
+	});
+
+	it.each([
+		["María José", "Núñez-O'Connor"],
+		["Zoë", "D’Angelo"],
+		["Jean-Luc", "de la Cruz"],
+	])("accepts %s %s", async (firstName, lastName) => {
+		const user = userEvent.setup();
+		const authValue = makeAuthValue();
+		renderRegisterPage({ authValue });
+
+		await fillForm(user, { firstName, lastName });
+		await user.click(screen.getByRole("button", { name: "Crear cuenta" }));
+
+		expect(authValue.register).toHaveBeenCalledWith(
+			firstName,
+			lastName,
+			"test@example.com",
+			"Secret1",
+		);
+	});
+});

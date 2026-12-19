@@ -17,11 +17,16 @@ import io.swagger.v3.oas.annotations.media.Schema;
 @Schema(description = "Data required to register a new user account")
 public class RegisterRequest {
 
+    private static final String NAME_PATTERN =
+            "\\s*|\\s*\\p{L}[\\p{L}\\p{M}]*(?:[ '’-]\\p{L}[\\p{L}\\p{M}]*)*\\s*";
+
     @NotBlank
+    @Pattern(regexp = NAME_PATTERN, message = "{error.auth.first_name.invalid}")
     @Schema(description = "User's first name", example = "John")
     private String firstName;
 
     @NotBlank
+    @Pattern(regexp = NAME_PATTERN, message = "{error.auth.last_name.invalid}")
     @Schema(description = "User's last name", example = "Doe")
     private String lastName;
 
