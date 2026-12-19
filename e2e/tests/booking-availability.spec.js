@@ -63,7 +63,10 @@ test.describe('ProductDetail — availability states', () => {
     // Fail every request (React StrictMode double-invokes the mount effect
     // in dev builds, so a "fail-once-then-pass" toggle can race and let the
     // second, superseding request succeed before the alert ever renders).
-    // The interception is removed entirely before the explicit user retry.
+    // Once the alert is shown the interception is replaced by a controlled
+    // 200 with no occupied ranges before the explicit user retry; the real
+    // endpoint would return the dev-seeded occupied ranges for this lodging,
+    // which would legitimately suppress the "all dates available" status.
     await page.route(pattern, async (route) => {
       await route.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"boom"}' });
     });
@@ -74,6 +77,13 @@ test.describe('ProductDetail — availability states', () => {
     await expect(alert.getByText('No pudimos obtener la disponibilidad de este alojamiento.')).toBeVisible();
 
     await page.unroute(pattern);
+    await page.route(pattern, async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ occupiedRanges: [] }),
+      });
+    });
     await alert.getByRole('button', { name: 'Reintentar' }).click();
     await expect(alert).toHaveCount(0);
     await expect(page.locator('.availability-status[role="status"]')).toHaveText(
