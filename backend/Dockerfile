@@ -19,10 +19,10 @@ RUN ./mvnw -B -DskipTests package \
     && cp target/app.jar /workspace/app.jar
 
 FROM eclipse-temurin:17-jre@sha256:207ecae0b2b104dfc6dfa763d1e9cd2041cb344800a180e24cb1a28ed533ff90
-# Require the OpenSSL, Brotli and glibc security updates in the runtime image.
+# Require the OpenSSL, Brotli, glibc and shadow security updates in the runtime image.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends curl ca-certificates \
-    && apt-get install --only-upgrade -y --no-install-recommends libssl3t64 openssl openssl-provider-legacy libbrotli1 apt libapt-pkg7.0 libc6 libc-bin libc-gconv-modules-extra locales \
+    && apt-get install --only-upgrade -y --no-install-recommends libssl3t64 openssl openssl-provider-legacy libbrotli1 apt libapt-pkg7.0 libc6 libc-bin libc-gconv-modules-extra locales passwd login.defs \
     && groupadd --system --gid 10001 app \
     && useradd --system --uid 10001 --gid app --home /app --shell /usr/sbin/nologin app \
     && for package in libssl3t64 openssl openssl-provider-legacy; do \
@@ -44,6 +44,13 @@ RUN apt-get update \
         && version="$(dpkg-query -W -f='${Version}' "$package")" \
         && dpkg --compare-versions "$version" ge 2.43-2ubuntu2.8 \
         || { echo "Required glibc security update (CVE-2026-136270) missing or too old: $package" >&2; exit 1; }; \
+    done \
+    && for package in passwd login.defs; do \
+        status="$(dpkg-query -W -f='${db:Status-Status}' "$package")" \
+        && test "$status" = installed \
+        && version="$(dpkg-query -W -f='${Version}' "$package")" \
+        && dpkg --compare-versions "$version" ge 1:4.17.4-2ubuntu3.2 \
+        || { echo "Required shadow security update (CVE-2026-150246) missing or too old: $package" >&2; exit 1; }; \
     done \
     && rm -rf /var/lib/apt/lists/*
 # Remove the unused Pebble executable inherited from the runtime base image.
