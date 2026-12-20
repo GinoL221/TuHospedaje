@@ -9,12 +9,17 @@ const { test, expect } = require('../fixtures/fixtures');
  * backend's final-authority overlap rejection without racing real data.
  */
 
-const LODGING_ID = 6; // Hotel Internacional — not used by the reviews fixture reservation.
+const LODGING_ID = 9; // Puerto Madero has no seeded stays.
+
+// Request the shared signed-in session before each guest scenario.
+test.beforeEach(async ({ authUser }) => {
+  expect(authUser.email).toBeTruthy();
+});
 
 test.describe('ProductDetail — availability states', () => {
   test.skip(!process.env.TEST_USER_EMAIL, 'Set TEST_USER_EMAIL and TEST_USER_PASSWORD in .env');
 
-  test('shows loading then a ready usable state with zero occupied ranges', async ({ page, authUser }) => {
+  test('shows loading then a ready usable state with zero occupied ranges', async ({ page }) => {
     await page.route(`**/lodgings/${LODGING_ID}/availability**`, async (route) => {
       await new Promise((r) => setTimeout(r, 800));
       await route.fulfill({
@@ -34,7 +39,7 @@ test.describe('ProductDetail — availability states', () => {
     await expect(page.locator('#product-check-in')).toBeEnabled();
   });
 
-  test('occupied ranges disable those dates and reserve stays blocked until a full valid range is chosen', async ({ page, authUser }) => {
+  test('occupied ranges disable those dates and reserve stays blocked until a full valid range is chosen', async ({ page }) => {
     const today = new Date();
     const occupiedStart = new Date(today.getFullYear(), today.getMonth() + 1, 10);
     const occupiedEnd = new Date(today.getFullYear(), today.getMonth() + 1, 15);
@@ -58,15 +63,14 @@ test.describe('ProductDetail — availability states', () => {
     await expect(page.getByRole('button', { name: 'Reservar' })).toBeDisabled();
   });
 
-  test('initial failure shows an accessible alert and retry recovers a ready state', async ({ page, authUser }) => {
+  test('initial failure shows an accessible alert and retry recovers a ready state', async ({ page }) => {
     const pattern = `**/lodgings/${LODGING_ID}/availability**`;
     // Fail every request (React StrictMode double-invokes the mount effect
     // in dev builds, so a "fail-once-then-pass" toggle can race and let the
     // second, superseding request succeed before the alert ever renders).
     // Once the alert is shown the interception is replaced by a controlled
-    // 200 with no occupied ranges before the explicit user retry; the real
-    // endpoint would return the dev-seeded occupied ranges for this lodging,
-    // which would legitimately suppress the "all dates available" status.
+    // 200 with no occupied ranges so the retry assertion stays independent
+    // of changes to the demo reservations.
     await page.route(pattern, async (route) => {
       await route.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"boom"}' });
     });
@@ -157,7 +161,7 @@ test.describe('BookingPage — preflight and conflict recovery', () => {
     await selectDate(page, 'booking-check-out', checkOut);
   }
 
-  test('submit stays blocked until availability is ready, then a preflight conflict shows an inline alert with no navigation', async ({ page, authUser }) => {
+  test('submit stays blocked until availability is ready, then a preflight conflict shows an inline alert with no navigation', async ({ page }) => {
     await page.route(`**/lodgings/${LODGING_ID}/availability**`, async (route, request) => {
       const url = new URL(request.url());
       const isDatedPreflight = url.searchParams.has('checkIn');
@@ -189,7 +193,7 @@ test.describe('BookingPage — preflight and conflict recovery', () => {
     expect(page.url()).toContain(`/booking/${LODGING_ID}`);
   });
 
-  test('a backend conflict on submit is the final authority and recovers availability for retry', async ({ page, authUser }) => {
+  test('a backend conflict on submit is the final authority and recovers availability for retry', async ({ page }) => {
     await readyRoute(page);
     await page.goto(`/booking/${LODGING_ID}`);
     await revealGuestPhone(page);
