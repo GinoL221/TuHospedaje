@@ -1,5 +1,9 @@
 // @ts-check
+const path = require("node:path");
 const { test, expect } = require("@playwright/test");
+
+// Local, decodable bytes for every fixture image, so no test depends on the network.
+const FIXTURE_IMAGE = path.join(__dirname, "..", "fixtures", "gallery-image.png");
 
 const lodging = {
   id: 6,
@@ -16,6 +20,11 @@ const lodging = {
 };
 
 async function mockLodging(page) {
+  await page.route("**/src/assets/images/hotel*.jpg", (route) =>
+    route.fulfill({ status: 200, contentType: "image/png", path: FIXTURE_IMAGE }),
+  );
+  // The gallery's external fallback must never satisfy an image assertion.
+  await page.route("https://placehold.co/**", (route) => route.abort());
   await page.route("**/api/lodgings/6", (route) =>
     route.fulfill({
       status: 200,
