@@ -18,7 +18,7 @@ describe("approved visual integration contracts", () => {
 
 	it("scopes the refreshed calendar states and practical targets to Home", () => {
 		const css = readCss("src/pages/Home/Home.css");
-		const source = readSource("src/pages/Home/Home.jsx");
+		const source = readSource("src/pages/Home/SearchForm.jsx");
 
 		expect(source).toMatch(/registerLocale\("es", es\)/);
 		expect(source.match(/locale="es"/g)).toHaveLength(2);
@@ -81,7 +81,7 @@ describe("approved visual integration contracts", () => {
 
 	it("uses the approved month title and city suggestion visual contracts", () => {
 		const css = readCss("src/pages/Home/Home.css");
-		const source = readSource("src/pages/Home/Home.jsx");
+		const source = readSource("src/pages/Home/SearchForm.jsx");
 		const month = rule(css, ".home .react-datepicker__current-month");
 		const suggestions = rule(css, ".city-suggestions");
 		const option = rule(css, ".city-suggestions li");
