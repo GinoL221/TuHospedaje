@@ -5,6 +5,8 @@ import { es } from "date-fns/locale/es";
 import { Search } from "lucide-react";
 import useCityAutocomplete from "../../hooks/useCityAutocomplete";
 
+import { formatLocalDate, parseLocalDate } from "../../utils/dateRange";
+
 registerLocale("es", es);
 
 /** @type {import("react-datepicker").DatePickerProps["popperModifiers"]} */
@@ -24,14 +26,16 @@ const homeCalendarModifiers = [
 	},
 ];
 
-export default function SearchForm() {
+export default function SearchForm({ initialCity, stay, categories }) {
 	const navigate = useNavigate();
 	const checkInPicker = useRef(null);
 	const checkOutPicker = useRef(null);
 	const checkInContainerRef = useRef(null);
 	const checkOutContainerRef = useRef(null);
-	const [checkIn, setCheckIn] = useState(null);
-	const [checkOut, setCheckOut] = useState(null);
+	const [checkIn, setCheckIn] = useState(() => parseLocalDate(stay?.checkIn));
+	const [checkOut, setCheckOut] = useState(() =>
+		parseLocalDate(stay?.checkOut),
+	);
 	const [formSearchError, setFormSearchError] = useState("");
 	const [searchErrorField, setSearchErrorField] = useState(null);
 	const {
@@ -46,7 +50,7 @@ export default function SearchForm() {
 		handleCityKeyDown,
 		activateSuggestion,
 		selectCity,
-	} = useCityAutocomplete();
+	} = useCityAutocomplete(initialCity);
 
 	function handleDayEscape(event, picker) {
 		if (
@@ -60,14 +64,6 @@ export default function SearchForm() {
 		event.stopPropagation();
 		event.currentTarget.querySelector("input")?.focus({ preventScroll: true });
 		picker.current?.setOpen(false, true);
-	}
-
-	function formatDate(date) {
-		if (!date) return "";
-		const year = date.getFullYear();
-		const month = String(date.getMonth() + 1).padStart(2, "0");
-		const day = String(date.getDate()).padStart(2, "0");
-		return `${year}-${month}-${day}`;
 	}
 
 	function handleSearch(e) {
@@ -100,8 +96,9 @@ export default function SearchForm() {
 
 		const params = new URLSearchParams();
 		if (city) params.set("city", city);
-		if (checkIn) params.set("checkIn", formatDate(checkIn));
-		if (checkOut) params.set("checkOut", formatDate(checkOut));
+		if (checkIn) params.set("checkIn", formatLocalDate(checkIn));
+		if (checkOut) params.set("checkOut", formatLocalDate(checkOut));
+		for (const id of categories) params.append("categories", id);
 
 		navigate(`/?${params.toString()}`);
 	}

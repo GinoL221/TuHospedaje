@@ -9,6 +9,7 @@ import useHomeSearchResults from "../../hooks/useHomeSearchResults";
 import ProductCard from "../../components/ProductCard/ProductCard";
 import Pagination from "../../components/Pagination/Pagination";
 import WelcomeEmailBanner from "../../components/WelcomeEmailBanner/WelcomeEmailBanner";
+import { formatLocalDate, parseLocalDate } from "../../utils/dateRange";
 import SearchForm from "./SearchForm";
 import CategoryFilter from "./CategoryFilter";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
@@ -48,6 +49,17 @@ export default function Home() {
 
 	const searchParams = new URLSearchParams(search);
 	const selectedCategories = searchParams.getAll("categories");
+	const city = searchParams.get("city") ?? "";
+	const checkIn = searchParams.get("checkIn");
+	const checkOut = searchParams.get("checkOut");
+	const validRange =
+		checkIn &&
+		checkOut &&
+		checkIn < checkOut &&
+		formatLocalDate(parseLocalDate(checkIn)) === checkIn &&
+		formatLocalDate(parseLocalDate(checkOut)) === checkOut;
+	const stay = validRange ? { checkIn, checkOut } : undefined;
+
 	function updateCategories(categoryId) {
 		const next = new URLSearchParams(search);
 		const category = String(categoryId);
@@ -123,7 +135,12 @@ export default function Home() {
 					onDismiss={() => setShowWelcomeBanner(false)}
 				/>
 			)}
-			<SearchForm />
+			<SearchForm
+				key={JSON.stringify([city, checkIn, checkOut])}
+				initialCity={city}
+				stay={stay}
+				categories={selectedCategories}
+			/>
 			<CategoryFilter
 				categories={categories}
 				loaded={categoriesLoaded}
@@ -160,6 +177,7 @@ export default function Home() {
 							<div className="hotel-list">
 								{visibleSearchResults.lodgings.map((lodging, index) => (
 									<ProductCard
+										stay={stay}
 										key={lodging.id}
 										lodging={lodging}
 										defaultFavorite={user ? favoriteIds.has(lodging.id) : false}

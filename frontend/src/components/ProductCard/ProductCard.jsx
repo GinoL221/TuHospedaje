@@ -8,6 +8,7 @@ import "./ProductCard.css";
 
 export default function ProductCard({
 	lodging,
+	stay,
 	defaultFavorite = false,
 	onFavoriteToggle,
 	showFavoriteButton = true,
@@ -51,7 +52,11 @@ export default function ProductCard({
 	}
 
 	return (
-		<Link to={`/lodgings/${lodging.id}`} className="hotel-card-link">
+		<Link
+			to={`/lodgings/${lodging.id}`}
+			state={stay}
+			className="hotel-card-link"
+		>
 			<article className="hotel-card">
 				<div className="hotel-card-img-wrapper">
 					<img
