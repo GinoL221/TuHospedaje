@@ -1,0 +1,28 @@
+{
+  "title": "TuHospedaje · Escapadas",
+  "brief": "Tres recorridos de inicio y resultados. Prototipos con una selección del catálogo local; las fechas no consultan disponibilidad.",
+  "feature": "odd/tasks/guest-experience.md",
+  "artboards": [
+    {
+      "file": "01-postal.html",
+      "title": "Postal del sur",
+      "tradeoff": "Destaca la fotografía sin ocultar la búsqueda; menos resultados iniciales.",
+      "width": 1440,
+      "height": 1000
+    },
+    {
+      "file": "02-barrios.html",
+      "title": "Barrio por barrio",
+      "tradeoff": "Precios y fotos juntos para comparar rápido; menos protagonismo del paisaje.",
+      "width": 1440,
+      "height": 1000
+    },
+    {
+      "file": "03-balcon.html",
+      "title": "Desde el balcón",
+      "tradeoff": "Abre con una escena íntima en móvil; el buscador queda más abajo.",
+      "width": 390,
+      "height": 900
+    }
+  ]
+}
