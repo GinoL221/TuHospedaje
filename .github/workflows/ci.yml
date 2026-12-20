@@ -193,17 +193,15 @@ jobs:
           JWT_SECRET: ${{ env.CI_JWT_SECRET }}
           SESSION_ACTIVE_KEY_ID: ${{ env.CI_SESSION_KEY_ID }}
           SESSION_REFRESH_KEY: ${{ env.CI_SESSION_REFRESH_KEY }}
-        run: nohup ./mvnw -B spring-boot:run > ../backend.log 2>&1 &
+        id: backend-start
+        run: |
+          nohup ./mvnw -B spring-boot:run > ../backend.log 2>&1 &
+          echo "pid=$!" >> "$GITHUB_OUTPUT"
 
       - name: Wait for backend
-        run: |
-          for _ in $(seq 1 30); do
-            curl -sf http://localhost:8080/api/lodgings > /dev/null && exit 0
-            sleep 3
-          done
-          echo "Backend never became ready:" >&2
-          tail -n 200 backend.log >&2
-          exit 1
+        env:
+          BACKEND_PID: ${{ steps.backend-start.outputs.pid }}
+        run: bash tools/ci/wait-backend.sh "$BACKEND_PID"
 
       - name: Install and start frontend
         working-directory: frontend
@@ -337,18 +335,11 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
+  # PRs can build and scan immediately with the read-only workflow token.
   containers:
-    if: >-
-      ${{ github.event_name == 'pull_request' ||
-      (github.event_name == 'push' &&
-       (github.ref == 'refs/heads/main' ||
-        startsWith(github.ref, 'refs/tags/v'))) }}
-    needs: [backend, frontend, e2e]
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
-    permissions:
-      contents: read
-      packages: write
-    steps:
+    steps: &container_steps
       # v7.0.1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
@@ -496,3 +487,16 @@ jobs:
           name: image-references-${{ github.sha }}
           path: image-references.txt
           retention-days: 30
+
+  # Keep build, scan and publish on one runner, behind the full test gate.
+  publish:
+    if: >-
+      ${{ github.event_name == 'push' &&
+          (github.ref == 'refs/heads/main' ||
+           startsWith(github.ref, 'refs/tags/v')) }}
+    needs: [backend, frontend, e2e]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    steps: *container_steps
