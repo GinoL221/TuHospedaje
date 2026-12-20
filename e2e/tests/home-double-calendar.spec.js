@@ -10,10 +10,9 @@ async function boxOf(locator) {
 
 /**
  * @param {import('@playwright/test').Page} page
- * @param {import('@playwright/test').Locator} locator
+ * @param {{x: number, y: number, width: number, height: number}} box
  */
-async function expectContained(page, locator) {
-  const box = await boxOf(locator);
+function expectContained(page, box) {
   const viewport = page.viewportSize();
   if (viewport === null) throw new Error('Calendar test requires a fixed viewport');
   expect(box.x).toBeGreaterThanOrEqual(-1);
@@ -108,19 +107,24 @@ async function inspectCalendar(page, stacked) {
     expect(Math.abs(first.x - second.x)).toBeLessThanOrEqual(1);
     const header = await boxOf(page.locator('.site-header'));
     expect((await boxOf(popper)).y).toBeGreaterThanOrEqual(header.y + header.height - 1);
-    await expectContained(page, popper);
   } else {
     expect(Math.abs(first.y - second.y)).toBeLessThanOrEqual(1);
     expect(second.x).toBeGreaterThanOrEqual(first.x + first.width - 1);
-    await expectContained(page, popper);
   }
+  expectContained(page, await boxOf(popper));
   const controls = popper.locator('.react-datepicker__navigation, .react-datepicker__day:visible');
-  for (const control of await controls.all()) {
-    const box = await boxOf(control);
-    expect(box.width).toBeGreaterThanOrEqual(stacked ? 44 : 36);
-    expect(box.height).toBeGreaterThanOrEqual(stacked ? 44 : 36);
-    await control.scrollIntoViewIfNeeded();
-    await expectContained(page, control);
+  // Keep each scroll paired with its own measurement, but cross the browser boundary once.
+  const measurements = await controls.evaluateAll(elements => elements.map(control => {
+    if (getComputedStyle(control).visibility !== 'visible') throw new Error('Hidden calendar control');
+    const { width, height } = control.getBoundingClientRect();
+    control.scrollIntoView({ behavior: 'instant', block: 'nearest', inline: 'nearest' });
+    return { width, height, after: control.getBoundingClientRect().toJSON() };
+  }));
+  expect(measurements.length).toBeGreaterThan(0);
+  for (const { width, height, after } of measurements) {
+    expect(width).toBeGreaterThanOrEqual(stacked ? 44 : 36);
+    expect(height).toBeGreaterThanOrEqual(stacked ? 44 : 36);
+    expectContained(page, after);
   }
   const titles = popper.locator('.react-datepicker__current-month');
   const initialTitles = await titles.allTextContents();
