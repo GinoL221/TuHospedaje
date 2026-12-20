@@ -139,6 +139,21 @@ class CiWorkflowHardeningTest(unittest.TestCase):
                     f"Action {action} must be pinned to Node 24 release SHA {expected_sha}, but found {found_sha}",
                 )
 
+    def test_no_cache_filter_names_backend_final_stage(self):
+        # An unknown stage name is silently ignored, so keep both sides in sync.
+        steps = self.content.split("steps: &container_steps", 1)[1].split("\n  publish:\n", 1)[0]
+        backend = steps.split("- name: Build backend production image", 1)[1].split("\n      - name:", 1)[0]
+        filters = re.search(r"no-cache-filters:\s*(\S+)", backend)
+        last_from = (ROOT / "backend/Dockerfile").read_text().rsplit("\nFROM ", 1)[1].splitlines()[0]
+        stage = re.search(r"\sAS\s+(\S+)$", last_from)
+        self.assertIsNotNone(filters)
+        self.assertIsNotNone(stage)
+        assert filters and stage
+        self.assertEqual(filters.group(1).split(","), [stage.group(1)])
+
+    def test_gha_cache_needs_no_extra_token_permissions(self):
+        self.assertNotIn("actions: write", self.content)
+        self.assertIn("permissions:\n  contents: read\n", self.content)
 
 
 class MavenCacheTest(unittest.TestCase):
