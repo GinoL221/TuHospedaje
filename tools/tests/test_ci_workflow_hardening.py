@@ -70,6 +70,29 @@ class CiWorkflowHardeningTest(unittest.TestCase):
             step = pr.split(f"- name: {name}", 1)[1].split("\n      - name:", 1)[0]
             self.assertIn("github.event_name == 'push'", step)
 
+    def test_backend_image_cache_and_runtime_security(self):
+        steps = self.content.split("steps: &container_steps", 1)[1].split("\n  publish:\n", 1)[0]
+        backend = steps.split("- name: Build backend production image", 1)[1].split("\n      - name:", 1)[0]
+        self.assertIn("cache-from: type=gha,scope=backend-image", backend)
+        # Cache export problems must not block scans or publication.
+        self.assertIn("cache-to: type=gha,scope=backend-image,mode=max,ignore-error=true", backend)
+        self.assertIn("no-cache-filters: runtime", backend)
+        self.assertIn("context: backend", backend)
+        self.assertIn("load: true", backend)
+        self.assertIn("push: false", backend)
+
+    def test_frontend_image_build_remains_uncached(self):
+        steps = self.content.split("steps: &container_steps", 1)[1]
+        frontend = steps.split("- name: Build frontend production image", 1)[1].split("\n      - name:", 1)[0]
+        self.assertNotIn("cache-from:", frontend)
+        self.assertNotIn("cache-to:", frontend)
+        self.assertNotIn("no-cache-filters:", frontend)
+        self.assertIn("context: frontend", frontend)
+        self.assertIn("load: true", frontend)
+        self.assertIn("push: false", frontend)
+        self.assertIn("VITE_API_URL=/api", frontend)
+        self.assertIn("VITE_WHATSAPP_NUMBER=${{ vars.VITE_WHATSAPP_NUMBER }}", frontend)
+
     def test_docker_push_includes_retry_mechanism(self):
         containers_job = self.content.split("containers:", 1)[1]
         self.assertIn("docker push", containers_job)
@@ -117,6 +140,21 @@ class CiWorkflowHardeningTest(unittest.TestCase):
                     f"Action {action} must be pinned to Node 24 release SHA {expected_sha}, but found {found_sha}",
                 )
 
+    def test_no_cache_filter_names_backend_final_stage(self):
+        # An unknown stage name is silently ignored, so keep both sides in sync.
+        steps = self.content.split("steps: &container_steps", 1)[1].split("\n  publish:\n", 1)[0]
+        backend = steps.split("- name: Build backend production image", 1)[1].split("\n      - name:", 1)[0]
+        filters = re.search(r"no-cache-filters:\s*(\S+)", backend)
+        last_from = (ROOT / "backend/Dockerfile").read_text().rsplit("\nFROM ", 1)[1].splitlines()[0]
+        stage = re.search(r"\sAS\s+(\S+)$", last_from)
+        self.assertIsNotNone(filters)
+        self.assertIsNotNone(stage)
+        assert filters and stage
+        self.assertEqual(filters.group(1).split(","), [stage.group(1)])
+
+    def test_gha_cache_needs_no_extra_token_permissions(self):
+        self.assertNotIn("actions: write", self.content)
+        self.assertIn("permissions:\n  contents: read\n", self.content)
 
 
 class MavenCacheTest(unittest.TestCase):
