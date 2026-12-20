@@ -130,6 +130,12 @@ function renderProductDetail({
 }
 
 describe("ProductDetail - rendering lodging detail", () => {
+	it("identifies the nightly rate in Argentine pesos", async () => {
+		mockGetDefaults();
+		renderProductDetail();
+		expect(await screen.findByText("ARS $100")).toBeInTheDocument();
+	});
+
 	it("shows a loading state before the lodging resolves, then renders the summary", async () => {
 		mockGetDefaults();
 		renderProductDetail();

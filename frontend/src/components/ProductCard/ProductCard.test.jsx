@@ -31,6 +31,18 @@ function renderProductCard(props = {}, { authValue } = {}) {
 }
 
 describe("ProductCard - rendering lodging data", () => {
+	it("shows the nightly rate in Argentine pesos", () => {
+		renderProductCard({
+			lodging: { ...lodgingFixture, pricePerNight: 145000.5 },
+		});
+		expect(screen.getByText("ARS $145.000,50 / noche")).toBeInTheDocument();
+	});
+
+	it("does not advertise a missing rate as free", () => {
+		renderProductCard();
+		expect(screen.getByText("Precio no disponible")).toBeInTheDocument();
+	});
+
 	it.each([
 		["zero rating count", { ...lodgingFixture, ratingCount: 0 }],
 		[

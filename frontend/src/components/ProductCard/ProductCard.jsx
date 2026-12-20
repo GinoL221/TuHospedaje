@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { addFavorite, removeFavorite } from "../../services/favoriteService";
 import { useAuth } from "../../hooks/useAuth";
 import { Heart } from "lucide-react";
+import { formatPesos } from "../../utils/formatPesos";
 import "./ProductCard.css";
 
 export default function ProductCard({
@@ -114,6 +115,11 @@ export default function ProductCard({
 					</p>
 					<p className="location">
 						{lodging.city}, {lodging.country}
+					</p>
+					<p className="nightly-rate">
+						{Number.isFinite(lodging.pricePerNight)
+							? `${formatPesos(lodging.pricePerNight)} / noche`
+							: "Precio no disponible"}
 					</p>
 					<p className="description">{lodging.description}</p>
 				</div>

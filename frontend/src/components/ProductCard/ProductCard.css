@@ -75,6 +75,14 @@
   margin: 0;
 }
 
+.hotel-card-body .nightly-rate {
+  margin: 0;
+  color: var(--secondary);
+  font-size: var(--type-body-size);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
 .hotel-card-body .description {
   font-size: var(--type-body-size);
   color: var(--text);
