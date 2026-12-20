@@ -8,15 +8,13 @@ RUN chmod +x /usr/local/bin/dev-entrypoint.sh
 WORKDIR /workspace
 ENTRYPOINT ["/usr/local/bin/dev-entrypoint.sh"]
 
-FROM eclipse-temurin:17-jdk AS build
+# Maven ships in the pinned image, matching .mvn/wrapper, so the build never downloads it.
+FROM maven:3.9.15-eclipse-temurin-17@sha256:527989ca6d3279cc9494d665f617374c428eccd7248dbadf0d03bceaa70b9c5d AS build
 WORKDIR /workspace
-COPY .mvn .mvn
-COPY mvnw docker/bootstrap-maven.sh ./
-RUN chmod +x mvnw && sh bootstrap-maven.sh
 COPY pom.xml ./
-RUN ./mvnw -B -DskipTests dependency:go-offline
+RUN mvn -B -DskipTests dependency:go-offline
 COPY src src
-RUN ./mvnw -B -DskipTests package \
+RUN mvn -B -DskipTests package \
     && cp target/app.jar /workspace/app.jar
 
 FROM eclipse-temurin:17-jre@sha256:207ecae0b2b104dfc6dfa763d1e9cd2041cb344800a180e24cb1a28ed533ff90
