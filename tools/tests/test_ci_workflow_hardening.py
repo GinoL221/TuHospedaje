@@ -74,7 +74,8 @@ class CiWorkflowHardeningTest(unittest.TestCase):
         steps = self.content.split("steps: &container_steps", 1)[1].split("\n  publish:\n", 1)[0]
         backend = steps.split("- name: Build backend production image", 1)[1].split("\n      - name:", 1)[0]
         self.assertIn("cache-from: type=gha,scope=backend-image", backend)
-        self.assertIn("cache-to: type=gha,scope=backend-image,mode=max", backend)
+        # Cache export problems must not block scans or publication.
+        self.assertIn("cache-to: type=gha,scope=backend-image,mode=max,ignore-error=true", backend)
         self.assertIn("no-cache-filters: runtime", backend)
         self.assertIn("context: backend", backend)
         self.assertIn("load: true", backend)

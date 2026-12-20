@@ -381,7 +381,8 @@ jobs:
         with:
           context: backend
           cache-from: type=gha,scope=backend-image
-          cache-to: type=gha,scope=backend-image,mode=max
+          # A cache upload failure must not fail the scan or publication.
+          cache-to: type=gha,scope=backend-image,mode=max,ignore-error=true
           # Always rerun runtime security upgrades, even on a cache hit.
           no-cache-filters: runtime
           load: true
