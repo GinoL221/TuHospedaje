@@ -1,6 +1,24 @@
 # TuHospedaje
 
-TuHospedaje es una plataforma web para descubrir y reservar alojamientos turísticos. Permite explorar por ciudad y fechas, consultar disponibilidad, guardar favoritos, reservar y administrar el catálogo.
+TuHospedaje es una plataforma web para descubrir y reservar alojamientos turísticos. Permite explorar por ciudad y fechas, consultar disponibilidad, guardar favoritos, reservar y administrar el catálogo. La demo incluye 38 alojamientos con 190 fotografías JPEG versionadas en el repositorio.
+
+[Probar la demo](#demo-local-inicio-rápido) · [Recorrido en imágenes](docs/portfolio/README.md) · [Arquitectura](#arquitectura) · [Pruebas](#pruebas)
+
+![Buscador de TuHospedaje con destino, fechas y categorías](docs/portfolio/screenshots/home.jpg)
+
+## Funcionalidades
+
+| Para quien viaja | Para quien administra |
+| --- | --- |
+| Búsqueda por ciudad, fechas y categorías, con disponibilidad en calendario doble | Panel de alojamientos, categorías, características y políticas |
+| Detalle con galería, políticas, reseñas y reserva | Gestión de reservas y usuarios, con dashboard |
+| Favoritos, historial de reservas y reseñas de estadías finalizadas | Carga de fotos con validación de contenido |
+| Interfaz adaptada a desktop, tablet y móvil | Panel disponible solo en escritorio |
+
+**Para ver el flujo completo**, usá la cuenta de huésped de la demo. En **Mis reservas** hay una estadía terminada en *Departamento Palermo Soho*. Abrí el alojamiento para escribir una reseña. En *Hostel Córdoba Backpackers* podés consultar las fechas ocupadas de una reserva futura. No hace falta modificar el reloj ni la base de datos.
+
+<details>
+<summary>Contexto académico y alcance de la entrega (proyecto final de Digital House)</summary>
 
 Es el proyecto final integrador de Digital House (Sprints 1–4, historias #1–#35). [`product.md`](product.md) resume el alcance, la [bitácora del proyecto](docs/markdown/bitacora-del-proyecto.md) documenta la evolución hasta `v1.1.3` y [`docs/entregables/`](docs/entregables/) reúne los informes y planes en PDF.
 
@@ -8,7 +26,11 @@ Pasarelas de pago, chat interno y mapas en vivo quedan fuera de esta entrega. **
 
 La web del huésped se adapta a desktop, tablet y móvil; no se exige una app móvil nativa. **Admin es la excepción de #9:** no es responsive por diseño y muestra un mensaje de no disponibilidad en móvil.
 
-## Para corregir: inicio rápido
+</details>
+
+<a id="para-corregir-inicio-rápido"></a>
+
+## Demo local: inicio rápido
 
 Requisitos para este flujo: **Docker Compose v2**, **Bash** (Linux/macOS, o Git Bash/WSL en Windows) e internet en el primer build (Java y Node solo hacen falta para correr fuera de contenedores).
 
@@ -65,7 +87,7 @@ npm run dev
 
 Si falta `VITE_API_URL`, el modo desarrollo usa `http://localhost:8080/api` por defecto. Un build de producción sin esa variable falla con un error explícito en lugar de enviar pedidos a `undefined/...`.
 
-### Recorrido sugerido para corregir (5 min)
+### Recorrido sugerido (5 min)
 
 1. **Explorar y buscar en `/`:** elegí una categoría en la fila de categorías, o buscá por ciudad y fechas de check-in/check-out; entrá a un alojamiento para ver la galería, características, políticas y el calendario doble de disponibilidad.
 2. **Recorrido huésped (`huesped@tuhospedaje.com` / `Huesped1234`):** iniciá sesión, marcá favoritos con el corazón de las tarjetas de Home (`ProductCard`; el detalle no tiene ese control y en **Favoritos** solo se pueden quitar), creá una reserva en fechas disponibles y revisá/cancelá desde **Mis reservas**. El seed ya trae para el huésped siete reservas confirmadas: cinco estadías finalizadas y valoradas (*Hotel Buenos Aires Centro*, *Cabaña Los Arrayanes*, *Cabaña del Lago*, *Hotel Internacional* y *Cabaña El Mirador*), una finalizada **pendiente de valorar** (*Departamento Palermo Soho*) y una futura (*Hostel Córdoba Backpackers*, que ocupa días del calendario). Para probar la HU #28: en **Mis reservas** usá «Ver alojamiento» en la reserva de *Departamento Palermo Soho*, andá a la sección **Reseñas** y completá «Dejá tu reseña» (la web no permite crear reservas en fechas pasadas). Las fechas son relativas al día en que se aplica el seed; en un volumen demo que ya tenía actividad (o que no coincide con el seed original) las migraciones no agregan estas reservas.
@@ -74,7 +96,27 @@ Si falta `VITE_API_URL`, el modo desarrollo usa `http://localhost:8080/api` por 
 
 Para un guion paso a paso más detallado, consultá la [guía de demo académica](docs/markdown/sprint-4/academic-demo-guide.md).
 
-**Dónde mirar:** [guía de demo académica](docs/markdown/sprint-4/academic-demo-guide.md) · [bitácora del proyecto](docs/markdown/bitacora-del-proyecto.md) · [PDFs entregables](docs/entregables/) · [índice de documentación](docs/README.md) · [alcance (`product.md`)](product.md) · [referencia de la API](docs/markdown/api-reference.md) · [arquitectura del backend](docs/markdown/backend-architecture.md).
+**Más material:** [guía de demo académica](docs/markdown/sprint-4/academic-demo-guide.md) · [bitácora del proyecto](docs/markdown/bitacora-del-proyecto.md) · [PDFs entregables](docs/entregables/) · [índice de documentación](docs/README.md) · [alcance (`product.md`)](product.md) · [referencia de la API](docs/markdown/api-reference.md) · [arquitectura del backend](docs/markdown/backend-architecture.md).
+
+## Arquitectura
+
+```mermaid
+flowchart LR
+    Web[React + Vite] -->|HTTP /api| API[Spring Boot]
+    API -->|JPA| DB[(MariaDB)]
+    Flyway -->|Migraciones| DB
+    API -->|Fotos| Files[Almacenamiento local]
+    DB -->|Correo pendiente| Worker[Despachador asíncrono]
+    Worker -->|Si está configurado| SMTP[Servidor SMTP]
+```
+
+El despachador corre dentro del backend. Registrar un correo pendiente en la misma transacción que la reserva evita depender de la respuesta de SMTP para confirmarla. La entrega del mensaje se verifica por separado.
+
+- **Búsqueda:** el [controlador](backend/src/main/java/com/tuhospedaje/controller/LodgingController.java) recibe parámetros HTTP. El [servicio de consultas](backend/src/main/java/com/tuhospedaje/service/impl/LodgingQueryServiceImpl.java) valida fechas y precios antes de consultar disponibilidad.
+- **Reserva:** [el estado de las fechas](frontend/src/pages/ProductDetail/useBookingAvailability.js) se conserva en la página mientras el [calendario](frontend/src/pages/ProductDetail/AvailabilityCalendar.jsx) y el [bloque de reserva](frontend/src/pages/ProductDetail/BookingSection.jsx) presentan las opciones al huésped.
+- **Datos de prueba:** el [seed opcional](backend/src/main/resources/db/dev/) permite probar reseñas sin aceptar reservas retroactivas en la aplicación.
+
+Más detalle: [arquitectura del backend](docs/markdown/backend-architecture.md) y [contrato de la API](docs/markdown/api-reference.md).
 
 ## Stack
 
@@ -378,6 +420,8 @@ cd e2e && npm run test:local -- --project=chromium
 ```
 
 El runner verifica que los contenedores `db`, `backend` y `frontend` del proyecto Compose desechable estén en estado `running`, comprueba readiness HTTP en frontend (`BASE_URL/`) y backend (`API_BASE_URL/actuator/health/readiness`), y luego invoca Playwright con los argumentos recibidos. No levanta servidores, no descarga imágenes ni borra volúmenes automáticamente.
+
+Para la suite completa, definí `TEST_ADMIN_PASSWORD` con la contraseña del administrador **del entorno descartable**. Para ejecutar también los casos autenticados de huésped, configurá `TEST_USER_EMAIL`, `TEST_USER_PASSWORD` y `TEST_USER_NAME`. No uses cuentas reales ni subas archivos de credenciales al repositorio.
 
 Variables y opciones admitidas:
 
