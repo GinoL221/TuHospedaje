@@ -1,11 +1,13 @@
 package com.tuhospedaje.auth;
 
 import com.tuhospedaje.AbstractIntegrationTest;
+import com.tuhospedaje.auth.support.FixedRateLimitClockConfiguration;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.http.HttpStatus;
+import org.springframework.context.annotation.Import;
 
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -30,6 +32,7 @@ import static org.assertj.core.api.Assertions.assertThat;
                 "app.auth.rate-limit.register-per-email-per-minute=100"
         }
 )
+@Import(FixedRateLimitClockConfiguration.class)
 class RemoteIpRateLimitIntegrationTest extends AbstractIntegrationTest {
 
     @LocalServerPort
