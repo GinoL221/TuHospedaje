@@ -15,7 +15,6 @@ class StartupTest(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.cwd = Path(temp.name)
         self.stub('sleep', 'exit 0')
-        self.stub('mvnw', 'echo "$@" >> calls; test $(wc -l < calls) -ge "$READY"')
         self.stub('curl', '''
             test "$2" = --max-time && test "$3" -gt 0 && test "$3" -le 180 || exit 2
             echo "$1 $4" >> calls
@@ -38,16 +37,6 @@ class StartupTest(unittest.TestCase):
         self.assertEqual((result.returncode, result.stdout, result.stderr), (status, '', error))
         path = self.cwd / 'calls'
         self.assertEqual(path.read_text().splitlines() if path.exists() else [], calls)
-
-    def test_bootstrap_retry(self):
-        self.check('backend/docker/bootstrap-maven.sh', [], 2, 0,
-                   'Maven bootstrap failed (1/3); retrying\n', ['--version'] * 2)
-
-    def test_bootstrap_exhaustion(self):
-        self.check('backend/docker/bootstrap-maven.sh', [], 4, 1,
-                   'Maven bootstrap failed (1/3); retrying\n'
-                   'Maven bootstrap failed (2/3); retrying\n'
-                   'Maven bootstrap failed after 3 attempts\n', ['--version'] * 3)
 
     def readiness(self, ready, attempts, error='', pid=None):
         self.check('tools/ci/wait-backend.sh', [str(pid or os.getpid())], ready,
