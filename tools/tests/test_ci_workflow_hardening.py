@@ -45,6 +45,31 @@ class CiWorkflowHardeningTest(unittest.TestCase):
         self.assertIn("tags:", header, "CI must trigger on release tags")
         self.assertRegex(header, r"tags:\s*\n\s+-\s+['\"]?v\*['\"]?")
 
+    def test_pr_containers_run_independently_without_write_permissions(self):
+        job = self.content.split("\n  containers:\n", 1)[1].split("\n  publish:\n", 1)[0]
+        self.assertIn("    if: github.event_name == 'pull_request'\n", job)
+        self.assertNotIn("needs:", job)
+        self.assertNotIn(": write", job)
+        self.assertEqual(job.count("push: false"), 2)
+        self.assertEqual(job.count('exit-code: "1"'), 2)
+
+    def test_push_reuses_scanned_build_only_after_all_test_jobs(self):
+        containers = self.content.split("\n  containers:\n", 1)[1]
+        self.assertIn("\n  publish:\n", containers)
+        pr, publish = containers.split("\n  publish:\n", 1)
+        self.assertIn("steps: &container_steps", pr)
+        self.assertIn("steps: *container_steps", publish)
+        self.assertIn("needs: [backend, frontend, e2e]", publish)
+        self.assertIn("packages: write", publish)
+        self.assertIn("github.event_name == 'push'", publish)
+        self.assertIn("github.ref == 'refs/heads/main'", publish)
+        self.assertIn("startsWith(github.ref, 'refs/tags/v')", publish)
+        self.assertNotIn("always()", publish)
+        self.assertLess(pr.index("Scan frontend image"), pr.index("Login to GitHub"))
+        for name in ("Login to GitHub", "Publish scanned images", "Upload published image"):
+            step = pr.split(f"- name: {name}", 1)[1].split("\n      - name:", 1)[0]
+            self.assertIn("github.event_name == 'push'", step)
+
     def test_docker_push_includes_retry_mechanism(self):
         containers_job = self.content.split("containers:", 1)[1]
         self.assertIn("docker push", containers_job)
