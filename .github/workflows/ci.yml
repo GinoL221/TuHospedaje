@@ -380,6 +380,10 @@ jobs:
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc
         with:
           context: backend
+          cache-from: type=gha,scope=backend-image
+          cache-to: type=gha,scope=backend-image,mode=max
+          # Always rerun runtime security upgrades, even on a cache hit.
+          no-cache-filters: runtime
           load: true
           push: false
           tags: ${{ steps.images.outputs.backend }}

@@ -70,6 +70,28 @@ class CiWorkflowHardeningTest(unittest.TestCase):
             step = pr.split(f"- name: {name}", 1)[1].split("\n      - name:", 1)[0]
             self.assertIn("github.event_name == 'push'", step)
 
+    def test_backend_image_cache_and_runtime_security(self):
+        steps = self.content.split("steps: &container_steps", 1)[1].split("\n  publish:\n", 1)[0]
+        backend = steps.split("- name: Build backend production image", 1)[1].split("\n      - name:", 1)[0]
+        self.assertIn("cache-from: type=gha,scope=backend-image", backend)
+        self.assertIn("cache-to: type=gha,scope=backend-image,mode=max", backend)
+        self.assertIn("no-cache-filters: runtime", backend)
+        self.assertIn("context: backend", backend)
+        self.assertIn("load: true", backend)
+        self.assertIn("push: false", backend)
+
+    def test_frontend_image_build_remains_uncached(self):
+        steps = self.content.split("steps: &container_steps", 1)[1]
+        frontend = steps.split("- name: Build frontend production image", 1)[1].split("\n      - name:", 1)[0]
+        self.assertNotIn("cache-from:", frontend)
+        self.assertNotIn("cache-to:", frontend)
+        self.assertNotIn("no-cache-filters:", frontend)
+        self.assertIn("context: frontend", frontend)
+        self.assertIn("load: true", frontend)
+        self.assertIn("push: false", frontend)
+        self.assertIn("VITE_API_URL=/api", frontend)
+        self.assertIn("VITE_WHATSAPP_NUMBER=${{ vars.VITE_WHATSAPP_NUMBER }}", frontend)
+
     def test_docker_push_includes_retry_mechanism(self):
         containers_job = self.content.split("containers:", 1)[1]
         self.assertIn("docker push", containers_job)
