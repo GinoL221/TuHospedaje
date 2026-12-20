@@ -34,6 +34,13 @@ describe("reservation path visual contract", () => {
 		expect(reviews).toContain("var(--surface-raised)");
 	});
 
+	it("pairs weekday labels with a contrasting surface on the detail calendar", () => {
+		const product = readSource("pages/ProductDetail/ProductDetail.css");
+		expect(product).toMatch(
+			/\.product-datepicker-popper \.react-datepicker__day-name\s*\{[^}]*color:\s*var\(--secondary\);[^}]*background:\s*var\(--surface-raised\);/,
+		);
+	});
+
 	it("contains reservation cards within a narrow mobile viewport", () => {
 		const product = readSource("pages/ProductDetail/ProductDetail.css");
 		const confirmation = readSource("pages/Booking/BookingConfirmation.css");
