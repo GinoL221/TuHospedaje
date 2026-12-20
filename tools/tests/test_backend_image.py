@@ -46,6 +46,18 @@ class BackendImageTest(unittest.TestCase):
             ["pom.xml ./", "src src"],
         )
 
+    def test_dependency_resolution_is_separate_from_source_copy(self):
+        stage = build_stage()
+        self.assertLess(stage.index("COPY pom.xml ./"), stage.index("dependency:go-offline"))
+        self.assertLess(stage.index("dependency:go-offline"), stage.index("COPY src src"))
+
+    def test_last_stage_names_runtime_and_keeps_security_upgrades(self):
+        runtime = (ROOT / "backend/Dockerfile").read_text().rsplit("\nFROM ", 1)[1]
+        self.assertRegex(runtime.splitlines()[0], r"^\S+ AS runtime$")
+        self.assertIn("apt-get update", runtime)
+        self.assertIn("apt-get install --only-upgrade", runtime)
+        self.assertIn("dpkg --compare-versions", runtime)
+
     def test_packaged_jar_is_handed_to_runtime(self):
         runtime = (ROOT / "backend/Dockerfile").read_text().rsplit("\nFROM ", 1)[1]
         self.assertIn("&& cp target/app.jar /workspace/app.jar\n", build_stage())
