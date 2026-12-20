@@ -11,9 +11,10 @@ ENTRYPOINT ["/usr/local/bin/dev-entrypoint.sh"]
 FROM eclipse-temurin:17-jdk AS build
 WORKDIR /workspace
 COPY .mvn .mvn
-COPY mvnw pom.xml ./
-RUN chmod +x mvnw \
-    && ./mvnw -B -DskipTests dependency:go-offline
+COPY mvnw docker/bootstrap-maven.sh ./
+RUN chmod +x mvnw && sh bootstrap-maven.sh
+COPY pom.xml ./
+RUN ./mvnw -B -DskipTests dependency:go-offline
 COPY src src
 RUN ./mvnw -B -DskipTests package \
     && cp target/app.jar /workspace/app.jar

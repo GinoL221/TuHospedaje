@@ -8,6 +8,16 @@ import BookingConfirmationPage from "./pages/Booking/BookingConfirmation";
 import Admin from "./pages/Admin/Admin";
 import { AuthContext } from "./context/AuthContext";
 
+// Keep the real Admin page and its landmarks, but don't leave HTTP requests
+// running after the test unmounts the dashboard.
+vi.mock("./services/adminCatalogService", () => ({
+	getAdminStats: async () => ({}),
+	getAdminLodgings: async () => ({ items: [] }),
+}));
+vi.mock("./services/reservationService", () => ({
+	getAdminReservations: async () => ({ items: [] }),
+}));
+
 describe("Semantic landmarks across views", () => {
 	beforeEach(() => {
 		delete window.ontouchstart;
