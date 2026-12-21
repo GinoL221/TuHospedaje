@@ -66,6 +66,10 @@ e2e/playwright-report/
 e2e/test-results/
 .ruff_cache/
 
+# Local design canvas positions and handoff state (keep artboards and design.json)
+/design/*/layout.json
+/design/*/handoffs.json
+
 # Local agent task tracking (not part of the delivered project)
 /odd/
 
