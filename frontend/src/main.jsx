@@ -8,13 +8,25 @@ import "react-datepicker/dist/react-datepicker.css";
 import "./styles/datepicker.css";
 
 async function bootstrap() {
-	// Solo `npm run dev:mock` define VITE_DEV_MOCK; en build DEV es false y el
-	// bloque (con MSW) se elimina del bundle.
+	const root = document.getElementById("root");
+	// Vite elimina por completo el arranque mock del build de producción.
 	if (import.meta.env.DEV && import.meta.env.VITE_DEV_MOCK === "1") {
-		const { startMockApi } = await import("./mocks/browser");
-		await startMockApi();
+		try {
+			const { startMockApi } = await import("./mocks/browser");
+			await startMockApi();
+		} catch {
+			const main = document.createElement("main");
+			const heading = document.createElement("h1");
+			heading.textContent = "No se pudo iniciar el modo mock";
+			const message = document.createElement("p");
+			message.textContent =
+				"Abrí http://127.0.0.1:15173, verificá que el navegador permita service workers y recargá la página. No se usará la API real.";
+			main.append(heading, message);
+			root.replaceChildren(main);
+			return;
+		}
 	}
-	createRoot(document.getElementById("root")).render(
+	createRoot(root).render(
 		<StrictMode>
 			<App />
 		</StrictMode>,

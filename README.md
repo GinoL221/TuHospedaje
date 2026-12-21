@@ -101,7 +101,8 @@ npm run dev:mock   # http://127.0.0.1:15173
 |------|---------|
 | Qué incluye | Buenos Aires y Bariloche (8 alojamientos), categorías, autocompletado, búsqueda con fechas, recomendaciones, detalle, disponibilidad y calificaciones, con fotos locales de `assets/canonical-lodging-images`. |
 | Cómo funciona | MSW (`msw`, solo dependencia de desarrollo) intercepta `/api` en el navegador. Usa `vite.mock.config.js`: puerto fijo `15173` (falla si está ocupado) y pisa `VITE_API_URL`, aunque `.env` apunte a una API real. |
-| Aislamiento | El worker y las fotos se sirven solo en este modo (no están en `public/` ni en el build). Las fotos salen de una lista cerrada de carpetas. `npm run dev`, `build` y `test` no cambian. |
+| Aislamiento | El worker y las fotos se sirven solo en este modo (no están en `public/` ni en el build). Las fotos salen de una lista cerrada de carpetas y se cachean durante el proceso: reiniciá el servidor si cambian. `npm run dev`, `build` y `test` no cambian. |
+| Acceso y fallos | Abrí `http://127.0.0.1:15173`; `http://localhost:15173` redirige a ese origen conservando la ruta y búsqueda. Si falla el arranque, habilitá service workers y recargá; se muestra un error y nunca se usa la API real. |
 | Límites | Visitante anónimo: `auth/me` y `refresh` dan 401. Sin login, registro, reservas, favoritos ni admin: cualquier escritura o endpoint no soportado responde 501 y no hay respaldo a la API real. Los datos no persisten. Las fechas ocupadas son relativas a hoy. |
 | Offline | Tras `npm ci` no necesita red: dependencias, worker y fotos son locales. Los pedidos a otros orígenes (incluida la API real en `localhost:8080`) se bloquean como error de red; solo se permite el GET de los íconos del footer en `img.icons8.com`, que sin red no cargan. |
 
