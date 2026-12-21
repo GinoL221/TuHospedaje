@@ -217,7 +217,7 @@ class DatabaseMigrationIntegrationTest {
             JdbcTemplate probeJdbcTemplate = context.getBean(JdbcTemplate.class);
             assertThat(context.getEnvironment().getActiveProfiles()).containsExactly("dev");
 assertThat(probeJdbcTemplate.queryForObject(
-                    "SELECT COUNT(*) FROM flyway_schema_history", Integer.class)).isEqualTo(17);
+                    "SELECT COUNT(*) FROM flyway_schema_history", Integer.class)).isEqualTo(18);
             assertThat(probeJdbcTemplate.queryForObject("SELECT COUNT(*) FROM categories", Integer.class)).isEqualTo(6);
             assertThat(probeJdbcTemplate.queryForObject("SELECT COUNT(*) FROM features", Integer.class)).isEqualTo(8);
             assertThat(probeJdbcTemplate.queryForObject("SELECT COUNT(*) FROM policies", Integer.class)).isEqualTo(6);
@@ -297,11 +297,11 @@ assertThat(probeJdbcTemplate.queryForObject(
             assertThat(template.queryForObject("SELECT COUNT(*) FROM reservations", Integer.class)).isEqualTo(1);
             assertThat(template.queryForObject("SELECT COUNT(*) FROM ratings", Integer.class)).isZero();
             assertThat(template.queryForList(
-                    "SELECT CONCAT(version, ':', checksum) FROM flyway_schema_history WHERE version IS NOT NULL AND version NOT IN ('13.9002', '13.9003') ORDER BY installed_rank",
+                    "SELECT CONCAT(version, ':', checksum) FROM flyway_schema_history WHERE version IS NOT NULL AND version NOT IN ('13.9002', '13.9003', '13.9004') ORDER BY installed_rank",
                     String.class)).isEqualTo(appliedChecksums);
             assertThat(template.queryForObject(
-                    "SELECT COUNT(*) FROM flyway_schema_history WHERE version IN ('13.9002', '13.9003') AND success = 1",
-                    Integer.class)).isEqualTo(2);
+                    "SELECT COUNT(*) FROM flyway_schema_history WHERE version IN ('13.9002', '13.9003', '13.9004') AND success = 1",
+                    Integer.class)).isEqualTo(3);
         } finally {
             dropProbeDatabase(probe);
         }
@@ -356,6 +356,45 @@ assertThat(probeJdbcTemplate.queryForObject(
             assertThat(template.queryForObject(
                     "SELECT COUNT(*) FROM flyway_schema_history WHERE version = '13.9003' AND success = 1",
                     Integer.class)).isEqualTo(1);
+        } finally {
+            dropProbeDatabase(probe);
+        }
+    }
+
+    @Test
+    void updatesOnlyUneditedOriginalDemoPricesAndPreservesReservations() {
+        ProbeDatabase probe = createProbeDatabase("dev_demo_prices_probe");
+        try {
+            migrateDevSeedTo(probe, "13.9003");
+            JdbcTemplate template = jdbcTemplateFor(probe);
+            template.update("UPDATE lodgings SET version = 1 WHERE id = 1");
+            template.update("UPDATE lodgings SET price_per_night = 123.45 WHERE id = 2");
+            template.update("UPDATE lodgings SET name = 'Changed identity' WHERE id = 3");
+            template.update("UPDATE lodgings SET email = 'changed@example.com' WHERE id = 4");
+            template.update("""
+                    INSERT INTO lodgings (id, name, address, city, country, phone_number, email, price_per_night, max_guests, version)
+                    VALUES (100, 'Added', 'Address', 'City', 'Argentina', '+54000000000', 'added@example.com', 150.00, 2, 0)
+                    """);
+            List<Map<String, Object>> before = template.queryForList("SELECT * FROM lodgings ORDER BY id");
+            List<Map<String, Object>> reservations = template.queryForList("SELECT * FROM reservations ORDER BY id");
+            List<Map<String, Object>> ratings = template.queryForList("SELECT * FROM ratings ORDER BY id");
+            List<String> history = template.queryForList("SELECT CONCAT(version, ':', checksum) FROM flyway_schema_history WHERE version IS NOT NULL ORDER BY installed_rank", String.class);
+
+            configuredDevSeedFlyway(probe, validDevAdminPasswordHash()).migrate();
+
+            List<Map<String, Object>> after = template.queryForList("SELECT * FROM lodgings ORDER BY id");
+            assertThat(after).hasSize(39);
+            for (int i = 0; i < before.size(); i++) {
+                Map<String, Object> expected = new java.util.LinkedHashMap<>(before.get(i));
+                if (i >= 4 && i < 38) {
+                    expected.put("price_per_night", ((BigDecimal) expected.get("price_per_night")).multiply(new BigDecimal("1000")));
+                }
+                assertThat(after.get(i)).as("lodging %s", i + 1).isEqualTo(expected);
+            }
+            assertThat(template.queryForList("SELECT * FROM reservations ORDER BY id")).isEqualTo(reservations);
+            assertThat(template.queryForList("SELECT * FROM ratings ORDER BY id")).isEqualTo(ratings);
+            assertThat(template.queryForList("SELECT CONCAT(version, ':', checksum) FROM flyway_schema_history WHERE version IS NOT NULL AND version <> '13.9004' ORDER BY installed_rank", String.class)).isEqualTo(history);
+            assertThat(template.queryForObject("SELECT COUNT(*) FROM flyway_schema_history WHERE version = '13.9004' AND success = 1", Integer.class)).isEqualTo(1);
         } finally {
             dropProbeDatabase(probe);
         }
