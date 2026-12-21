@@ -1,4 +1,5 @@
 import DatePicker, { registerLocale } from "react-datepicker";
+import CalendarStep from "../../components/CalendarStep";
 import { es } from "date-fns/locale/es";
 import { minCheckoutDate } from "../../utils/dateRange";
 
@@ -155,6 +156,10 @@ export default function AvailabilityCalendar({
 						role="dialog"
 						aria-label="Calendario de la estadía"
 					>
+						<CalendarStep
+							onClose={() => closeCalendar(true)}
+							instruction={instruction}
+						/>
 						<DatePicker
 							inline
 							locale="es"

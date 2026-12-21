@@ -144,6 +144,19 @@ async function exerciseProductDetail(page, baseURL, stacked) {
     expect(second.x).toBeGreaterThanOrEqual(first.x + first.width - 1);
   }
 
+  if (stacked) {
+    await popper.evaluate(el => { el.scrollTop = el.scrollHeight; });
+    await expect(popper.getByText('Elegí la entrada')).toBeInViewport({ ratio: 1 });
+    const close = popper.getByRole('button', { name: 'Cerrar calendario' });
+    await expect(close).toBeInViewport({ ratio: 1 });
+    await expectTouchTarget(close);
+    await close.click();
+    await expect(checkIn).toBeFocused();
+    await expect(popper).toBeHidden();
+    await checkIn.click();
+    await expect(calendar).toBeVisible();
+  }
+
   const next = popper.locator('.react-datepicker__navigation--next');
   const previous = popper.locator('.react-datepicker__navigation--previous');
   // At minDate's month there is no earlier selectable month to navigate to.

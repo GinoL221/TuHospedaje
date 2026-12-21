@@ -156,6 +156,9 @@ main.home {
 }
 
 /* Home calendar popup */
+.home .react-datepicker__children-container {
+  display: none;
+}
 .home .react-datepicker-popper {
   z-index: 20;
   max-width: calc(100vw - 32px);
@@ -884,6 +887,15 @@ main.home {
     width: 100%;
   }
 
+  .home .react-datepicker {
+    overflow: clip;
+  }
+  .home .react-datepicker__children-container {
+    display: contents;
+  }
+  .home .react-datepicker__navigation {
+    top: 52px;
+  }
   .home .react-datepicker__month-container {
     width: 100%;
   }
