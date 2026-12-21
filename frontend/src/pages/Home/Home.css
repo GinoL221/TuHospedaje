@@ -713,6 +713,26 @@ main.home {
   padding: 0 8px;
 }
 
+.search-recovery {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  padding-block: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--border-subtle);
+}
+.search-recovery p {
+  margin: 0;
+}
+.search-recovery a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--secondary);
+  font-weight: 600;
+  text-underline-offset: 4px;
+}
+
 /* Horizontal comparison rows only for filtered results. */
 .search-results .section-header h2 {
   font-size: 48px;

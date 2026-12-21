@@ -790,6 +790,9 @@ describe("Home - search and category loading failures", () => {
 
 		const searchAlert = await screen.findByRole("alert");
 		expect(searchAlert).toHaveTextContent("No pudimos realizar la búsqueda.");
+		expect(
+			screen.queryByRole("link", { name: "Limpiar búsqueda" }),
+		).not.toBeInTheDocument();
 		expect(searchAlert.closest("section")).not.toHaveAttribute("aria-live");
 		expect(searchAlert).not.toHaveTextContent(
 			"No pudimos cargar las categorías.",
@@ -813,6 +816,11 @@ describe("Home - search and category loading failures", () => {
 		mockGetDefaults({ categoryLodgings: [] });
 		renderHome({ route: "/?city=La%20Plata" });
 
+		expect(
+			await screen.findByText(
+				"Las recomendaciones no usan los filtros de tu búsqueda.",
+			),
+		).toBeVisible();
 		const resultCount = await screen.findByText(
 			"0 resultados de 0 alojamientos",
 		);
@@ -822,6 +830,30 @@ describe("Home - search and category loading failures", () => {
 		);
 		expect(
 			screen.queryByText("No pudimos realizar la búsqueda."),
+		).not.toBeInTheDocument();
+	});
+
+	it("clears the entire empty search, including dates, category and page", async () => {
+		mockGetDefaults({ categoryLodgings: [] });
+		const user = userEvent.setup();
+		customRender(
+			<>
+				<Home />
+				<SearchSentinel />
+			</>,
+			{
+				route:
+					"/?city=Salta&checkIn=2030-01-10&checkOut=2030-01-12&categories=1&page=2",
+			},
+		);
+		expect(
+			await screen.findByText("Probá con otra ciudad o cambiá las fechas."),
+		).toBeVisible();
+		await user.click(screen.getByRole("link", { name: "Limpiar búsqueda" }));
+		expect(screen.getByTestId("search-sentinel")).toBeEmptyDOMElement();
+		expect(screen.getByRole("combobox", { name: "Ciudad" })).toHaveValue("");
+		expect(
+			screen.queryByText("Resultados de búsqueda"),
 		).not.toBeInTheDocument();
 	});
 
