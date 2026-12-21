@@ -11,6 +11,8 @@ import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.context.annotation.Import;
 import org.springframework.core.env.MapPropertySource;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.jdbc.datasource.init.ScriptUtils;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -397,6 +399,69 @@ assertThat(probeJdbcTemplate.queryForObject(
             assertThat(template.queryForObject("SELECT COUNT(*) FROM flyway_schema_history WHERE version = '13.9004' AND success = 1", Integer.class)).isEqualTo(1);
         } finally {
             dropProbeDatabase(probe);
+        }
+    }
+
+    @Test
+    void leavesOriginalPricesUnchangedWithoutSuccessfulSeedHistory() throws SQLException {
+        ProbeDatabase probe = createProbeDatabase("dev_prices_no_seed_probe");
+        try {
+            prepareOriginalPriceProbe(probe);
+            JdbcTemplate template = jdbcTemplateFor(probe);
+            List<Map<String, Object>> before = template.queryForList("SELECT * FROM lodgings ORDER BY id");
+            assertThat(before).hasSize(1);
+            assertThat(template.queryForObject("SELECT price_per_night FROM lodgings WHERE id = 1", BigDecimal.class))
+                    .isEqualByComparingTo("150.00");
+            assertThat(template.queryForObject("SELECT COUNT(*) FROM flyway_schema_history WHERE version = '1.9000' AND success = 1", Integer.class)).isZero();
+
+            executeDemoPricesScript(probe);
+
+            assertThat(template.queryForList("SELECT * FROM lodgings ORDER BY id")).isEqualTo(before);
+        } finally {
+            dropProbeDatabase(probe);
+        }
+    }
+
+    @Test
+    void rejectsDemoPricesOnMixedProductionAndStagingSchemasBeforeWrites() throws SQLException {
+        for (String prefix : List.of("dev_prod_prices_probe", "staging_dev_prices_probe")) {
+            ProbeDatabase probe = createProbeDatabase(prefix);
+            try {
+                prepareOriginalPriceProbe(probe);
+                JdbcTemplate template = jdbcTemplateFor(probe);
+                template.update("""
+                        INSERT INTO flyway_schema_history
+                            (installed_rank, version, description, type, script, installed_by, execution_time, success)
+                        VALUES (100, '1.9000', 'dev demo data', 'SQL', 'V1_9000__dev_demo_data.sql', 'test', 0, 1)
+                        """);
+                List<Map<String, Object>> before = template.queryForList("SELECT * FROM lodgings ORDER BY id");
+                assertThat(before).hasSize(1);
+                assertThat(template.queryForObject("SELECT price_per_night FROM lodgings WHERE id = 1", BigDecimal.class))
+                        .isEqualByComparingTo("150.00");
+                assertThat(template.queryForObject("SELECT COUNT(*) FROM flyway_schema_history WHERE version = '1.9000' AND script = 'V1_9000__dev_demo_data.sql' AND success = 1", Integer.class)).isEqualTo(1);
+
+                assertThatThrownBy(() -> executeDemoPricesScript(probe))
+                        .hasStackTraceContaining("chk_dev_prices_database_name");
+                assertThat(template.queryForList("SELECT * FROM lodgings ORDER BY id")).isEqualTo(before);
+            } finally {
+                dropProbeDatabase(probe);
+            }
+        }
+    }
+
+    private void prepareOriginalPriceProbe(ProbeDatabase probe) {
+        Flyway.configure().dataSource(probe.jdbcUrl(), probe.username(), probe.password())
+                .locations("classpath:db/migration").load().migrate();
+        jdbcTemplateFor(probe).update("""
+                INSERT INTO lodgings (id, name, address, city, country, phone_number, email, price_per_night, max_guests, version)
+                VALUES (1, 'Hotel Buenos Aires Centro', 'Address', 'City', 'Argentina', '+54000000000',
+                        'centro@hotelba.com', 150.00, 2, 0)
+                """);
+    }
+
+    private void executeDemoPricesScript(ProbeDatabase probe) throws SQLException {
+        try (Connection connection = DriverManager.getConnection(probe.jdbcUrl(), probe.username(), probe.password())) {
+            ScriptUtils.executeSqlScript(connection, new ClassPathResource("db/dev/V13_9004__dev_demo_prices.sql"));
         }
     }
 
