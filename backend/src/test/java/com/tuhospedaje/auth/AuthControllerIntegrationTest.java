@@ -67,6 +67,58 @@ class AuthControllerIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
+    void newAccountHasNoGeneratedImageInRegistrationLoginOrSession() throws Exception {
+        String email = "no-avatar@test.com";
+        MvcResult registration = mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new RegisterRequest("Ana", "Gómez", email, "Pass1234"))))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.imageUrl").doesNotExist())
+                .andReturn();
+        assertThat(userRepository.findByEmail(email).orElseThrow().getImageUrl()).isNull();
+        Cookie registrationCookie = registration.getResponse().getCookie("ACCESS_TOKEN");
+        assertThat(registrationCookie).isNotNull();
+        mockMvc.perform(get("/api/auth/me").cookie(registrationCookie))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.imageUrl").doesNotExist());
+
+        MvcResult login = mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new LoginRequest(email, "Pass1234"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.imageUrl").doesNotExist())
+                .andReturn();
+        Cookie loginCookie = login.getResponse().getCookie("ACCESS_TOKEN");
+        assertThat(loginCookie).isNotNull();
+        mockMvc.perform(get("/api/auth/me").cookie(loginCookie))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.imageUrl").doesNotExist());
+    }
+
+    @Test
+    void existingAccountKeepsItsImageOnLoginAndSession() throws Exception {
+        String email = "existing-avatar@test.com";
+        String imageUrl = "https://ui-avatars.com/api/?name=Existing+User";
+        registerUser(email);
+        var user = userRepository.findByEmail(email).orElseThrow();
+        user.setImageUrl(imageUrl);
+        userRepository.saveAndFlush(user);
+
+        MvcResult login = mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new LoginRequest(email, "Pass1234"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.imageUrl").value(imageUrl))
+                .andReturn();
+        Cookie cookie = login.getResponse().getCookie("ACCESS_TOKEN");
+        assertThat(cookie).isNotNull();
+        mockMvc.perform(get("/api/auth/me").cookie(cookie))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.imageUrl").value(imageUrl));
+        assertThat(userRepository.findByEmail(email).orElseThrow().getImageUrl()).isEqualTo(imageUrl);
+    }
+
+    @Test
     void shouldReturn400WhenPasswordHasNoUppercase() throws Exception {
         RegisterRequest request = new RegisterRequest("Juan", "Pérez", "noupper@test.com", "pass1234");
         mockMvc.perform(post("/api/auth/register")

@@ -18,7 +18,6 @@ public class RegistrationPersistenceService {
     public User persist(RegisterRequest request, String encodedPassword) {
         User user = User.builder().firstName(request.getFirstName()).lastName(request.getLastName())
                 .email(request.getEmail()).password(encodedPassword).role(RoleEnum.USER)
-                .imageUrl("https://ui-avatars.com/api/?name=" + request.getFirstName() + "+" + request.getLastName())
                 .build();
         userRepository.saveAndFlush(user);
         emailOutboxService.enqueueWelcome(user, request);
