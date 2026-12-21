@@ -1,5 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import Footer from "./Footer";
+import facebookIconUrl from "../../assets/images/facebook.svg";
+import instagramIconUrl from "../../assets/images/instagram.svg";
 
 describe("Footer - content", () => {
 	afterEach(() => {
@@ -37,6 +39,8 @@ describe("Footer - content", () => {
 		expect(facebookLink).toHaveAttribute("href", "https://facebook.com");
 		expect(facebookLink).toHaveAttribute("target", "_blank");
 		const facebookIcon = screen.getByRole("img", { name: "Facebook" });
+		expect(facebookIcon).toHaveAttribute("src", facebookIconUrl);
+		expect(facebookLink).toHaveAttribute("rel", "noreferrer");
 		expect(facebookIcon).toHaveAttribute("width", "24");
 		expect(facebookIcon).toHaveAttribute("height", "24");
 		expect(facebookIcon).toHaveAttribute("loading", "lazy");
@@ -47,6 +51,8 @@ describe("Footer - content", () => {
 		expect(instagramLink).toHaveAttribute("href", "https://instagram.com");
 		expect(instagramLink).toHaveAttribute("target", "_blank");
 		const instagramIcon = screen.getByRole("img", { name: "Instagram" });
+		expect(instagramIcon).toHaveAttribute("src", instagramIconUrl);
+		expect(instagramLink).toHaveAttribute("rel", "noreferrer");
 		expect(instagramIcon).toHaveAttribute("width", "24");
 		expect(instagramIcon).toHaveAttribute("height", "24");
 		expect(instagramIcon).toHaveAttribute("loading", "lazy");

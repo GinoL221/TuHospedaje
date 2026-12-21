@@ -1,5 +1,6 @@
 // @ts-check
 const { test, expect } = require('../fixtures/fixtures');
+const { isLodgingFallback } = require('../fixtures/lodging-fallback');
 
 /** @param {import('@playwright/test').Locator} locator */
 async function expectTouchTarget(locator) {
@@ -106,15 +107,33 @@ test.describe('Mobile shell — Home with broken card images', () => {
       test.use({ viewport });
 
       test('has no horizontal overflow when lodging images fail to load', async ({ page, homePage }) => {
+        // Block both original images and the fallback, including an inlined data URL.
+        await page.addInitScript(() => {
+          const installPolicy = () => {
+            if (!document.head) return false;
+            const policy = document.createElement('meta');
+            policy.httpEquiv = 'Content-Security-Policy';
+            policy.content = "img-src 'none'";
+            document.head.prepend(policy);
+            return true;
+          };
+          if (!installPolicy()) {
+            const observer = new MutationObserver(() => {
+              if (installPolicy()) observer.disconnect();
+            });
+            observer.observe(document, { childList: true, subtree: true });
+          }
+        });
         await page.route('**/canonical-lodging-images/**', (route) => route.abort());
         await page.route('**/uploads/**', (route) => route.abort());
         await page.route('https://placehold.co/**', (route) => route.abort());
 
         await homePage.open('/');
         // Below-the-fold cards load lazily, so wait only for the first card
-        // image to reach the broken state; it sizes the shared grid column.
+        // fallback to reach the broken state; it sizes the shared grid column.
         const firstImage = page.locator('.hotel-card img').first();
         await expect(firstImage).toBeVisible();
+        await expect.poll(async () => isLodgingFallback(await firstImage.getAttribute('src'))).toBe(true);
         await expect
           .poll(() =>
             firstImage.evaluate((img) => {

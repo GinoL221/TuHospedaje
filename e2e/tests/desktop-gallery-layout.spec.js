@@ -1,5 +1,6 @@
 // @ts-check
 const path = require("node:path");
+const { isLodgingFallback } = require("../fixtures/lodging-fallback");
 const { test, expect } = require("@playwright/test");
 
 // Local, decodable bytes for every fixture image, so no test depends on the network.
@@ -39,6 +40,29 @@ async function mockLodging(page) {
       body: JSON.stringify({ occupiedRanges: [] }),
     }),
   );
+}
+
+for (const width of [390, 768, 1440]) {
+  test(`modal displays the local fallback when an image fails at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await mockLodging(page);
+    await page.route("**/src/assets/images/hotel*.jpg", (route) =>
+      route.fulfill({ status: 404, body: "Not found" }),
+    );
+    await page.goto("/lodgings/6");
+    await page.getByRole("button", { name: "Abrir galería" }).click();
+
+    const image = page.getByRole("dialog").locator(".gallery-modal-image img");
+    await expect.poll(async () => isLodgingFallback(await image.getAttribute("src"))).toBe(true);
+    await expect.poll(() => image.evaluate((element) =>
+      element.complete && element.naturalWidth > 0 && element.naturalHeight > 0,
+    )).toBe(true);
+    await expect(image).toBeVisible();
+    await expect.poll(() => image.evaluate((element) => {
+      const { width: imageWidth, height } = element.getBoundingClientRect();
+      return Math.min(imageWidth, height);
+    })).toBeGreaterThan(50);
+  });
 }
 
 test("desktop gallery controls are distinct and usable", async ({ page }) => {

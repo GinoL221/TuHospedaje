@@ -31,13 +31,6 @@ async function mockHomeApi(
     await route.continue();
   });
 
-  await page.route('https://img.icons8.com/**', async (route) => {
-    await route.fulfill({
-      status: 200,
-      contentType: 'image/svg+xml',
-      body: '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>',
-    });
-  });
   await page.route('**/api/auth/me', async (route) => {
     await route.fulfill({
       status: 200,
