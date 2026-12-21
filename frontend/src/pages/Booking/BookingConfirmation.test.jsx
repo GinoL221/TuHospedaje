@@ -1,4 +1,5 @@
-import { Routes, Route } from "react-router-dom";
+import userEvent from "@testing-library/user-event";
+import { Routes, Route, useNavigate } from "react-router-dom";
 import { customRender, screen } from "../../test/test-utils";
 import BookingConfirmationPage from "./BookingConfirmation";
 
@@ -20,7 +21,12 @@ const lodgingFixture = {
 };
 
 function HomeSentinel() {
-	return <div data-testid="home-sentinel">home</div>;
+	const navigate = useNavigate();
+	return (
+		<button type="button" onClick={() => navigate(-1)}>
+			Atrás desde inicio
+		</button>
+	);
 }
 
 function renderConfirmation({ state } = {}) {
@@ -31,9 +37,13 @@ function renderConfirmation({ state } = {}) {
 				element={<BookingConfirmationPage />}
 			/>
 			<Route path="/" element={<HomeSentinel />} />
+			<Route path="/anterior" element={<p>Página anterior</p>} />
 		</Routes>,
 		{
-			initialEntries: [{ pathname: "/booking/confirmation", state }],
+			initialEntries: [
+				"/anterior",
+				{ pathname: "/booking/confirmation", state },
+			],
 		},
 	);
 }
@@ -97,9 +107,14 @@ describe("BookingConfirmationPage - with valid state", () => {
 });
 
 describe("BookingConfirmationPage - without state", () => {
-	it("redirects to / when accessed without reservation state", async () => {
+	it("redirects to / without trapping Back on a confirmation with no state", async () => {
+		const user = userEvent.setup();
 		renderConfirmation();
 
-		expect(await screen.findByTestId("home-sentinel")).toBeInTheDocument();
+		const back = await screen.findByRole("button", {
+			name: "Atrás desde inicio",
+		});
+		await user.click(back);
+		expect(await screen.findByText("Página anterior")).toBeInTheDocument();
 	});
 });

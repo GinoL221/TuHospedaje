@@ -1,3 +1,4 @@
+import { within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { customRender, screen } from "../../test/test-utils";
 import MyReservationsPage from "./MyReservationsPage";
@@ -156,6 +157,12 @@ describe("MyReservationsPage - reservation list", () => {
 		expect(
 			screen.getAllByRole("button", { name: "Cancelar reserva" }),
 		).toHaveLength(1);
+		const confirmed = screen
+			.getByText(reservationFixture.lodgingName)
+			.closest("article");
+		expect(
+			within(confirmed).getByRole("button", { name: "Cancelar reserva" }),
+		).toBeInTheDocument();
 	});
 
 	it("requires confirmation via ConfirmDialog (never window.confirm), prevents duplicate requests, and replaces the cancelled row", async () => {

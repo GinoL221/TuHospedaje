@@ -1,4 +1,4 @@
-import { Routes, Route, useLocation } from "react-router-dom";
+import { Routes, Route, useLocation, useNavigate } from "react-router-dom";
 import {
 	customRender,
 	screen,
@@ -24,11 +24,15 @@ function BookingSentinel() {
 }
 
 function FavoritesSentinel() {
+	const navigate = useNavigate();
 	const location = useLocation();
 	return (
 		<div data-testid="favorites-sentinel">
 			favorites page, search: {location.search || "none"}, checkIn:{" "}
 			{location.state?.checkIn ?? "none"}
+			<button type="button" onClick={() => navigate(-1)}>
+				Atrás
+			</button>
 		</div>
 	);
 }
@@ -262,6 +266,7 @@ describe("LoginPage - successful login", () => {
 		renderLoginPage({
 			authValue,
 			initialEntries: [
+				"/",
 				{ pathname: "/login", state: { from: { pathname: "/favorites" } } },
 			],
 		});
@@ -273,6 +278,8 @@ describe("LoginPage - successful login", () => {
 
 		expect(authValue.login).toHaveBeenCalledWith("test@example.com", "secret");
 		expect(await screen.findByTestId("favorites-sentinel")).toBeInTheDocument();
+		await user.click(screen.getByRole("button", { name: "Atrás" }));
+		expect(await screen.findByTestId("home-sentinel")).toBeInTheDocument();
 	});
 
 	it("keeps the destination search and state when returning after login", async () => {
