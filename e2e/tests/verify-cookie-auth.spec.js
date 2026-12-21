@@ -16,10 +16,19 @@ if (!PASS) throw new Error('TEST_ADMIN_PASSWORD must be set');
 async function loginViaUI(page) {
   await page.goto(`${FRONTEND}/login`);
   await page.locator('input[name="email"]').fill(EMAIL);
-  await page.locator('input[name="password"]').fill(PASS);
+  const password = page.locator('input[name="password"]');
+  await expect(password).toBeVisible();
+  await expect(password).toBeEditable();
+  await password.evaluate((input, value) => {
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+    setter.call(input, value);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  }, PASS);
   await page.locator('button[type="submit"]').click();
   await page.waitForURL(`${FRONTEND}/`);
 }
+
+test.use({ trace: 'off', screenshot: 'off', video: 'off' });
 
 test.describe('jwt-cookie-storage — browser verification', () => {
 
@@ -36,15 +45,13 @@ test.describe('jwt-cookie-storage — browser verification', () => {
     expect(loginResponse.status()).toBe(200);
 
     const body = await loginResponse.json();
-    console.log('Login body:', JSON.stringify(body));
-    expect(body).not.toHaveProperty('token');
-    expect(body).not.toHaveProperty('accessToken');
+    expect(!('token' in body), 'login body must not contain token').toBe(true);
+    expect(!('accessToken' in body), 'login body must not contain accessToken').toBe(true);
 
     const cookies = await context.cookies();
     const accessToken = cookies.find(c => c.name === 'ACCESS_TOKEN');
-    console.log('ACCESS_TOKEN cookie:', JSON.stringify(accessToken));
-    expect(accessToken, 'ACCESS_TOKEN cookie must exist').toBeTruthy();
-    expect(accessToken.httpOnly, 'must be httpOnly').toBe(true);
+    expect(Boolean(accessToken), 'ACCESS_TOKEN cookie must exist').toBe(true);
+    expect(accessToken.httpOnly === true, 'must be httpOnly').toBe(true);
     expect(accessToken.value.length).toBeGreaterThan(10);
   });
 
@@ -92,7 +99,7 @@ test.describe('jwt-cookie-storage — browser verification', () => {
 
       expect(meResponse.status()).toBe(200);
       const body = await meResponse.json();
-      expect(body.email).toBe(EMAIL);
+      expect(body.email === EMAIL, '/me must return the logged-in email').toBe(true);
       await expect(logoutButton).toBeVisible();
       expect(page.url()).toBe(homeUrl);
     } finally {
@@ -112,11 +119,10 @@ test.describe('jwt-cookie-storage — browser verification', () => {
     await loginViaUI(page);
 
     const before = await context.cookies();
-    expect(before.find(c => c.name === 'ACCESS_TOKEN'), 'must have cookie before logout').toBeTruthy();
+    expect(before.some(c => c.name === 'ACCESS_TOKEN'), 'must have cookie before logout').toBe(true);
 
     const xsrf = before.find(c => c.name === 'XSRF-TOKEN');
-    expect(xsrf, 'XSRF-TOKEN must exist after login').toBeTruthy();
-    console.log('XSRF-TOKEN for logout:', xsrf.value.slice(0, 10));
+    expect(Boolean(xsrf), 'XSRF-TOKEN must exist after login').toBe(true);
 
     // Call logout directly with the CSRF token injected from Playwright's cookie store
     const logoutStatus = await page.evaluate(async ({ backendUrl, xsrfValue }) => {
@@ -131,12 +137,10 @@ test.describe('jwt-cookie-storage — browser verification', () => {
       return res.status;
     }, { backendUrl: BACKEND, xsrfValue: xsrf.value });
 
-    console.log('Logout status:', logoutStatus);
     expect(logoutStatus, 'logout must return 204 No Content').toBe(204);
 
     const after = await context.cookies();
     const token = after.find(c => c.name === 'ACCESS_TOKEN');
-    console.log('ACCESS_TOKEN after logout:', JSON.stringify(token));
 
     const cleared = !token || token.value === '' ||
       (token.expires !== -1 && token.expires < Date.now() / 1000);
@@ -149,8 +153,7 @@ test.describe('jwt-cookie-storage — browser verification', () => {
 
     const cookies = await context.cookies();
     const xsrf = cookies.find(c => c.name === 'XSRF-TOKEN');
-    console.log('XSRF-TOKEN present:', !!xsrf, xsrf?.value?.slice(0, 10));
-    expect(xsrf, 'XSRF-TOKEN cookie must exist').toBeTruthy();
+    expect(Boolean(xsrf), 'XSRF-TOKEN cookie must exist').toBe(true);
 
     // POST without X-XSRF-TOKEN header — cookie IS sent, header is omitted
     const statusNoHeader = await page.evaluate(async ({ backendUrl }) => {
@@ -161,7 +164,6 @@ test.describe('jwt-cookie-storage — browser verification', () => {
       });
       return res.status;
     }, { backendUrl: BACKEND });
-    console.log('POST no CSRF header →', statusNoHeader);
     expect(statusNoHeader, `expected 403, got ${statusNoHeader}`).toBe(403);
 
     // POST with deliberately wrong CSRF token
@@ -176,7 +178,6 @@ test.describe('jwt-cookie-storage — browser verification', () => {
       });
       return res.status;
     }, { backendUrl: BACKEND });
-    console.log('POST wrong CSRF token →', statusWrongToken);
     expect(statusWrongToken, `expected 403, got ${statusWrongToken}`).toBe(403);
   });
 });
