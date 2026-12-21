@@ -12,6 +12,12 @@ export const MOCK_ORIGIN = `http://127.0.0.1:${MOCK_PORT}`;
 export const MOCK_API_URL = `${MOCK_ORIGIN}/api`;
 
 const DAY = 86_400_000;
+const OCCUPIED_START_DAYS = 10;
+const OCCUPIED_STAGGER_DAYS = 3;
+const OCCUPIED_NIGHTS = 4;
+const DEFAULT_SEARCH_SIZE = 9;
+const MAX_SEARCH_SIZE = 100;
+const MAX_JAVA_INTEGER = 2_147_483_647;
 const iso = (d) =>
 	`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const ok = (body) => ({ status: 200, body });
@@ -21,10 +27,13 @@ const unsupported = () => fail(501, "Operación no soportada en modo mock.");
 // Cada alojamiento queda ocupado 10 días después de `now`, durante 4 noches.
 function occupied(now, lodging) {
 	const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-	const from = new Date(start.getTime() + (10 + (lodging.id % 3)) * DAY);
-	return [
-		{ checkIn: iso(from), checkOut: iso(new Date(from.getTime() + 4 * DAY)) },
-	];
+	const from = new Date(start);
+	from.setDate(
+		from.getDate() + OCCUPIED_START_DAYS + (lodging.id % OCCUPIED_STAGGER_DAYS),
+	);
+	const to = new Date(from);
+	to.setDate(to.getDate() + OCCUPIED_NIGHTS);
+	return [{ checkIn: iso(from), checkOut: iso(to) }];
 }
 
 // Campos públicos del contrato (sin `dir` ni `categoryId`, que son internos).
@@ -65,6 +74,25 @@ export function mockApi(method, pathname, params, now = new Date()) {
 	}
 
 	if (path === "/lodgings/search") {
+		const parseInteger = (value, fallback) => {
+			if (value === null || value === "") return fallback;
+			const trimmed = value.trim();
+			if (!/^[+-]?\d+$/.test(trimmed)) return NaN;
+			const number = Number(trimmed);
+			return number >= -MAX_JAVA_INTEGER - 1 && number <= MAX_JAVA_INTEGER
+				? number
+				: NaN;
+		};
+		const requestedPage = parseInteger(params.get("page"), 0);
+		const size = parseInteger(params.get("size"), DEFAULT_SEARCH_SIZE);
+		if (
+			!Number.isInteger(requestedPage) ||
+			requestedPage < 0 ||
+			!Number.isInteger(size) ||
+			size < 1 ||
+			size > MAX_SEARCH_SIZE
+		)
+			return fail(400, "Parámetros de paginación inválidos.");
 		const city = params.get("city")?.toLowerCase();
 		const cats = params.getAll("categories").map(Number);
 		const [inn, out] = [params.get("checkIn"), params.get("checkOut")];
@@ -76,7 +104,7 @@ export function mockApi(method, pathname, params, now = new Date()) {
 					!out ||
 					!occupied(now, l).some((r) => inn < r.checkOut && out > r.checkIn)),
 		);
-		const result = page(list.map(summary), Number(params.get("page") ?? 0), 8);
+		const result = page(list.map(summary), requestedPage, size);
 		return ok({ ...result, catalogItems: CATALOG.length });
 	}
 
@@ -96,7 +124,10 @@ export function mockApi(method, pathname, params, now = new Date()) {
 		/^\/(lodgings|ratings\/lodging)\/(\d+)(\/availability)?$/,
 	);
 	const lodging = m && CATALOG.find((l) => l.id === Number(m[2]));
-	if (!lodging) return unsupported_or_missing(m);
+	if (!lodging)
+		return m
+			? fail(404, "Alojamiento no encontrado (modo mock).")
+			: unsupported();
 	if (m[1] === "ratings/lodging") {
 		const ratings = REVIEWS.slice(0, lodging.ratingCount).map((r, i) => ({
 			id: lodging.id * 10 + i,
@@ -115,10 +146,4 @@ export function mockApi(method, pathname, params, now = new Date()) {
 		features: FEATURES,
 		policies: POLICIES,
 	});
-}
-
-function unsupported_or_missing(m) {
-	return m
-		? fail(404, "Alojamiento no encontrado (modo mock).")
-		: unsupported();
 }

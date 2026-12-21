@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { describe, expect, it } from "vitest";
 import { mockApi, MOCK_ORIGIN } from "./api.js";
 import { CATALOG } from "./fixtures.js";
@@ -42,6 +43,61 @@ describe("mock API (modo dev:mock)", () => {
 		expect(body.lodgings.every((l) => l.city === "Bariloche")).toBe(true);
 		expect(body.totalItems).toBe(body.lodgings.length);
 		expect(body.catalogItems).toBe(CATALOG.length);
+	});
+
+	it("respeta la paginación de búsqueda y sus totales", () => {
+		for (const [query, ids, currentPage, totalItems, totalPages] of [
+			["", [1, 2, 3, 4, 5, 6, 7, 8], 0, 8, 1],
+			["?page=&size=", [1, 2, 3, 4, 5, 6, 7, 8], 0, 8, 1],
+			["?page=1&size=3", [4, 5, 6], 1, 8, 3],
+			["?page=2&size=3", [7, 8], 2, 8, 3],
+			["?page=4&size=3", [], 4, 8, 3],
+			["?city=inexistente&page=2&size=3", [], 2, 0, 0],
+			["?size=100", [1, 2, 3, 4, 5, 6, 7, 8], 0, 8, 1],
+		]) {
+			const { status, body } = call("GET", `/lodgings/search${query}`);
+			expect(status).toBe(200);
+			expect(body.lodgings.map((lodging) => lodging.id)).toEqual(ids);
+			expect(body).toMatchObject({
+				currentPage,
+				totalItems,
+				totalPages,
+				catalogItems: 8,
+			});
+		}
+	});
+
+	it("rechaza paginación inválida", () => {
+		for (const query of [
+			"page=-1",
+			"page=x",
+			"page=1.5",
+			"page=2147483648",
+			"size=0",
+			"size=-1",
+			"size=101",
+			"size=x",
+			"size=1.5",
+		]) {
+			expect(call("GET", `/lodgings/search?${query}`).status).toBe(400);
+		}
+	});
+
+	it("conserva días locales al cruzar el fin del horario de verano", () => {
+		const script = `import { mockApi } from './src/mocks/api.js';
+			const result = mockApi('GET', '/lodgings/1/availability', new URLSearchParams(), new Date(2026, 9, 24));
+			console.log(JSON.stringify(result.body.occupiedRanges));`;
+		const output = execFileSync(
+			process.execPath,
+			["--input-type=module", "-e", script],
+			{
+				env: { ...process.env, TZ: "America/New_York" },
+				encoding: "utf8",
+			},
+		);
+		expect(JSON.parse(output)).toEqual([
+			{ checkIn: "2026-11-04", checkOut: "2026-11-08" },
+		]);
 	});
 
 	it("excluye alojamientos ocupados en las fechas buscadas", () => {
