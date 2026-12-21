@@ -1,3 +1,4 @@
+import { act } from "react";
 import { Routes, Route } from "react-router-dom";
 import { readFileSync } from "node:fs";
 import {
@@ -277,6 +278,97 @@ describe("BookingPage - semantic form groups", () => {
 });
 
 describe("BookingPage - guest phone prefill", () => {
+	it("shows a related non-error notice on failure and still permits validation and submission", async () => {
+		mockGetDefaults();
+		getMyReservations.mockRejectedValue(new Error("private server details"));
+		post.mockResolvedValue({ id: 99 });
+		const user = userEvent.setup();
+		renderBookingPage({
+			initialEntries: [
+				{
+					pathname: "/booking/1",
+					state: { checkIn: "2026-07-01", checkOut: "2026-07-04" },
+				},
+			],
+		});
+
+		const notice = await screen.findByText(
+			"No pudimos recuperar tu teléfono. Ingresalo para continuar.",
+		);
+		const phone = screen.getByLabelText("Teléfono");
+		expect(phone).toHaveAccessibleDescription(notice.textContent);
+		expect(phone).toHaveAttribute("aria-invalid", "false");
+		expect(notice).not.toHaveAttribute("role", "alert");
+		expect(
+			screen.queryByText("private server details"),
+		).not.toBeInTheDocument();
+		expect(
+			screen.getByRole("button", { name: "Confirmar reserva" }),
+		).toBeEnabled();
+		await user.click(screen.getByRole("button", { name: "Confirmar reserva" }));
+		expect(screen.getByText("Ingresá un teléfono válido.")).toBeInTheDocument();
+		expect(phone).toHaveAccessibleDescription(
+			/No pudimos recuperar tu teléfono.*Ingresá un teléfono válido\./,
+		);
+		expect(post).not.toHaveBeenCalled();
+		await user.type(phone, "123456");
+		expect(screen.queryByText(notice.textContent)).not.toBeInTheDocument();
+		await user.click(screen.getByRole("button", { name: "Confirmar reserva" }));
+		expect(post).toHaveBeenCalledWith(
+			expect.objectContaining({ guestPhone: "123456" }),
+		);
+		expect(
+			await screen.findByTestId("confirmation-sentinel"),
+		).toBeInTheDocument();
+	});
+
+	it.each(["success", "failure"])(
+		"ignores a late %s after manual input even if cleared",
+		async (outcome) => {
+			const pending = deferred();
+			mockGetDefaults();
+			getMyReservations.mockReturnValue(pending.promise);
+			const user = userEvent.setup();
+			renderBookingPage();
+			const phone = await screen.findByLabelText("Teléfono");
+			await user.type(phone, "123456");
+			await user.clear(phone);
+			await act(async () => {
+				if (outcome === "success") pending.resolve([{ guestPhone: "999999" }]);
+				else pending.reject(new Error("private server details"));
+			});
+			expect(phone).toHaveValue("");
+			expect(
+				screen.queryByText(
+					"No pudimos recuperar tu teléfono. Ingresalo para continuar.",
+				),
+			).not.toBeInTheDocument();
+			expect(
+				screen.getByRole("button", { name: "Ocultar detalles del huésped" }),
+			).toBeInTheDocument();
+		},
+	);
+
+	it("does not apply an obsolete response after unmount", async () => {
+		const pending = deferred();
+		mockGetDefaults();
+		getMyReservations
+			.mockReturnValueOnce(pending.promise)
+			.mockResolvedValueOnce([]);
+		const first = renderBookingPage();
+		await screen.findByLabelText("Teléfono");
+		first.unmount();
+		renderBookingPage();
+		await screen.findByLabelText("Teléfono");
+		await act(async () => pending.resolve([{ guestPhone: "999999" }]));
+		expect(screen.getByLabelText("Teléfono")).toHaveValue("");
+		expect(
+			screen.queryByText(
+				"No pudimos recuperar tu teléfono. Ingresalo para continuar.",
+			),
+		).not.toBeInTheDocument();
+	});
+
 	it("prefills guestPhone from the latest prior reservation", async () => {
 		// API returns reservations ordered by checkIn DESC: most recent first
 		mockGetDefaults({
@@ -312,6 +404,11 @@ describe("BookingPage - guest phone prefill", () => {
 
 		const phoneInput = screen.getByLabelText("Teléfono");
 		expect(phoneInput.value).toBe("");
+		expect(
+			screen.queryByText(
+				"No pudimos recuperar tu teléfono. Ingresalo para continuar.",
+			),
+		).not.toBeInTheDocument();
 	});
 });
 
