@@ -749,6 +749,18 @@ main.home {
   }
 }
 
+@media (min-width: 768px) and (max-width: 960px) {
+  .search-results .hotel-card {
+    grid-template-columns: 35% minmax(0, 1fr);
+  }
+  .search-results .hotel-card-body {
+    padding: var(--space-3) 0 var(--space-3) var(--space-3);
+  }
+  .search-results .nightly-rate {
+    font-size: 0.9375rem;
+  }
+}
+
 /* RESPONSIVE */
 @media (max-width: 1024px) {
   .category-list {
@@ -790,8 +802,27 @@ main.home {
   .btn-search {
     grid-column: 1/-1;
   }
+  .search:not(.search-postcard) h1 {
+    font-size: 1.5rem;
+    margin-bottom: var(--space-2);
+  }
+  .search:not(.search-postcard) .search-subtitle {
+    display: none;
+  }
+  .home:has(.search:not(.search-postcard)) {
+    gap: var(--space-2);
+  }
+  .search:not(.search-postcard) + .destination-links {
+    margin-top: 0;
+  }
   .search-results .section-header h2 {
-    font-size: 36px;
+    font-size: 1.375rem;
+  }
+  .search-results .section-header {
+    margin-bottom: var(--space-1);
+  }
+  .search-results > p {
+    margin-block: 0 var(--space-2);
   }
   .search-results .hotel-list {
     grid-template-columns: minmax(0, 1fr);
