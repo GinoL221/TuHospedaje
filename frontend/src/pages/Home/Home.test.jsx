@@ -24,11 +24,13 @@ vi.mock("react-datepicker", () => ({
 		locale,
 		popperClassName,
 		monthsShown,
+		id,
 		name,
 		"aria-invalid": ariaInvalid,
 		"aria-describedby": ariaDescribedBy,
 	}) => (
 		<input
+			id={id}
 			name={name}
 			aria-label={ariaLabel}
 			aria-invalid={ariaInvalid}
@@ -179,6 +181,64 @@ beforeEach(() => {
 });
 
 describe("Home - lodgings render", () => {
+	it("matches each visible search label to its accessible name", () => {
+		mockGetDefaults();
+		renderHome();
+		for (const name of ["Ciudad", "Check-in", "Check-out"]) {
+			expect(
+				screen.getByText(name, { selector: "label" }).control,
+			).toHaveAccessibleName(name);
+		}
+	});
+
+	it("keeps the postcard when filtering only by category or page", () => {
+		mockGetDefaults();
+		renderHome({ route: "/?categories=1&page=1" });
+		expect(screen.getByRole("img", { name: /Bariloche/ })).toBeVisible();
+	});
+
+	it("links to destinations without losing applied filters or carrying the page", () => {
+		mockGetDefaults();
+		renderHome({
+			route:
+				"/?city=Salta&checkIn=2030-01-10&checkOut=2030-01-12&categories=1&page=2",
+		});
+		for (const name of ["Buenos Aires", "Bariloche", "Ver todos"]) {
+			const params = new URL(screen.getByRole("link", { name }).href)
+				.searchParams;
+			expect(Object.fromEntries(params)).toEqual({
+				...(name === "Ver todos" ? {} : { city: name }),
+				checkIn: "2030-01-10",
+				checkOut: "2030-01-12",
+				categories: "1",
+			});
+		}
+	});
+
+	it("pairs the search with a Bariloche postcard before filtering", async () => {
+		mockGetDefaults();
+		renderHome();
+		expect(
+			screen.getByRole("heading", { name: /Tu próxima escapada/ }),
+		).toBeVisible();
+		expect(screen.getByRole("img", { name: /Bariloche/ })).toBeVisible();
+		expect(await screen.findByText("Cabaña del Lago")).toBeVisible();
+	});
+
+	it("prioritizes comparison over the postcard on a filtered search", async () => {
+		mockGetDefaults({ categoryLodgings: [lodgingFixture] });
+		renderHome({ route: "/?city=Bariloche" });
+		expect(
+			await screen.findByRole("heading", { name: "Bariloche a tu ritmo" }),
+		).toBeVisible();
+		expect(
+			screen.queryByRole("img", { name: /Bariloche/ }),
+		).not.toBeInTheDocument();
+		expect(screen.getByRole("combobox", { name: "Ciudad" })).toHaveValue(
+			"Bariloche",
+		);
+	});
+
 	it("renders lodging cards fetched from the recommendations endpoint on mount", async () => {
 		mockGetDefaults();
 		renderHome();

@@ -366,6 +366,13 @@ for (const width of [320, 390, 768, 769, 1440]) {
       await expect(popper).not.toBeVisible();
       await page.getByRole('button', { name: 'Buscar', exact: true }).click();
       await expect(page.locator('.search-results')).toContainText('Calendar result 1');
+      const result = page.locator('.search-results .hotel-card').first();
+      const photo = await boxOf(result.locator('img'));
+      const price = result.locator('.nightly-rate');
+      await expect(price).toHaveText('ARS $100 / noche');
+      const rate = await boxOf(price);
+      expect(rate.x).toBeGreaterThanOrEqual(photo.x + photo.width - 1);
+      expect(rate.x + rate.width).toBeLessThanOrEqual(width + 1);
       const pagination = page.getByRole('navigation', { name: 'Paginación de resultados de búsqueda' });
       await pagination.getByRole('button', { name: 'Siguiente' }).click();
       await expect(page.locator('.search-results')).toContainText('Calendar result 2');

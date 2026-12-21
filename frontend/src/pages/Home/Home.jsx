@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { RotateCw } from "lucide-react";
 import { getCategories } from "../../services/categoryService";
 import { getFavorites } from "../../services/favoriteService";
@@ -59,6 +59,17 @@ export default function Home() {
 		formatLocalDate(parseLocalDate(checkIn)) === checkIn &&
 		formatLocalDate(parseLocalDate(checkOut)) === checkOut;
 	const stay = validRange ? { checkIn, checkOut } : undefined;
+
+	function destinationUrl(destination) {
+		const params = new URLSearchParams();
+		if (destination) params.set("city", destination);
+		if (stay) {
+			params.set("checkIn", stay.checkIn);
+			params.set("checkOut", stay.checkOut);
+		}
+		selectedCategories.forEach((id) => params.append("categories", id));
+		return params.toString() ? `/?${params.toString()}` : "/";
+	}
 
 	function updateCategories(categoryId) {
 		const next = new URLSearchParams(search);
@@ -137,10 +148,16 @@ export default function Home() {
 			)}
 			<SearchForm
 				key={JSON.stringify([city, checkIn, checkOut])}
+				showPostcard={!city && !stay}
 				initialCity={city}
 				stay={stay}
 				categories={selectedCategories}
 			/>
+			<nav className="destination-links" aria-label="Destinos">
+				<Link to={destinationUrl("Buenos Aires")}>Buenos Aires</Link>
+				<Link to={destinationUrl("Bariloche")}>Bariloche</Link>
+				<Link to={destinationUrl("")}>Ver todos</Link>
+			</nav>
 			<CategoryFilter
 				categories={categories}
 				loaded={categoriesLoaded}

@@ -11,126 +11,148 @@
   width: 100%;
 }
 .search-card .react-datepicker__input-container input {
-  min-height: 48px;
-  padding: 0 16px;
-  border: 1px solid rgba(0, 0, 0, 0.08);
-  border-radius: var(--radius-pill);
-  font-size: 0.95rem;
-  font-family: inherit;
-  background-color: #ffffff;
-  color: var(--text);
-  width: 100%;
-  box-sizing: border-box;
   cursor: pointer;
 }
 
-/* SEARCH */
-.search {
-  display: flex;
-  justify-content: center;
+/* Search and destination postcard */
+main.home {
+  padding-inline: clamp(16px, 6vw, 90px);
+  gap: var(--space-8);
+  background: var(--surface-raised);
+}
+.home .search {
+  margin-top: var(--space-4);
+  min-width: 0;
+  color: var(--home-search-foreground);
+}
+.search-postcard {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
   align-items: center;
-  min-width: 0;
-  background-color: transparent;
-  color: var(--home-search-foreground);
-  padding: 8px 0;
+  gap: clamp(24px, 4vw, 64px);
 }
-.search-card {
-  box-sizing: border-box;
+.search-postcard figure {
+  margin: 0;
+}
+.search-postcard img {
+  display: block;
   width: 100%;
-  min-width: 0;
-  padding: 10px 0;
-  text-align: center;
-  max-width: 860px;
-  margin: 0 auto;
+  height: clamp(360px, 32vw, 480px);
+  object-fit: cover;
+  border-radius: var(--radius-lg);
 }
-.search-card h2 {
-  color: var(--home-search-foreground);
-  font-size: 2rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  margin-bottom: 8px;
+.search-postcard figcaption {
+  margin-top: var(--space-2);
+  font-size: var(--type-label-size);
+}
+.search-card h1 {
+  margin: 0;
+  font-size: clamp(32px, 3.4vw, 48px);
+  line-height: var(--type-display-line-height);
+  letter-spacing: -0.035em;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.search-postcard h1 {
+  font-size: clamp(40px, 5vw, 72px);
+}
+.search-card h1 span {
+  color: var(--primary);
 }
 .search-card .search-subtitle {
-  color: var(--secondary);
+  color: var(--content-muted);
   font-size: var(--type-body-size);
-  font-weight: 500;
-  margin: 0 0 24px;
-  opacity: 0.85;
+  margin: var(--space-3) 0 var(--space-6);
 }
 .search-card form {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, auto);
-  gap: 12px;
-  align-items: center;
-  background: #ffffff;
-  border: 1px solid rgba(0, 0, 0, 0.1);
-  border-radius: var(--radius-pill);
-  padding: 8px 12px 8px 24px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
-  transition:
-    box-shadow 0.2s,
-    border-color 0.2s;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  align-items: end;
+  gap: var(--space-3);
+  background: var(--home-search-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
 }
-.search-card form:focus-within {
-  border-color: rgba(38, 70, 83, 0.35);
-  box-shadow: 0 8px 24px rgba(38, 70, 83, 0.12);
+.search-postcard form {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.search-postcard form > div:first-child,
+.search-postcard .btn-search {
+  grid-column: 1/-1;
 }
 .search-card form > div {
-  display: flex;
-  flex-direction: column;
   min-width: 0;
 }
-.search-card input {
+.search-card label {
+  display: block;
+  font-size: var(--type-label-size);
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.search-card input,
+.search-card .react-datepicker__input-container input {
   min-height: 48px;
-  padding: 0 16px;
-  border: 1px solid transparent;
-  border-radius: var(--radius-pill);
-  font-size: 0.95rem;
-  font-family: inherit;
-  background-color: transparent;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  font: inherit;
+  background: var(--surface-raised);
   color: var(--text);
   width: 100%;
   box-sizing: border-box;
+}
+.search-card input::placeholder {
+  color: var(--content-muted);
+  opacity: 1;
 }
 .search-card input:focus-visible,
 .search-card .react-datepicker__input-container input:focus-visible {
   outline: 3px solid var(--action-primary-focus);
   outline-offset: -2px;
-  background-color: #f8fafc;
-}
-.search-card form > div > input {
-  flex: 1;
-  height: 100%;
 }
 .btn-search {
-  box-sizing: border-box;
-  min-width: 48px;
-  width: 48px;
   min-height: 48px;
-  height: 48px;
-  background-color: var(--primary);
+  background-color: var(--action-primary-bg);
   color: #ffffff;
-  border: none;
-  border-radius: var(--radius-pill);
+  border: 0;
+  border-radius: var(--radius-md);
   cursor: pointer;
   display: inline-flex;
+  gap: var(--space-2);
   align-items: center;
   justify-content: center;
-  padding: 0;
-  transition:
-    background-color var(--transition),
-    transform 0.1s ease,
-    box-shadow var(--transition);
-  flex-shrink: 0;
+  padding: 0 var(--space-6);
+  font: inherit;
+  font-weight: 600;
+  transition: background-color var(--transition);
 }
 .btn-search:hover {
-  background-color: var(--primary-hover, #e85a24);
-  color: #ffffff;
-  transform: scale(1.04);
+  background-color: var(--action-primary-hover-bg);
 }
 .btn-search:focus-visible {
-  outline: 3px solid var(--primary);
+  outline: 3px solid var(--secondary);
   outline-offset: 3px;
+}
+
+.home .destination-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-6);
+  margin-top: calc(-1 * var(--space-4));
+}
+.home .destination-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--secondary);
+  font-size: var(--type-label-size);
+  font-weight: 600;
+  text-underline-offset: 4px;
+}
+.home .destination-links a:focus-visible {
+  outline: 3px solid var(--action-primary-focus);
+  outline-offset: 2px;
 }
 
 /* Home calendar popup */
@@ -520,7 +542,7 @@
   font-size: 1.4rem;
   font-weight: 700;
   color: var(--secondary);
-  margin-bottom: 18px;
+  margin: 0 0 var(--space-3);
 }
 .category-list {
   display: flex;
@@ -688,6 +710,45 @@
   padding: 0 8px;
 }
 
+/* Horizontal comparison rows only for filtered results. */
+.search-results .section-header h2 {
+  font-size: 48px;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+}
+.search-results .hotel-list {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-6);
+}
+.search-results .hotel-card {
+  display: grid;
+  grid-template-columns: 42% minmax(0, 1fr);
+  border: none;
+  box-shadow: none;
+}
+.search-results .hotel-card-img-wrapper img {
+  height: 100%;
+  object-fit: cover;
+  border-radius: var(--radius-lg);
+}
+.search-results .hotel-card-body {
+  min-width: 0;
+  justify-content: center;
+  overflow-wrap: anywhere;
+}
+.search-results .rating-summary {
+  margin: 0;
+  font-size: var(--type-label-size);
+}
+.search-results .nightly-rate {
+  margin-block: var(--space-2);
+}
+@media (max-width: 960px) {
+  .search-results .hotel-card-img-wrapper img {
+    max-height: 240px;
+  }
+}
+
 /* RESPONSIVE */
 @media (max-width: 1024px) {
   .category-list {
@@ -699,25 +760,57 @@
   }
 }
 
-@media (max-width: 768px) {
-  .search-card {
-    padding: 10px 0;
+@media (max-width: 767px) {
+  main.home {
+    padding-inline: var(--space-4);
+    gap: var(--space-4);
   }
-
-  .search-card form {
+  .home .search {
+    margin-top: 0;
+  }
+  .search-postcard {
     grid-template-columns: minmax(0, 1fr);
-    border-radius: var(--radius-lg);
-    padding: 16px;
-    gap: 10px;
+    gap: var(--space-4);
   }
-
+  .search-postcard img {
+    height: clamp(160px, 45vw, 260px);
+  }
+  .search-postcard h1 {
+    font-size: clamp(32px, 9vw, 40px);
+  }
+  .search-card .search-subtitle {
+    margin: 8px 0 16px;
+  }
+  .search-card form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: var(--space-3);
+    gap: var(--space-2);
+  }
+  .search-card form > div:first-child,
   .btn-search {
-    width: 100%;
-    border-radius: var(--radius-pill);
-    min-height: 44px;
-    height: 44px;
+    grid-column: 1/-1;
   }
-
+  .search-results .section-header h2 {
+    font-size: 36px;
+  }
+  .search-results .hotel-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .search-results .hotel-card {
+    grid-template-columns: 38% minmax(0, 1fr);
+  }
+  .search-results .hotel-card-body {
+    padding: var(--space-2) 0 var(--space-2) var(--space-3);
+  }
+  .search-results .hotel-card-body .description {
+    display: none;
+  }
+  .search-results .nightly-rate {
+    margin: 0;
+  }
+  .search-results .hotel-card-img-wrapper img {
+    max-height: 210px;
+  }
   .categories,
   .recommendations {
     padding: 0;
@@ -738,7 +831,9 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 14px;
   }
+}
 
+@media (max-width: 768px) {
   .home .react-datepicker-popper {
     position: fixed !important;
     top: calc(var(--site-header-height) + var(--space-2)) !important;
@@ -792,10 +887,9 @@
     gap: 12px;
   }
 
-  .search-card,
-  .categories,
-  .recommendations {
-    padding: 16px;
+  .search-card input,
+  .search-card .react-datepicker__input-container input {
+    padding-inline: var(--space-2);
   }
 
   .home-pagination button {
