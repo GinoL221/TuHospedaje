@@ -102,6 +102,8 @@ function LoginSentinel() {
 	return (
 		<div data-testid="login-sentinel">
 			login page, from: {location.state?.from?.pathname ?? "none"}
+			{location.state?.lodgingName &&
+				`, alojamiento: ${location.state.lodgingName}`}
 			{location.state?.message && `, message: ${location.state.message}`}
 		</div>
 	);
@@ -321,6 +323,9 @@ describe("ProductDetail - useAuth integration for the reserve CTA", () => {
 
 		expect(await screen.findByTestId("login-sentinel")).toHaveTextContent(
 			"message: Para reservar necesitás iniciar sesión. Si no tenés cuenta, registrate.",
+		);
+		expect(screen.getByTestId("login-sentinel")).toHaveTextContent(
+			"alojamiento: Cabaña del Lago",
 		);
 	});
 

@@ -1,4 +1,22 @@
 /* Auth Pages */
+.login-stay,
+.login-stay-message {
+  margin: 0 0 var(--space-4);
+  line-height: 1.5;
+  color: var(--secondary);
+  overflow-wrap: anywhere;
+}
+.login-stay strong,
+.login-stay span {
+  display: block;
+}
+.login-stay strong {
+  font-size: 1.125rem;
+}
+.login-stay-message {
+  font-size: 0.9375rem;
+}
+
 .login-container {
   --auth-surface: var(--surface-raised);
   --auth-card-border: var(--border-subtle);

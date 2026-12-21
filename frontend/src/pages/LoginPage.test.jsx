@@ -111,6 +111,41 @@ describe("LoginPage - render", () => {
 });
 
 describe("LoginPage - booking authentication journey", () => {
+	it("shows the lodging and local stay dates before returning to the detail", () => {
+		renderLoginPage({
+			initialEntries: [
+				{
+					pathname: "/login",
+					state: {
+						lodgingName: "Departamento Palermo Soho",
+						from: {
+							pathname: "/lodgings/2",
+							state: { checkIn: "2030-01-10", checkOut: "2030-01-12" },
+						},
+					},
+				},
+			],
+		});
+		expect(screen.getByText("Departamento Palermo Soho")).toBeVisible();
+		expect(screen.getByText("Del 10/01/2030 al 12/01/2030")).toBeVisible();
+	});
+
+	it("shows the lodging without inventing a stay for incomplete dates", () => {
+		renderLoginPage({
+			initialEntries: [
+				{
+					pathname: "/login",
+					state: {
+						lodgingName: "Cabaña del Lago",
+						from: { pathname: "/lodgings/1", state: { checkIn: "2030-01-10" } },
+					},
+				},
+			],
+		});
+		expect(screen.getByText("Cabaña del Lago")).toBeVisible();
+		expect(screen.queryByText(/10\/01\/2030/)).not.toBeInTheDocument();
+	});
+
 	it("redirects an anonymous booking visit to login and returns after simulated authentication", async () => {
 		getCurrentUser.mockResolvedValue(null);
 		loginRequest.mockResolvedValue(mockUser);

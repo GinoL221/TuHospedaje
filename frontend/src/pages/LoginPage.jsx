@@ -1,11 +1,32 @@
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useNavigate, Link, useLocation } from "react-router-dom";
 import { Eye, EyeOff } from "lucide-react";
+import { parseLocalDate } from "../utils/dateRange";
 import { useAuth } from "../hooks/useAuth";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 
 import "../App.css";
 import "../assets/css/auth.css";
+
+function StaySummary({ name, dates }) {
+	const arrival = parseLocalDate(dates?.checkIn);
+	const departure = parseLocalDate(dates?.checkOut);
+	const format = new Intl.DateTimeFormat("es-AR", {
+		day: "2-digit",
+		month: "2-digit",
+		year: "numeric",
+	});
+	return (
+		<p className="login-stay">
+			Al iniciar sesión, volvés a <strong>{name}</strong>
+			{arrival && departure && departure > arrival && (
+				<span>
+					Del {format.format(arrival)} al {format.format(departure)}
+				</span>
+			)}
+		</p>
+	);
+}
 
 export default function LoginPage() {
 	useDocumentTitle("Iniciar sesión");
@@ -24,6 +45,16 @@ export default function LoginPage() {
 	const passwordInputRef = useRef(null);
 	const location = useLocation();
 	const message = location.state?.message;
+	const lodgingName =
+		typeof location.state?.lodgingName === "string"
+			? location.state.lodgingName.trim()
+			: "";
+	useLayoutEffect(() => {
+		// The booking link can be several screens down the detail page.
+		if (lodgingName && window.scrollY > 0) {
+			window.scrollTo({ top: 0, behavior: "instant" });
+		}
+	}, [lodgingName]);
 	const destination = location.state?.from;
 	const from =
 		destination && typeof destination === "object"
@@ -88,8 +119,12 @@ export default function LoginPage() {
 		<main className="login-container">
 			<div className="login-box">
 				<h2>Iniciar sesión</h2>
+				{lodgingName && <StaySummary name={lodgingName} dates={fromState} />}
 				{message && (
-					<p className="error" role="status">
+					<p
+						className={lodgingName ? "login-stay-message" : "error"}
+						role="status"
+					>
 						{message}
 					</p>
 				)}

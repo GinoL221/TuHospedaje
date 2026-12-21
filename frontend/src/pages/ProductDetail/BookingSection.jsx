@@ -5,6 +5,7 @@ import AvailabilityCalendar from "./AvailabilityCalendar";
 
 export default function BookingSection({
 	lodgingId: id,
+	lodgingName,
 	pricePerNight,
 	user,
 	booking,
@@ -125,6 +126,7 @@ export default function BookingSection({
 					<Link
 						to="/login"
 						state={{
+							lodgingName,
 							from: {
 								pathname: location.pathname,
 								search: location.search,
