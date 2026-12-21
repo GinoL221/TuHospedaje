@@ -461,6 +461,8 @@ describe("ProductDetail - S17 typed dates", { timeout: 15000 }, () => {
 		await waitFor(() =>
 			expect(screen.getByRole("button", { name: "Reservar" })).toBeEnabled(),
 		);
+		expect(screen.getByText("5 noches seleccionadas")).toBeInTheDocument();
+		expect(screen.queryByText("Elegí la salida")).not.toBeInTheDocument();
 		expect(screen.getByText(/Total estimado:/)).toHaveTextContent("5 noches");
 		expect(screen.getByText(/Total estimado:/)).toHaveTextContent("$500");
 		expect(getAvailability).toHaveBeenLastCalledWith(
@@ -961,7 +963,8 @@ describe("ProductDetail - navigation to booking", () => {
 		await user.click(checkoutBoundary);
 
 		expect(screen.getByLabelText("Check-out")).toHaveValue("16/07/2026");
-		expect(screen.getByText(/Total estimado:/)).toHaveTextContent("1 noches");
+		expect(screen.getByText("1 noche seleccionada")).toBeInTheDocument();
+		expect(screen.getByText(/Total estimado:/)).toHaveTextContent("(1 noche)");
 		expect(screen.getByRole("button", { name: "Reservar" })).toBeEnabled();
 	});
 

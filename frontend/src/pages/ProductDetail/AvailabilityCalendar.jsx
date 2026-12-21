@@ -99,6 +99,7 @@ export default function AvailabilityCalendar({
 		dateDrafts,
 		dateErrors,
 		hasDateDraft,
+		nights,
 		selectionConflict,
 		availabilityStatus,
 		activateDateField,
@@ -111,6 +112,10 @@ export default function AvailabilityCalendar({
 		isDateOccupied,
 		isRangeAvailable,
 	} = booking;
+	const instruction =
+		activeDateField === "checkIn" ? "Elegí la entrada" : "Elegí la salida";
+	const selection =
+		nights === 1 ? "1 noche seleccionada" : `${nights} noches seleccionadas`;
 
 	return (
 		<div
@@ -189,9 +194,9 @@ export default function AvailabilityCalendar({
 			</p>
 			<div className="date-range-actions">
 				<p className="date-range-instruction" aria-live="polite">
-					{activeDateField === "checkIn"
-						? "Elegí la entrada"
-						: "Elegí la salida"}
+					{nights > 0 && !hasDateDraft && !calendarOpen
+						? selection
+						: instruction}
 				</p>
 				<button
 					type="button"

@@ -385,7 +385,7 @@
   color: var(--secondary);
 }
 .total-estimate strong {
-  color: var(--primary);
+  color: inherit;
   font-size: 1.1rem;
 }
 .btn-reserve {
