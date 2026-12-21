@@ -11,6 +11,7 @@ import {
 	reservationCreatedAtLabel,
 } from "../../utils/reservationPresentation";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
+import { formatPesos } from "../../utils/formatPesos";
 import "./MyReservationsPage.css";
 
 const BUSINESS_TIME_ZONE = "America/Argentina/Buenos_Aires";
@@ -178,7 +179,12 @@ export default function MyReservationsPage() {
 
 								<div className="reservation-card-footer">
 									<span className="reservation-total">
-										Total: <strong>${r.totalPrice?.toLocaleString()}</strong>
+										Total:{" "}
+										<strong>
+											{Number.isFinite(r.totalPrice)
+												? formatPesos(r.totalPrice)
+												: "Precio no disponible"}
+										</strong>
 									</span>
 									<Link
 										to={`/lodgings/${r.lodgingId}`}

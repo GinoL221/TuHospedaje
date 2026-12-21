@@ -11,6 +11,7 @@ import BookingDateFields from "./BookingDateFields";
 import BookingSummary from "./BookingSummary";
 import GuestDetails from "./GuestDetails";
 import { formatLocalDate, parseLocalDate } from "../../utils/dateRange";
+import { formatPesos } from "../../utils/formatPesos";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 
 import "./BookingPage.css";
@@ -348,7 +349,7 @@ export default function BookingPage() {
 							<span>
 								{nights} {nights === 1 ? "noche" : "noches"} —{" "}
 							</span>
-							<strong>${total.toLocaleString()}</strong>
+							<strong>{formatPesos(total)}</strong>
 						</div>
 					)}
 
