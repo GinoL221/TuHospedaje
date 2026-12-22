@@ -35,6 +35,15 @@ describe("authService", () => {
 		await expect(result).resolves.toBe(user);
 	});
 
+	it("identifies a current-user CSRF failure without exposing the original error", async () => {
+		get.mockResolvedValue(user);
+		bootstrapCsrf.mockRejectedValue(new Error("sensitive detail"));
+		const error = await getCurrentUser().catch((reason) => reason);
+		expect(error.phase).toBe("csrf");
+		expect(error.message).not.toContain("sensitive detail");
+		expect(error.cause).toBeUndefined();
+	});
+
 	it("logs in and waits for CSRF bootstrap before resolving the response", async () => {
 		let resolveBootstrap;
 		post.mockResolvedValue(user);

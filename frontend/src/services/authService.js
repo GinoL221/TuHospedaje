@@ -1,7 +1,15 @@
 import { get, post, bootstrapCsrf } from "./api";
 
 export function getCurrentUser() {
-	return get("/auth/me").then((data) => bootstrapCsrf().then(() => data));
+	return get("/auth/me").then((data) =>
+		bootstrapCsrf()
+			.then(() => data)
+			.catch(() => {
+				throw Object.assign(new Error("Session CSRF bootstrap failed"), {
+					phase: "csrf",
+				});
+			}),
+	);
 }
 
 export function login(email, password) {

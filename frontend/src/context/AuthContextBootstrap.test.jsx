@@ -1,0 +1,388 @@
+import { act, render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { AuthProvider } from "./AuthContext";
+import { useAuth } from "../hooks/useAuth";
+
+const user = { email: "test@example.com", role: "USER" };
+const response = (status, body = {}) => ({
+	ok: status >= 200 && status < 300,
+	status,
+	text: async () => JSON.stringify(body),
+});
+
+function Consumer() {
+	const {
+		user,
+		loading,
+		sessionStatus,
+		retrySession,
+		login,
+		register,
+		logout,
+		logoutError,
+	} = useAuth();
+	return (
+		<>
+			<span data-testid="status">{sessionStatus}</span>
+			<span data-testid="loading">{String(loading)}</span>
+			<span data-testid="user">{user?.email ?? "none"}</span>
+			<span data-testid="logout-error">{logoutError}</span>
+			<button onClick={() => retrySession()}>retry</button>
+			<button onClick={() => login("a", "b").catch(() => {})}>login</button>
+			<button onClick={() => register("a", "b", "c", "d").catch(() => {})}>
+				register
+			</button>
+			<button onClick={() => logout().catch(() => {})}>logout</button>
+		</>
+	);
+}
+function mount() {
+	return render(
+		<MemoryRouter>
+			<AuthProvider>
+				<Consumer />
+			</AuthProvider>
+		</MemoryRouter>,
+	);
+}
+function setup(responses) {
+	const fetch = vi.fn().mockImplementation(() => {
+		const next = responses.shift();
+		return typeof next === "function" ? next() : Promise.resolve(next);
+	});
+	vi.stubGlobal("fetch", fetch);
+	return fetch;
+}
+async function status(value) {
+	await waitFor(() =>
+		expect(screen.getByTestId("status")).toHaveTextContent(value),
+	);
+}
+beforeEach(() => {
+	document.cookie =
+		"XSRF-TOKEN=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
+});
+afterEach(() => {
+	vi.unstubAllGlobals();
+	document.cookie =
+		"XSRF-TOKEN=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
+});
+
+describe("session bootstrap and retry", () => {
+	it("recognizes only a silent refresh rejection as anonymous", async () => {
+		const fetch = setup([response(401), response(401)]);
+		const events = vi.spyOn(window, "dispatchEvent");
+		mount();
+		await status("unauthenticated");
+		expect(screen.getByTestId("user")).toHaveTextContent("none");
+		expect(fetch).toHaveBeenCalledTimes(2);
+		await act(async () => screen.getByText("retry").click());
+		expect(fetch).toHaveBeenCalledTimes(2);
+		expect(events).not.toHaveBeenCalledWith(
+			expect.objectContaining({ type: "auth:unauthorized" }),
+		);
+		events.mockRestore();
+	});
+	it.each([
+		["second identity 401", [response(401), response(200), response(401)]],
+		["csrf 401", [response(200, user), response(401)]],
+		["missing csrf cookie", [response(200, user), response(200)]],
+		["server 403", [response(403)]],
+		["server 429", [response(429)]],
+		["server 500", [response(500)]],
+		["network", [() => Promise.reject(new TypeError("offline"))]],
+		["invalid identity", [response(200, null)]],
+		["invalid JSON", [{ ok: true, status: 200, text: async () => "{" }]],
+		["refresh 503", [response(401), response(503)]],
+		[
+			"refresh body timeout",
+			[
+				response(401),
+				{
+					ok: false,
+					status: 401,
+					text: () =>
+						Promise.reject(
+							Object.assign(new Error("timeout"), { name: "AbortError" }),
+						),
+				},
+			],
+		],
+		[
+			"timeout",
+			[
+				() =>
+					Promise.reject(
+						Object.assign(new Error("timeout"), { name: "AbortError" }),
+					),
+			],
+		],
+	])("marks %s unavailable", async (_name, responses) => {
+		setup(responses);
+		mount();
+		await status("unavailable");
+		expect(screen.getByTestId("user")).toHaveTextContent("none");
+		expect(screen.getByTestId("loading")).toHaveTextContent("false");
+	});
+	it("deduplicates retries and restores the authenticated user", async () => {
+		let resolve;
+		const fetch = setup([
+			response(500),
+			() =>
+				new Promise((r) => {
+					resolve = r;
+				}),
+			response(200),
+		]);
+		mount();
+		await status("unavailable");
+		await act(async () => {
+			screen.getByText("retry").click();
+			screen.getByText("retry").click();
+		});
+		await status("loading");
+		expect(fetch).toHaveBeenCalledTimes(2);
+		document.cookie = "XSRF-TOKEN=ready; path=/";
+		await act(async () => resolve(response(200, user)));
+		await status("authenticated");
+		expect(screen.getByTestId("user")).toHaveTextContent(user.email);
+	});
+	it.each(["login", "register", "logout"])(
+		"blocks retry during %s and unlocks it after failure",
+		async (action) => {
+			let resolveAction;
+			const fetch = setup([
+				response(500),
+				() =>
+					new Promise((resolve) => {
+						resolveAction = resolve;
+					}),
+				response(200, user),
+				response(200),
+			]);
+			mount();
+			await status("unavailable");
+			await act(async () => screen.getByText(action).click());
+			await act(async () => screen.getByText("retry").click());
+			expect(fetch).toHaveBeenCalledTimes(2);
+			expect(screen.getByTestId("status")).toHaveTextContent("unavailable");
+			await act(async () => resolveAction(response(500)));
+			document.cookie = "XSRF-TOKEN=ready; path=/";
+			await act(async () => screen.getByText("retry").click());
+			await status("authenticated");
+			expect(fetch).toHaveBeenCalledTimes(4);
+		},
+	);
+	it.each(["login", "register", "logout"])(
+		"does not let retry supersede a successful %s",
+		async (action) => {
+			let resolveAction;
+			const fetch = setup([
+				response(500),
+				() =>
+					new Promise((resolve) => {
+						resolveAction = resolve;
+					}),
+				response(200),
+			]);
+			mount();
+			await status("unavailable");
+			await act(async () => screen.getByText(action).click());
+			await act(async () => screen.getByText("retry").click());
+			expect(fetch).toHaveBeenCalledTimes(2);
+			document.cookie = "XSRF-TOKEN=ready; path=/";
+			await act(async () => resolveAction(response(200, user)));
+			await status(action === "logout" ? "unauthenticated" : "authenticated");
+			expect(screen.getByTestId("user")).toHaveTextContent(
+				action === "logout" ? "none" : user.email,
+			);
+		},
+	);
+	it.each(["login", "register"])(
+		"publishes successful %s after an older unauthorized event",
+		async (action) => {
+			let resolveAction;
+			const fetch = setup([
+				response(500),
+				() =>
+					new Promise((resolve) => {
+						resolveAction = resolve;
+					}),
+				response(200),
+			]);
+			mount();
+			await status("unavailable");
+			await act(async () => screen.getByText(action).click());
+			await act(async () =>
+				window.dispatchEvent(new CustomEvent("auth:unauthorized")),
+			);
+			await status("unauthenticated");
+			await act(async () => screen.getByText("retry").click());
+			expect(fetch).toHaveBeenCalledTimes(2);
+			document.cookie = "XSRF-TOKEN=ready; path=/";
+			await act(async () => resolveAction(response(200, user)));
+			await waitFor(() =>
+				expect(screen.getByTestId("status")).toHaveTextContent(
+					/^authenticated$/,
+				),
+			);
+			expect(screen.getByTestId("user")).toHaveTextContent(user.email);
+			expect(fetch).toHaveBeenCalledTimes(3);
+		},
+	);
+	it("ignores a pending logout after an unauthorized event and newer login", async () => {
+		let resolveLogout;
+		setup([
+			response(500),
+			() =>
+				new Promise((resolve) => {
+					resolveLogout = resolve;
+				}),
+			response(200, user),
+			response(200),
+		]);
+		mount();
+		await status("unavailable");
+		await act(async () => screen.getByText("logout").click());
+		await act(async () =>
+			window.dispatchEvent(new CustomEvent("auth:unauthorized")),
+		);
+		document.cookie = "XSRF-TOKEN=ready; path=/";
+		await act(async () => screen.getByText("login").click());
+		await waitFor(() =>
+			expect(screen.getByTestId("status")).toHaveTextContent(/^authenticated$/),
+		);
+		await act(async () => resolveLogout(response(200)));
+		expect(screen.getByTestId("user")).toHaveTextContent(user.email);
+		expect(screen.getByTestId("status")).toHaveTextContent(/^authenticated$/);
+	});
+	it("does not publish a stale logout error after a newer login", async () => {
+		let resolveLogout;
+		setup([
+			response(500),
+			() =>
+				new Promise((resolve) => {
+					resolveLogout = resolve;
+				}),
+			response(200, user),
+			response(200),
+		]);
+		mount();
+		await status("unavailable");
+		await act(async () => screen.getByText("logout").click());
+		document.cookie = "XSRF-TOKEN=ready; path=/";
+		await act(async () => screen.getByText("login").click());
+		await status("authenticated");
+		await act(async () =>
+			resolveLogout(response(500, { error: "stale logout" })),
+		);
+		expect(screen.getByTestId("logout-error")).toBeEmptyDOMElement();
+		expect(screen.getByTestId("user")).toHaveTextContent(user.email);
+	});
+	it("ignores a retry result superseded by login", async () => {
+		let resolve;
+		setup([
+			response(500),
+			() =>
+				new Promise((r) => {
+					resolve = r;
+				}),
+			response(200, user),
+			response(200),
+			response(200),
+		]);
+		mount();
+		await status("unavailable");
+		await act(async () => screen.getByText("retry").click());
+		document.cookie = "XSRF-TOKEN=ready; path=/";
+		await act(async () => screen.getByText("login").click());
+		await status("authenticated");
+		await act(async () =>
+			resolve(response(200, { ...user, email: "stale@example.com" })),
+		);
+		expect(screen.getByTestId("user")).toHaveTextContent(user.email);
+	});
+	it("ignores a retry result superseded by registration", async () => {
+		let resolve;
+		setup([
+			response(500),
+			() =>
+				new Promise((r) => {
+					resolve = r;
+				}),
+			response(200, user),
+			response(200),
+			response(200),
+		]);
+		mount();
+		await status("unavailable");
+		await act(async () => screen.getByText("retry").click());
+		document.cookie = "XSRF-TOKEN=ready; path=/";
+		await act(async () => screen.getByText("register").click());
+		await status("authenticated");
+		await act(async () =>
+			resolve(response(200, { ...user, email: "stale@example.com" })),
+		);
+		expect(screen.getByTestId("user")).toHaveTextContent(user.email);
+	});
+	it("ignores a retry result after unauthorized notification", async () => {
+		let resolve;
+		setup([
+			response(500),
+			() =>
+				new Promise((r) => {
+					resolve = r;
+				}),
+			response(200),
+		]);
+		mount();
+		await status("unavailable");
+		await act(async () => screen.getByText("retry").click());
+		await act(async () =>
+			window.dispatchEvent(new CustomEvent("auth:unauthorized")),
+		);
+		await status("unauthenticated");
+		document.cookie = "XSRF-TOKEN=ready; path=/";
+		await act(async () => resolve(response(200, user)));
+		expect(screen.getByTestId("status")).toHaveTextContent("unauthenticated");
+	});
+	it("ignores a retry result after unmount", async () => {
+		let resolve;
+		setup([
+			response(500),
+			() =>
+				new Promise((r) => {
+					resolve = r;
+				}),
+			response(200),
+		]);
+		const view = mount();
+		await status("unavailable");
+		await act(async () => screen.getByText("retry").click());
+		view.unmount();
+		document.cookie = "XSRF-TOKEN=ready; path=/";
+		await act(async () => resolve(response(200, user)));
+		expect(screen.queryByTestId("status")).not.toBeInTheDocument();
+	});
+	it("ignores a retry result superseded by logout", async () => {
+		let resolve;
+		setup([
+			response(500),
+			() =>
+				new Promise((r) => {
+					resolve = r;
+				}),
+			response(200),
+			response(200),
+		]);
+		mount();
+		await status("unavailable");
+		await act(async () => screen.getByText("retry").click());
+		await act(async () => screen.getByText("logout").click());
+		await status("unauthenticated");
+		document.cookie = "XSRF-TOKEN=ready; path=/";
+		await act(async () => resolve(response(200, user)));
+		expect(screen.getByTestId("status")).toHaveTextContent("unauthenticated");
+		expect(screen.getByTestId("user")).toHaveTextContent("none");
+	});
+});
