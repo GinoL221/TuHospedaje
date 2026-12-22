@@ -9,10 +9,10 @@ let shouldNotifyOnFailure = false;
 // Wraps POST /auth/refresh in a single-flight guard. `/auth/refresh` is
 // itself listed in api.js's AUTH_BOOTSTRAP_ENDPOINTS, so a 401 from the
 // refresh call terminates here without recursing back into this coordinator.
-// On failure, auth:unauthorized is dispatched exactly once (from this single
+// On a refresh 401, auth:unauthorized is dispatched exactly once (from this
 // shared promise chain, not once per waiting caller) if at least one caller
 // in the flight opted into failure notification (protected requests do; silent
-// `/auth/me` session bootstrap on mount does not).
+// `/auth/me` session bootstrap on mount does not). Other failures propagate silently.
 export function ensureRefreshed({ notifyOnFailure = true } = {}) {
 	if (notifyOnFailure) {
 		shouldNotifyOnFailure = true;
@@ -20,7 +20,7 @@ export function ensureRefreshed({ notifyOnFailure = true } = {}) {
 	if (!inFlightRefresh) {
 		inFlightRefresh = post("/auth/refresh")
 			.catch((error) => {
-				if (shouldNotifyOnFailure) {
+				if (shouldNotifyOnFailure && error?.status === 401) {
 					window.dispatchEvent(new CustomEvent("auth:unauthorized"));
 				}
 				throw error;

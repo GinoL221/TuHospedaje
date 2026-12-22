@@ -87,6 +87,120 @@ describe("refresh coordinator - single-flight coalescing", () => {
 });
 
 describe("refresh coordinator - failed refresh", () => {
+	it.each([
+		["403", { status: 403, message: "Error 403" }],
+		["429", { status: 429, message: "Error 429" }],
+		["500", { status: 500, message: "Error 500" }],
+		["503", { status: 503, message: "Error 503" }],
+		[
+			"disconnect",
+			{
+				failure: new TypeError("offline"),
+				message:
+					"No pudimos conectarnos con el servidor. Revisá tu conexión o intentá de nuevo más tarde.",
+			},
+		],
+		[
+			"timeout",
+			{
+				failure: new DOMException("timeout", "AbortError"),
+				message: "La solicitud tardó demasiado. Intentá de nuevo.",
+			},
+		],
+	])(
+		"propagates %s without notification or retry, then allows a new flight",
+		async (_label, failure) => {
+			let refreshCount = 0;
+			const hitCounts = {};
+			const fetchMock = vi.fn((url) => {
+				if (url.includes("/auth/refresh")) {
+					refreshCount += 1;
+					if (refreshCount === 1) {
+						if (failure.failure) return Promise.reject(failure.failure);
+						return Promise.resolve({
+							ok: false,
+							status: failure.status,
+							text: async () => "{}",
+						});
+					}
+					return Promise.resolve({
+						ok: true,
+						status: 200,
+						text: async () => "{}",
+					});
+				}
+				hitCounts[url] = (hitCounts[url] || 0) + 1;
+				if (url.endsWith("/later") && hitCounts[url] === 2) {
+					return Promise.resolve({
+						ok: true,
+						status: 200,
+						text: async () => '{"ok":true}',
+					});
+				}
+				return Promise.resolve({
+					ok: false,
+					status: 401,
+					text: async () => "{}",
+				});
+			});
+			vi.stubGlobal("fetch", fetchMock);
+			const dispatchSpy = vi.spyOn(window, "dispatchEvent");
+			try {
+				const results = await Promise.allSettled([
+					get("/a"),
+					get("/b"),
+					get("/auth/me"),
+				]);
+				for (const result of results) {
+					expect(result.status).toBe("rejected");
+					expect(result.reason.message).toBe(failure.message);
+					expect(result.reason.status).toBe(failure.status);
+				}
+				expect(refreshCount).toBe(1);
+				expect(Object.values(hitCounts)).toEqual([1, 1, 1]);
+				expect(
+					dispatchSpy.mock.calls.filter(
+						([event]) => event.type === "auth:unauthorized",
+					),
+				).toHaveLength(0);
+
+				await expect(get("/later")).resolves.toEqual({ ok: true });
+				expect(refreshCount).toBe(2);
+				expect(
+					hitCounts[
+						Object.keys(hitCounts).find((url) => url.endsWith("/later"))
+					],
+				).toBe(2);
+				expect(
+					dispatchSpy.mock.calls.filter(
+						([event]) => event.type === "auth:unauthorized",
+					),
+				).toHaveLength(0);
+			} finally {
+				dispatchSpy.mockRestore();
+			}
+		},
+	);
+
+	it("does not notify when a silent bootstrap alone receives a refresh 401", async () => {
+		vi.stubGlobal(
+			"fetch",
+			vi.fn(() =>
+				Promise.resolve({ ok: false, status: 401, text: async () => "{}" }),
+			),
+		);
+		const dispatchSpy = vi.spyOn(window, "dispatchEvent");
+		try {
+			await expect(get("/auth/me")).rejects.toMatchObject({ status: 401 });
+			expect(
+				dispatchSpy.mock.calls.filter(
+					([event]) => event.type === "auth:unauthorized",
+				),
+			).toHaveLength(0);
+		} finally {
+			dispatchSpy.mockRestore();
+		}
+	});
 	it("rejects all queued requests without retry, dispatches auth:unauthorized exactly once, and never retries the refresh call", async () => {
 		const hitCounts = {};
 		// The backend's non-disclosing /auth/refresh 401 body (per design ADR):
