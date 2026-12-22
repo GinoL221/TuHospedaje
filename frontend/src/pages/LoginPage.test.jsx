@@ -147,7 +147,12 @@ describe("LoginPage - booking authentication journey", () => {
 	});
 
 	it("redirects an anonymous booking visit to login and returns after simulated authentication", async () => {
-		getCurrentUser.mockResolvedValue(null);
+		getCurrentUser.mockRejectedValue(
+			Object.assign(new Error("Unauthorized"), {
+				status: 401,
+				silentRefreshRejected: true,
+			}),
+		);
 		loginRequest.mockResolvedValue(mockUser);
 		const user = userEvent.setup();
 		customRender(
