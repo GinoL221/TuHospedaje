@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import DatePicker, { registerLocale } from "react-datepicker";
 import { es } from "date-fns/locale/es";
 import { Search } from "lucide-react";
+import postcard from "../../assets/images/bariloche.webp";
 import useCityAutocomplete from "../../hooks/useCityAutocomplete";
 
 import { formatLocalDate, parseLocalDate } from "../../utils/dateRange";
@@ -26,7 +27,12 @@ const homeCalendarModifiers = [
 	},
 ];
 
-export default function SearchForm({ initialCity, stay, categories }) {
+export default function SearchForm({
+	initialCity,
+	stay,
+	categories,
+	showPostcard,
+}) {
 	const navigate = useNavigate();
 	const checkInPicker = useRef(null);
 	const checkOutPicker = useRef(null);
@@ -103,17 +109,25 @@ export default function SearchForm({ initialCity, stay, categories }) {
 		navigate(`/?${params.toString()}`);
 	}
 
+	const resultTitle = initialCity
+		? `${initialCity} a tu ritmo`
+		: "Buscá tu alojamiento";
 	return (
-		<section className="search">
+		<section className={showPostcard ? "search search-postcard" : "search"}>
 			<div className="search-card">
-				<h2>Buscar hospedaje</h2>
+				<h1>
+					{showPostcard ? "Tu próxima escapada" : resultTitle}
+					<span aria-hidden="true">.</span>
+				</h1>
 				<p className="search-subtitle">
 					Elegí tu destino y fechas para encontrar las mejores opciones.
 				</p>
 				<search aria-label="Buscar hospedaje">
 					<form onSubmit={handleSearch}>
 						<div style={{ position: "relative", width: "100%" }}>
+							<label htmlFor="search-city">Ciudad</label>
 							<input
+								id="search-city"
 								type="search"
 								name="city"
 								enterKeyHint="search"
@@ -181,7 +195,9 @@ export default function SearchForm({ initialCity, stay, categories }) {
 								handleDayEscape(event, checkInPicker)
 							}
 						>
+							<label htmlFor="search-In">Check-in</label>
 							<DatePicker
+								id="search-In"
 								ref={checkInPicker}
 								name="checkIn"
 								selected={checkIn}
@@ -222,7 +238,9 @@ export default function SearchForm({ initialCity, stay, categories }) {
 								handleDayEscape(event, checkOutPicker)
 							}
 						>
+							<label htmlFor="search-Out">Check-out</label>
 							<DatePicker
+								id="search-Out"
 								ref={checkOutPicker}
 								name="checkOut"
 								selected={checkOut}
@@ -264,7 +282,7 @@ export default function SearchForm({ initialCity, stay, categories }) {
 							title="Buscar"
 						>
 							<Search size={20} strokeWidth={2.5} aria-hidden="true" />
-							<span className="sr-only">Buscar</span>
+							<span>Buscar</span>
 						</button>
 					</form>
 					{formSearchError && (
@@ -274,6 +292,18 @@ export default function SearchForm({ initialCity, stay, categories }) {
 					)}
 				</search>
 			</div>
+			{showPostcard && (
+				<figure>
+					<img
+						src={postcard}
+						width="1280"
+						height="960"
+						fetchPriority="high"
+						alt="Cabaña junto al lago en Bariloche al atardecer"
+					/>
+					<figcaption>Bariloche · Río Negro</figcaption>
+				</figure>
+			)}
 		</section>
 	);
 }

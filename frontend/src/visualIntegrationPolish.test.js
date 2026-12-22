@@ -5,14 +5,14 @@ describe("approved visual integration contracts", () => {
 		const css = readCss("src/pages/Home/Home.css");
 
 		expect(rule(css, ".btn-search")).toMatch(
-			/background-color:\s*var\(--primary\)/,
+			/background-color:\s*var\(--action-primary-bg\)/,
 		);
 		expect(rule(css, ".btn-search")).toMatch(/color:\s*#ffffff/);
 		expect(rule(css, ".btn-search:hover")).toMatch(
-			/background-color:\s*var\(--primary-hover/,
+			/background-color:\s*var\(--action-primary-hover-bg\)/,
 		);
 		expect(rule(css, ".btn-search:focus-visible")).toMatch(
-			/outline:\s*3px solid var\(--primary\)/,
+			/outline:\s*3px solid var\(--secondary\)/,
 		);
 	});
 
