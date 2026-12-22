@@ -1,5 +1,6 @@
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { formatLocalDate } from "../../utils/dateRange";
+import { formatPesos } from "../../utils/formatPesos";
 import AvailabilityCalendar from "./AvailabilityCalendar";
 
 export default function BookingSection({
@@ -34,7 +35,7 @@ export default function BookingSection({
 	return (
 		<section className="booking-section" aria-label="Reservar este alojamiento">
 			<div className="price-display">
-				<strong>${pricePerNight.toLocaleString()}</strong> / noche
+				<strong>{formatPesos(pricePerNight)}</strong> / noche
 			</div>
 
 			{availabilityStatus === "loading" && (
@@ -94,7 +95,7 @@ export default function BookingSection({
 
 			{nights > 0 && !hasDateDraft && (
 				<p className="total-estimate">
-					Total estimado: <strong>${total.toLocaleString()}</strong> ({nights}{" "}
+					Total estimado: <strong>{formatPesos(total)}</strong> ({nights}{" "}
 					noches)
 				</p>
 			)}

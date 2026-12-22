@@ -616,6 +616,11 @@
   line-height: 44px;
 }
 
+.product-detail .product-datepicker-popper .react-datepicker__day-name {
+  color: var(--secondary);
+  background: var(--surface-raised);
+}
+
 .product-detail .product-datepicker-popper .react-datepicker__day:hover,
 .product-detail
   .product-datepicker-popper

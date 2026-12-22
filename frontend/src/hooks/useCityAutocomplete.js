@@ -4,14 +4,14 @@ import { getCities } from "../services/lodgingService";
 const DEBOUNCE_MS = 200;
 const BLUR_DELAY_MS = 300;
 
-export default function useCityAutocomplete() {
-	const [city, setCity] = useState("");
+export default function useCityAutocomplete(initialCity = "") {
+	const [city, setCity] = useState(initialCity);
 	const [suggestions, setSuggestions] = useState([]);
 	const [showSuggestions, setShowSuggestions] = useState(false);
 	const [activeSuggestionIndex, setActiveSuggestionIndex] = useState(-1);
 	const [loadingCities, setLoadingCities] = useState(false);
 	const debounceRef = useRef();
-	const skipSearchForCityRef = useRef(null);
+	const skipSearchForCityRef = useRef(initialCity);
 	const activeRequestRef = useRef(null);
 
 	function invalidateActiveRequest() {
@@ -23,10 +23,8 @@ export default function useCityAutocomplete() {
 	useEffect(() => {
 		clearTimeout(debounceRef.current);
 
-		if (skipSearchForCityRef.current === city) {
-			skipSearchForCityRef.current = null;
-			return;
-		}
+		// Restoring a submitted city is not a keystroke, even on StrictMode remount.
+		if (skipSearchForCityRef.current === city) return;
 
 		skipSearchForCityRef.current = null;
 		if (city.length < 2) return;

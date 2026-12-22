@@ -3,10 +3,12 @@ import { Link } from "react-router-dom";
 import { addFavorite, removeFavorite } from "../../services/favoriteService";
 import { useAuth } from "../../hooks/useAuth";
 import { Heart } from "lucide-react";
+import { formatPesos } from "../../utils/formatPesos";
 import "./ProductCard.css";
 
 export default function ProductCard({
 	lodging,
+	stay,
 	defaultFavorite = false,
 	onFavoriteToggle,
 	showFavoriteButton = true,
@@ -50,7 +52,11 @@ export default function ProductCard({
 	}
 
 	return (
-		<Link to={`/lodgings/${lodging.id}`} className="hotel-card-link">
+		<Link
+			to={`/lodgings/${lodging.id}`}
+			state={stay}
+			className="hotel-card-link"
+		>
 			<article className="hotel-card">
 				<div className="hotel-card-img-wrapper">
 					<img
@@ -114,6 +120,11 @@ export default function ProductCard({
 					</p>
 					<p className="location">
 						{lodging.city}, {lodging.country}
+					</p>
+					<p className="nightly-rate">
+						{Number.isFinite(lodging.pricePerNight)
+							? `${formatPesos(lodging.pricePerNight)} / noche`
+							: "Precio no disponible"}
 					</p>
 					<p className="description">{lodging.description}</p>
 				</div>
