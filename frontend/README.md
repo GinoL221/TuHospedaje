@@ -21,6 +21,25 @@ npm run dev
 
 Para una instalación limpia y reproducible, también podés usar `npm ci`. El comando `dev` inicia Vite; la configuración no define un proxy propio ni un puerto alternativo.
 
+### Modo mock liviano (sin Docker ni backend)
+
+Para recorrer inicio, búsqueda y detalle con datos simulados, en equipos con poca RAM:
+
+```bash
+cd frontend
+npm ci
+npm run dev:mock   # http://127.0.0.1:15173
+```
+
+| Tema            | Detalle                                                                                                                                                                                                                                                                     |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Qué incluye     | Buenos Aires y Bariloche (8 alojamientos), categorías, autocompletado, búsqueda con fechas, recomendaciones, detalle, disponibilidad y calificaciones, con fotos locales de `assets/canonical-lodging-images`.                                                              |
+| Cómo funciona   | MSW (`msw`, solo dependencia de desarrollo) intercepta `/api` en el navegador. Usa `vite.mock.config.js`: puerto fijo `15173` (falla si está ocupado) y pisa `VITE_API_URL`, aunque `.env` apunte a una API real.                                                           |
+| Aislamiento     | El worker y las fotos se sirven solo en este modo (no están en `public/` ni en el build). Las fotos salen de una lista cerrada de carpetas y se cachean durante el proceso: reiniciá el servidor si cambian. `npm run dev`, `build` y `test` no cambian.                    |
+| Acceso y fallos | Abrí `http://127.0.0.1:15173`; `http://localhost:15173` redirige a ese origen conservando la ruta y búsqueda. Si falla el arranque, habilitá service workers y recargá; se muestra un error y nunca se usa la API real.                                                     |
+| Límites         | Visitante anónimo: `auth/me` y `refresh` dan 401. Sin login, registro, reservas, favoritos ni admin: cualquier escritura o endpoint no soportado responde 501 y no hay respaldo a la API real. Los datos no persisten. Las fechas ocupadas son relativas a hoy.             |
+| Offline         | Tras `npm ci` no necesita red: dependencias, worker y fotos son locales. Los pedidos a otros orígenes (incluida la API real en `localhost:8080`) se bloquean como error de red; solo se permite el GET de los íconos del footer en `img.icons8.com`, que sin red no cargan. |
+
 ### Variables de entorno públicas
 
 Vite incorpora al bundle del navegador las variables con prefijo `VITE_`. No pongas secretos, tokens ni credenciales en ellas.
@@ -39,6 +58,7 @@ Ejecutá estos comandos desde `frontend/`:
 | Comando                | Uso                                                        |
 | ---------------------- | ---------------------------------------------------------- |
 | `npm run dev`          | Inicia el servidor de desarrollo de Vite.                  |
+| `npm run dev:mock`     | Inicia Vite con API simulada (MSW) en `127.0.0.1:15173`.   |
 | `npm run build`        | Genera el bundle de producción.                            |
 | `npm run preview`      | Sirve localmente el bundle generado para inspección.       |
 | `npm run lint`         | Ejecuta ESLint sobre el paquete frontend.                  |
