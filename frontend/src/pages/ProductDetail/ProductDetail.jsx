@@ -9,6 +9,7 @@ import LodgingGallery from "../../components/LodgingGallery/LodgingGallery";
 import Icon from "../../components/Icons/Icon";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import BookingSection from "./BookingSection";
+import PublicSessionNotice from "../../components/PublicSessionNotice";
 import useBookingAvailability from "./useBookingAvailability";
 
 import "./ProductDetail.css";
@@ -17,7 +18,9 @@ export default function ProductDetail() {
 	const { id } = useParams();
 	const navigate = useNavigate();
 	const location = useLocation();
-	const { user } = useAuth();
+	const { user, sessionStatus } = useAuth();
+	const sessionUncertain =
+		sessionStatus === "loading" || sessionStatus === "unavailable";
 	const [lodgingState, setLodgingState] = useState({
 		id,
 		lodging: null,
@@ -64,6 +67,7 @@ export default function ProductDetail() {
 	if (!lodging)
 		return (
 			<main className="page-container">
+				<PublicSessionNotice />
 				{lodgingError ? (
 					<div
 						className="availability-alert"
@@ -89,6 +93,7 @@ export default function ProductDetail() {
 			className="page-container product-detail"
 			aria-labelledby="product-detail-title"
 		>
+			<PublicSessionNotice />
 			<header className="detail-header">
 				<div className="detail-title-group">
 					<h1 id="product-detail-title">{lodging.name}</h1>
@@ -161,7 +166,10 @@ export default function ProductDetail() {
 						</section>
 					)}
 
-					<ReviewsSection lodgingId={id} user={user} />
+					<ReviewsSection
+						lodgingId={id}
+						user={sessionUncertain ? null : user}
+					/>
 				</div>
 
 				{lodging.pricePerNight && (
@@ -171,6 +179,7 @@ export default function ProductDetail() {
 							lodgingName={lodging.name}
 							pricePerNight={lodging.pricePerNight}
 							user={user}
+							sessionUncertain={sessionUncertain}
 							booking={booking}
 						/>
 					</aside>

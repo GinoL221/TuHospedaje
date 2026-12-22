@@ -8,6 +8,7 @@ export default function BookingSection({
 	lodgingName,
 	pricePerNight,
 	user,
+	sessionUncertain,
 	booking,
 }) {
 	const navigate = useNavigate();
@@ -101,7 +102,11 @@ export default function BookingSection({
 				</p>
 			)}
 
-			{user ? (
+			{sessionUncertain ? (
+				<p className="login-prompt">
+					Falta verificar tu sesión antes de reservar.
+				</p>
+			) : user ? (
 				<button
 					className="btn-reserve"
 					onClick={() =>

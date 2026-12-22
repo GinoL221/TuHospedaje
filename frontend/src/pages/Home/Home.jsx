@@ -4,6 +4,7 @@ import { RotateCw } from "lucide-react";
 import { getCategories } from "../../services/categoryService";
 import { getFavorites } from "../../services/favoriteService";
 import { useAuth } from "../../hooks/useAuth";
+import PublicSessionNotice from "../../components/PublicSessionNotice";
 import useHomeRecommendations from "../../hooks/useHomeRecommendations";
 import useHomeSearchResults from "../../hooks/useHomeSearchResults";
 import ProductCard from "../../components/ProductCard/ProductCard";
@@ -143,6 +144,7 @@ export default function Home() {
 
 	return (
 		<main className="home page-container">
+			<PublicSessionNotice />
 			{showWelcomeBanner && user && (
 				<WelcomeEmailBanner
 					user={user}

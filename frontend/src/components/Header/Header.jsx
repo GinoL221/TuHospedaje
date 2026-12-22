@@ -8,7 +8,7 @@ import UserAvatar from "../UserAvatar";
 import logo from "../../assets/images/TuHospedaje_Isologotipo.png";
 
 export default function Header() {
-	const { user, logout, logoutError } = useAuth();
+	const { user, sessionStatus, logout, logoutError } = useAuth();
 	const [menuOpen, setMenuOpen] = useState(false);
 	const [profileModalOpen, setProfileModalOpen] = useState(false);
 	const headerRef = useRef(null);
@@ -112,7 +112,13 @@ export default function Header() {
 					className={`nav-links${menuOpen ? " nav-links--open" : ""}`}
 				>
 					{logoutError && <p role="alert">{logoutError}</p>}
-					{user ? (
+					{sessionStatus === "loading" || sessionStatus === "unavailable" ? (
+						<span>
+							{sessionStatus === "loading"
+								? "Verificando sesión…"
+								: "Falta verificar tu sesión."}
+						</span>
+					) : user ? (
 						<>
 							{user.role === "ADMIN" ? (
 								<Link
