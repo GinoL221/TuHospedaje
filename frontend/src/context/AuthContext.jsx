@@ -6,6 +6,7 @@ import {
 	register as registerRequest,
 	logout as logoutRequest,
 } from "../services/authService";
+import { loginMessage } from "../utils/loginRedirect";
 
 const AuthContext = createContext();
 
@@ -13,7 +14,7 @@ export function AuthProvider({ children }) {
 	const navigate = useNavigate();
 	const location = useLocation();
 	const locationRef = useRef(location);
-	const [{ user, sessionStatus }, setAuth] = useState({
+	const [{ user, sessionStatus, expiredOrigin }, setAuth] = useState({
 		user: null,
 		sessionStatus: "loading",
 	});
@@ -24,10 +25,12 @@ export function AuthProvider({ children }) {
 	const sessionStatusRef = useRef("loading");
 	const retryInFlight = useRef(null);
 	const interactiveGeneration = useRef(null);
+	const expiredOriginRef = useRef(null);
 
-	const publish = useCallback((user, sessionStatus) => {
+	const publish = useCallback((user, sessionStatus, expiredOrigin = null) => {
 		sessionStatusRef.current = sessionStatus;
-		setAuth({ user, sessionStatus });
+		expiredOriginRef.current = expiredOrigin;
+		setAuth({ user, sessionStatus, expiredOrigin });
 	}, []);
 
 	const invalidateSessionCheck = useCallback(() => {
@@ -88,6 +91,10 @@ export function AuthProvider({ children }) {
 
 	useEffect(() => {
 		locationRef.current = location;
+		if (expiredOriginRef.current && expiredOriginRef.current !== location) {
+			expiredOriginRef.current = null;
+			setAuth((current) => ({ ...current, expiredOrigin: null }));
+		}
 	}, [location]);
 
 	const logout = async () => {
@@ -126,15 +133,18 @@ export function AuthProvider({ children }) {
 
 	useEffect(() => {
 		const handleUnauthorized = () => {
+			const expired =
+				sessionStatusRef.current === "authenticated" ||
+				expiredOriginRef.current === locationRef.current;
 			// An interactive action already invalidated any older session check.
 			// Keep its generation and retry guard until that action settles.
 			if (interactiveGeneration.current === null) invalidateSessionCheck();
-			publish(null, "unauthenticated");
+			publish(null, "unauthenticated", expired ? locationRef.current : null);
 			if (locationRef.current.pathname === "/login") return;
 			navigate("/login", {
 				state: {
 					from: locationRef.current,
-					message: "Tu sesión expiró. Volvé a iniciar sesión para continuar.",
+					message: loginMessage(expired),
 				},
 			});
 		};
@@ -176,6 +186,7 @@ export function AuthProvider({ children }) {
 				user,
 				loading,
 				sessionStatus,
+				expiredOrigin,
 				retrySession,
 				login,
 				register,

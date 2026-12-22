@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
+import { loginMessage } from "../utils/loginRedirect";
 import RouteLoadingFallback from "./RouteLoadingFallback";
 import SessionRecovery from "./SessionRecovery";
 
 export default function RequireAuth() {
-	const { user, loading, sessionStatus, retrySession } = useAuth();
+	const { user, loading, sessionStatus, expiredOrigin, retrySession } =
+		useAuth();
 	const location = useLocation();
 	const [retried, setRetried] = useState(false);
 
@@ -29,8 +31,7 @@ export default function RequireAuth() {
 				to="/login"
 				state={{
 					from: location,
-					message:
-						"Necesitás iniciar sesión para continuar. Si no tenés cuenta, podés registrarte.",
+					message: loginMessage(expiredOrigin === location),
 				}}
 				replace
 			/>
