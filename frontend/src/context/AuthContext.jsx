@@ -1,5 +1,6 @@
 import { createContext, useState, useEffect, useRef, useCallback } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import { matchRoutes, useNavigate, useLocation } from "react-router-dom";
+
 import {
 	getCurrentUser,
 	login as loginRequest,
@@ -8,12 +9,21 @@ import {
 } from "../services/authService";
 import { loginMessage } from "../utils/loginRedirect";
 
+const protectedPaths = [
+	"/booking/:lodgingId",
+	"/my-reservations",
+	"/favorites",
+	"/administración",
+	"/admin",
+].map((path) => ({ path }));
+
 const AuthContext = createContext();
 
 export function AuthProvider({ children }) {
 	const navigate = useNavigate();
 	const location = useLocation();
 	const locationRef = useRef(location);
+	const unauthorizedNavigationRef = useRef(null);
 	const [{ user, sessionStatus, expiredOrigin }, setAuth] = useState({
 		user: null,
 		sessionStatus: "loading",
@@ -97,6 +107,7 @@ export function AuthProvider({ children }) {
 
 	useEffect(() => {
 		locationRef.current = location;
+		unauthorizedNavigationRef.current = null;
 		if (expiredOriginRef.current && expiredOriginRef.current !== location) {
 			expiredOriginRef.current = null;
 			setAuth((current) => ({ ...current, expiredOrigin: null }));
@@ -150,8 +161,14 @@ export function AuthProvider({ children }) {
 			// Keep its generation and retry guard until that action settles.
 			if (interactiveGeneration.current === null) invalidateSessionCheck();
 			publish(null, "unauthenticated", expired ? locationRef.current : null);
-			if (locationRef.current.pathname === "/login") return;
+			if (
+				locationRef.current.pathname === "/login" ||
+				unauthorizedNavigationRef.current === locationRef.current
+			)
+				return;
+			unauthorizedNavigationRef.current = locationRef.current;
 			navigate("/login", {
+				replace: Boolean(matchRoutes(protectedPaths, locationRef.current)),
 				state: {
 					from: locationRef.current,
 					message: loginMessage(expired),
