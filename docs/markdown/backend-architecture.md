@@ -2,7 +2,7 @@
 
 > This document describes the backend as it is built today in `backend/src/main/java/com/tuhospedaje`. Every claim cites `path:line` against the current code; nothing is derived from sprint reports or historical definitions. Line numbers may drift with future edits; the cited file is always authoritative.
 
-Verified stack: Spring Boot 4.0.8 (`backend/pom.xml:8`), Jakarta Servlet API, Spring Security, Spring Data JPA on MariaDB, Flyway, Lombok.
+Verified stack: Spring Boot 4.0.10 (`backend/pom.xml:8`), Jakarta Servlet API, Spring Security, Spring Data JPA on MariaDB, Flyway, Lombok.
 
 ## 1. Package layout
 
