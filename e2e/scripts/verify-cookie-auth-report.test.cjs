@@ -110,7 +110,7 @@ async function probe(kind, rejected) {
     const specs = { cookie: 'verify-cookie-auth.spec.js', admin: 'auth.setup.js', user: 'auth.setup.js', auth: 'auth.spec.js', mobile: 'mobile-admin-privacy.spec.js', unrelated: 'mobile-shell.spec.js' };
     const projects = { cookie: 'chromium', admin: 'setup', user: 'setup', auth: 'chromium', mobile: 'mobile-chromium', unrelated: 'mobile-chromium' };
     const args = [require.resolve('@playwright/test/cli'), 'test', specs[kind],
-      `--project=${projects[kind]}`, '--no-deps', '--workers=1', '--retries=0', '--timeout=3500'];
+      `--project=${projects[kind]}`, '--no-deps', '--workers=1', `--retries=${rejected && kind !== 'unrelated' ? 1 : 0}`, '--timeout=3500'];
     if (kind === 'admin' || kind === 'user') args.push('--grep', `authenticate ${kind}`);
     if (kind === 'auth') args.push('--grep', 'login with valid credentials');
     if (kind === 'mobile') args.push('--grep', 'shows an accessible, focused unavailable message');
@@ -120,7 +120,8 @@ async function probe(kind, rejected) {
     assert.equal(run.status, rejected ? 1 : 0, `unexpected Playwright exit for ${kind}/${rejected}`);
     const logins = fs.existsSync(env.LOGIN_LOG) ? fs.readFileSync(env.LOGIN_LOG, 'utf8').trim().split('\n').length : 0;
     const expectedLogins = { cookie: 4, unrelated: 0 };
-    assert.equal(logins, expectedLogins[kind] ?? 1, `unexpected login count: ${markers.reduce((text, marker) => text.replaceAll(marker, '[redacted]'), run.stdout + run.stderr)}`);
+    const attempts = rejected && kind !== 'unrelated' ? 2 : 1;
+    assert.equal(logins, (expectedLogins[kind] ?? 1) * attempts, 'unexpected login count including retries');
     assert.ok(!markers.some(value => (run.stdout + run.stderr).includes(value)), 'credential appeared in console output');
     assert.ok(fs.existsSync(path.join(dir, 'playwright-report', 'index.html')), 'HTML report missing');
     if (rejected) {
@@ -128,7 +129,8 @@ async function probe(kind, rejected) {
         const p = path.join(directory, entry.name);
         return entry.isDirectory() ? findContexts(p) : entry.name === 'error-context.md' ? [p] : [];
       });
-      assert.ok(findContexts(path.join(dir, 'test-results')).length, 'failure error context missing');
+      assert.equal(findContexts(path.join(dir, 'test-results')).length, (kind === 'cookie' ? 4 : 1) * attempts,
+        'each failed attempt must produce an error context');
       if (kind === 'unrelated') {
         const hasTrace = directory => fs.readdirSync(directory, { withFileTypes: true }).some(entry => {
           const p = path.join(directory, entry.name);
