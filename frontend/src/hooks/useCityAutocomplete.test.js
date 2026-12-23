@@ -34,6 +34,33 @@ afterEach(() => {
 });
 
 describe("useCityAutocomplete", () => {
+	it("dismisses pending suggestions with Escape until the text is edited", async () => {
+		const pending = deferred();
+		getCities
+			.mockReturnValueOnce(pending.promise)
+			.mockResolvedValue(["Bariloche"]);
+		const { result } = renderHook(() => useCityAutocomplete());
+		act(() => result.current.handleCityChange("Ba"));
+		const escape = keyEvent("Escape");
+		act(() => result.current.handleCityKeyDown(escape));
+		expect(escape.preventDefault).toHaveBeenCalledOnce();
+		await advanceDebounce();
+		expect(result.current.showSuggestions).toBe(false);
+		act(() => result.current.handleCityFocus());
+		act(() => result.current.handleCityKeyDown(keyEvent("ArrowDown")));
+		expect(result.current.showSuggestions).toBe(false);
+		expect(result.current.city).toBe("Ba");
+		act(() => result.current.handleCityChange("Bar"));
+		await advanceDebounce();
+		const escapePending = keyEvent("Escape");
+		act(() => result.current.handleCityKeyDown(escapePending));
+		await act(async () => {
+			pending.resolve(["Bariloche"]);
+			await pending.promise;
+		});
+		expect(result.current.showSuggestions).toBe(false);
+		expect(result.current.city).toBe("Bar");
+	});
 	it("debounces city loading for 200ms and exposes successful suggestions", async () => {
 		const pending = deferred();
 		getCities.mockReturnValueOnce(pending.promise);

@@ -371,13 +371,8 @@ describe("Home - pending list transition", () => {
 		await user.click(screen.getByRole("button", { name: /Cabaña/ }));
 
 		expect(
-			screen
-				.getByRole("heading", {
-					name: "Recomendaciones",
-					hidden: true,
-				})
-				.closest("section"),
-		).toHaveAttribute("hidden");
+			screen.queryByRole("heading", { name: "Recomendaciones" }),
+		).not.toBeInTheDocument();
 
 		pending.resolve({
 			lodgings: [{ ...lodgingFixture, id: 4, name: "Cabaña Filtrada" }],
@@ -387,13 +382,8 @@ describe("Home - pending list transition", () => {
 
 		expect(await screen.findByText("Cabaña Filtrada")).toBeInTheDocument();
 		expect(
-			screen
-				.getByRole("heading", {
-					name: "Recomendaciones",
-					hidden: true,
-				})
-				.closest("section"),
-		).toHaveAttribute("hidden");
+			screen.queryByRole("heading", { name: "Recomendaciones" }),
+		).not.toBeInTheDocument();
 	});
 });
 
@@ -510,7 +500,38 @@ describe("Home - explicit refresh and catalog reset", () => {
 });
 
 describe("Home - category filter compatibility", () => {
-	it("hides recommendations for category filters combined with city and dates, then restores them when cleared", async () => {
+	it("explains multiple selection and clears categories locally without losing the search", async () => {
+		mockGetDefaults({
+			categories: [categoryFixture, { id: 2, name: "Hotel", icon: "hotel" }],
+		});
+		const user = userEvent.setup();
+		renderHome({ route: "/?city=Salta&page=2" });
+		expect(
+			await screen.findByText("Podés elegir varias categorías."),
+		).toBeVisible();
+		const clear = screen.getByText("Limpiar categorías");
+		expect(clear).toBeDisabled();
+		const cabin = await screen.findByRole("button", { name: "Cabaña" });
+		const hotel = screen.getByRole("button", { name: "Hotel" });
+		await user.click(cabin);
+		await user.click(hotel);
+		expect(cabin).toHaveAttribute("aria-pressed", "true");
+		expect(hotel).toHaveAttribute("aria-pressed", "true");
+		expect(cabin.querySelector(".category-icon svg")).toHaveClass(
+			"lucide-check",
+		);
+		expect(clear).toBeEnabled();
+		await user.click(clear);
+		expect(cabin).toHaveAttribute("aria-pressed", "false");
+		expect(hotel).toHaveAttribute("aria-pressed", "false");
+		expect(clear).toBeDisabled();
+		// The button hides after clearing, so keyboard users need a new place.
+		expect(screen.getByRole("heading", { name: "Categorías" })).toHaveFocus();
+		await waitFor(() =>
+			expect(get).toHaveBeenCalledWith("/lodgings/search?city=Salta"),
+		);
+	});
+	it("offers alternatives for an empty combined search and keeps them after clearing categories", async () => {
 		mockGetDefaults({
 			categories: [categoryFixture, { id: 2, name: "Hotel", icon: "hotel" }],
 		});
@@ -543,13 +564,8 @@ describe("Home - category filter compatibility", () => {
 			screen.getByRole("heading", { name: "Categorías" }),
 		).toBeInTheDocument();
 		expect(
-			screen
-				.getByRole("heading", {
-					name: "Recomendaciones",
-					hidden: true,
-				})
-				.closest("section"),
-		).toHaveAttribute("hidden");
+			screen.getByRole("heading", { name: "Recomendaciones" }),
+		).toBeVisible();
 		expect(get).toHaveBeenCalledWith(
 			"/lodgings/search?city=San%20Mart%C3%ADn&categories=1&categories=2&checkIn=2026-08-01&checkOut=",
 		);
@@ -743,7 +759,86 @@ describe("Home - loading failure, retry, and repeated failure", () => {
 });
 
 describe("Home - search and category loading failures", () => {
-	it("keeps Home recommendations visible during city/date searches", async () => {
+	it("offers at most three unfiltered alternatives for an empty category search", async () => {
+		const alternatives = Array.from({ length: 5 }, (_, i) => ({
+			...lodgingFixture,
+			id: i + 1,
+			name: `Alternativa ${i + 1}`,
+		}));
+		mockGetDefaults({
+			categoryLodgings: [],
+			recommendations: recommendationsPage({
+				lodgings: alternatives,
+				totalPages: 2,
+			}),
+		});
+		renderHome({ route: "/?categories=1" });
+		expect(
+			await screen.findByText("0 resultados de 0 alojamientos"),
+		).toBeVisible();
+		expect(
+			screen.getByText(
+				"Las recomendaciones no usan los filtros de tu búsqueda.",
+			),
+		).toBeVisible();
+		expect(screen.getAllByTestId("product-card")).toHaveLength(3);
+		expect(
+			screen.queryByRole("button", { name: "Actualizar recomendaciones" }),
+		).not.toBeInTheDocument();
+	});
+
+	it("does not offer alternatives while a search is pending or fails", async () => {
+		const pending = deferred();
+		mockGetDefaults();
+		const defaults = get.getMockImplementation();
+		get.mockImplementation((endpoint) =>
+			endpoint.startsWith("/lodgings/search")
+				? pending.promise
+				: defaults(endpoint),
+		);
+		renderHome({ route: "/?city=Salta" });
+		expect(screen.getByText("Buscando alojamientos...")).toHaveAttribute(
+			"role",
+			"status",
+		);
+		expect(
+			screen.queryByRole("heading", { name: "Recomendaciones" }),
+		).not.toBeInTheDocument();
+		pending.reject(new Error("network"));
+		expect(
+			await screen.findByText("No pudimos realizar la búsqueda."),
+		).toBeVisible();
+		expect(
+			screen.queryByText("Buscando alojamientos..."),
+		).not.toBeInTheDocument();
+		expect(
+			screen.queryByRole("heading", { name: "Recomendaciones" }),
+		).not.toBeInTheDocument();
+	});
+
+	it("does not offer alternatives for an out-of-range page with matches", async () => {
+		mockGetDefaults();
+		const defaults = get.getMockImplementation();
+		get.mockImplementation((endpoint) =>
+			endpoint.startsWith("/lodgings/search")
+				? Promise.resolve({
+						lodgings: [],
+						totalItems: 4,
+						catalogItems: 4,
+						totalPages: 1,
+						currentPage: 4,
+					})
+				: defaults(endpoint),
+		);
+		renderHome({ route: "/?city=Salta&page=4" });
+		expect(
+			await screen.findByText("4 resultados de 4 alojamientos"),
+		).toBeVisible();
+		expect(
+			screen.queryByRole("heading", { name: "Recomendaciones" }),
+		).not.toBeInTheDocument();
+	});
+	it("shows only matching results during city/date searches", async () => {
 		mockGetDefaults();
 		renderHome({
 			route: "/?city=Bariloche&checkIn=2026-07-10&checkOut=2026-07-15",
@@ -756,10 +851,10 @@ describe("Home - search and category loading failures", () => {
 			screen.getByRole("heading", { name: "Categorías" }),
 		).toBeInTheDocument();
 		expect(
-			screen.getByRole("heading", { name: "Recomendaciones" }),
-		).toBeInTheDocument();
+			screen.queryByRole("heading", { name: "Recomendaciones" }),
+		).not.toBeInTheDocument();
 		await waitFor(() =>
-			expect(screen.getAllByTestId("product-card")).toHaveLength(2),
+			expect(screen.getAllByTestId("product-card")).toHaveLength(1),
 		);
 		const cards = screen.getAllByTestId("product-card");
 		for (const card of cards) {
@@ -986,6 +1081,35 @@ describe("Home - search and category loading failures", () => {
 });
 
 describe("Home - search form", () => {
+	it("prevents native Escape clearing, closes suggestions, and reopens only after editing", async () => {
+		mockGetDefaults();
+		const defaults = get.getMockImplementation();
+		get.mockImplementation((endpoint) =>
+			endpoint.startsWith("/lodgings/cities")
+				? Promise.resolve(["Bariloche"])
+				: defaults(endpoint),
+		);
+		const user = userEvent.setup();
+		renderHome();
+		const input = screen.getByRole("combobox", { name: "Ciudad" });
+		await user.type(input, "Ba");
+		await screen.findByRole("option", { name: "Bariloche" });
+		const event = new KeyboardEvent("keydown", {
+			key: "Escape",
+			bubbles: true,
+			cancelable: true,
+		});
+		fireEvent(input, event);
+		expect(event.defaultPrevented).toBe(true);
+		expect(input).toHaveValue("Ba");
+		expect(input).toHaveAttribute("aria-expanded", "false");
+		await user.keyboard("{ArrowDown}");
+		expect(input).toHaveAttribute("aria-expanded", "false");
+		await user.type(input, "r");
+		expect(
+			await screen.findByRole("option", { name: "Bariloche" }),
+		).toBeVisible();
+	});
 	it("renders autocomplete loading and empty statuses from the hook state", async () => {
 		mockGetDefaults();
 		const pendingCities = deferred();
@@ -1375,30 +1499,28 @@ describe("Home - favorites", () => {
 		renderHome({ route: "/?city=Bariloche" });
 
 		await screen.findByRole("heading", { name: "Resultados de búsqueda" });
-		await waitFor(() => {
-			const cards = screen.getAllByTestId("product-card");
-			expect(cards).toHaveLength(2);
-			for (const card of cards) {
-				expect(card).toHaveAttribute("data-favorite", "true");
-			}
-		});
-		const [searchCard, recommendationCard] =
-			screen.getAllByTestId("product-card");
-
+		const searchCard = screen.getByTestId("product-card");
+		await waitFor(() =>
+			expect(searchCard).toHaveAttribute("data-favorite", "true"),
+		);
 		await user.click(
 			within(searchCard).getByRole("button", { name: "Toggle favorite" }),
 		);
-		for (const card of [searchCard, recommendationCard]) {
-			expect(card).toHaveAttribute("data-favorite", "false");
-		}
+		expect(searchCard).toHaveAttribute("data-favorite", "false");
+		await user.click(screen.getByRole("link", { name: "Ver todos" }));
+		const recommendationCard = await screen.findByTestId("product-card");
+		expect(recommendationCard).toHaveAttribute("data-favorite", "false");
 		await user.click(
 			within(recommendationCard).getByRole("button", {
 				name: "Toggle favorite",
 			}),
 		);
-		for (const card of [searchCard, recommendationCard]) {
-			expect(card).toHaveAttribute("data-favorite", "true");
-		}
+		expect(recommendationCard).toHaveAttribute("data-favorite", "true");
+		await user.click(screen.getByRole("link", { name: "Bariloche" }));
+		expect(await screen.findByTestId("product-card")).toHaveAttribute(
+			"data-favorite",
+			"true",
+		);
 	});
 
 	it("fetches favorites when the user is logged in", async () => {

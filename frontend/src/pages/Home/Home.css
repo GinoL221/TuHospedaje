@@ -547,6 +547,41 @@ main.home {
   color: var(--secondary);
   margin: 0 0 var(--space-3);
 }
+.category-guidance {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0 8px;
+}
+.category-guidance h2 {
+  margin: 0;
+}
+/* Only receives focus from code, after clearing the selection. */
+.category-guidance h2:focus {
+  outline: none;
+}
+.category-help {
+  margin: 0 0 var(--space-3);
+  font-size: 0.875rem;
+}
+.category-guidance button {
+  min-height: 44px;
+  padding: 4px 8px;
+  border: 0;
+  background: transparent;
+  color: var(--secondary);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.category-guidance button:disabled {
+  visibility: hidden;
+}
+.category-guidance button:focus-visible {
+  outline: 3px solid var(--action-primary-focus);
+  outline-offset: 2px;
+}
 .category-list {
   display: flex;
   flex-wrap: wrap;

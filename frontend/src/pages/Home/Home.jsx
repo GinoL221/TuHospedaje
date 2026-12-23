@@ -170,6 +170,7 @@ export default function Home() {
 				selectedCategories={selectedCategories}
 				onRetry={fetchCategories}
 				onToggle={updateCategories}
+				onClear={clearCategories}
 			/>
 			{searchRequestError ? (
 				<section className="search-results">
@@ -231,91 +232,108 @@ export default function Home() {
 					</section>
 				)
 			)}
-			<section
-				className="recommendations"
-				hidden={selectedCategories.length > 0}
-			>
-				<div className="section-header">
-					<h2>Recomendaciones</h2>
-					<button
-						type="button"
-						className="btn-refresh-recommendations"
-						onClick={handleRefreshRecommendations}
-					>
-						<RotateCw size={15} strokeWidth={2.2} aria-hidden="true" />
-						<span>Actualizar recomendaciones</span>
-					</button>
-				</div>
-				{noMatches && lodgings.length > 0 && (
-					<p>Las recomendaciones no usan los filtros de tu búsqueda.</p>
-				)}
-				{recStatus === "loading" && (
-					<p className="recommendations-status" role="status">
-						Cargando recomendaciones...
-					</p>
-				)}
-				{recStatus === "error" && (
-					<div className="recommendations-alert" role="alert">
-						<p>No pudimos cargar las recomendaciones.</p>
-						<button type="button" onClick={fetchRecommendations}>
-							Reintentar
-						</button>
+			{search && !visibleSearchResults && !searchRequestError && (
+				<p className="recommendations-status" role="status">
+					Buscando alojamientos...
+				</p>
+			)}
+			{(!search || noMatches) && (
+				<section className="recommendations">
+					<div className="section-header">
+						<h2>Recomendaciones</h2>
+						{!search && (
+							<button
+								type="button"
+								className="btn-refresh-recommendations"
+								onClick={handleRefreshRecommendations}
+							>
+								<RotateCw size={15} strokeWidth={2.2} aria-hidden="true" />
+								<span>Actualizar recomendaciones</span>
+							</button>
+						)}
 					</div>
-				)}
-				{lodgings.length > 0 && (
-					<div
-						key={listGeneration}
-						className={"hotel-list" + (listBusy ? " is-pending" : "")}
-						role="list"
-						aria-label="Recomendaciones"
-						aria-busy={listBusy}
-					>
-						{lodgings.map((lodging, index) => (
-							<div key={lodging.id} role="listitem" className="hotel-list-item">
-								<ProductCard
-									lodging={lodging}
-									defaultFavorite={user ? favoriteIds.has(lodging.id) : false}
-									onFavoriteToggle={handleFavoriteToggle}
-									showUnratedMessage
-									imagePriority={
-										index === 0 ? "high" : index < 4 ? "eager" : "lazy"
-									}
-								/>
-							</div>
-						))}
-					</div>
-				)}
-				{!listBusy && recStatus !== "error" && lodgings.length === 0 && (
-					<p className="empty-state">
-						No hay alojamientos cargados todavía. Volvé más tarde.
-					</p>
-				)}
-				{totalPages > 1 && (
-					<div className="home-pagination">
-						<button disabled={page === 0} onClick={() => setPage(0)}>
-							Inicio
-						</button>
-						<button disabled={page === 0} onClick={() => setPage((p) => p - 1)}>
-							Anterior
-						</button>
-						<span>
-							Página {page + 1} de {totalPages}
-						</span>
-						<button
-							disabled={page >= totalPages - 1}
-							onClick={() => setPage((p) => p + 1)}
+					{noMatches && lodgings.length > 0 && (
+						<p>Las recomendaciones no usan los filtros de tu búsqueda.</p>
+					)}
+					{recStatus === "loading" && (
+						<p className="recommendations-status" role="status">
+							Cargando recomendaciones...
+						</p>
+					)}
+					{recStatus === "error" && (
+						<div className="recommendations-alert" role="alert">
+							<p>No pudimos cargar las recomendaciones.</p>
+							<button type="button" onClick={fetchRecommendations}>
+								Reintentar
+							</button>
+						</div>
+					)}
+					{lodgings.length > 0 && (
+						<div
+							key={listGeneration}
+							className={"hotel-list" + (listBusy ? " is-pending" : "")}
+							role="list"
+							aria-label="Recomendaciones"
+							aria-busy={listBusy}
 						>
-							Siguiente
-						</button>
-						<button
-							disabled={page >= totalPages - 1}
-							onClick={() => setPage(totalPages - 1)}
-						>
-							Última
-						</button>
-					</div>
-				)}
-			</section>
+							{(search ? lodgings.slice(0, 3) : lodgings).map(
+								(lodging, index) => (
+									<div
+										key={lodging.id}
+										role="listitem"
+										className="hotel-list-item"
+									>
+										<ProductCard
+											lodging={lodging}
+											defaultFavorite={
+												user ? favoriteIds.has(lodging.id) : false
+											}
+											onFavoriteToggle={handleFavoriteToggle}
+											showUnratedMessage
+											imagePriority={
+												index === 0 ? "high" : index < 4 ? "eager" : "lazy"
+											}
+										/>
+									</div>
+								),
+							)}
+						</div>
+					)}
+					{!listBusy && recStatus !== "error" && lodgings.length === 0 && (
+						<p className="empty-state">
+							No hay alojamientos cargados todavía. Volvé más tarde.
+						</p>
+					)}
+					{!search && totalPages > 1 && (
+						<div className="home-pagination">
+							<button disabled={page === 0} onClick={() => setPage(0)}>
+								Inicio
+							</button>
+							<button
+								disabled={page === 0}
+								onClick={() => setPage((p) => p - 1)}
+							>
+								Anterior
+							</button>
+							<span>
+								Página {page + 1} de {totalPages}
+							</span>
+							<button
+								disabled={page >= totalPages - 1}
+								onClick={() => setPage((p) => p + 1)}
+							>
+								Siguiente
+							</button>
+							<button
+								disabled={page >= totalPages - 1}
+								onClick={() => setPage(totalPages - 1)}
+							>
+								Última
+							</button>
+						</div>
+					)}
+				</section>
+			)}
 		</main>
 	);
 }
