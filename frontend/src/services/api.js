@@ -161,9 +161,24 @@ async function request(
 			// Coalesce this 401 with any other concurrent one behind a single
 			// in-flight /auth/refresh call, then retry the original request ONCE.
 			// `ensureRefreshed` dispatches auth:unauthorized (exactly once, shared
-			// across every waiting caller) if the refresh fails and at least one
+			// across every waiting caller) if refresh returns 401 and at least one
 			// non-silent caller was waiting on the flight.
-			await ensureRefreshed({ notifyOnFailure: !isSilentBootstrap });
+			try {
+				await ensureRefreshed({ notifyOnFailure: !isSilentBootstrap });
+			} catch (error) {
+				// HTTP response errors have hasServerMessage; transport/body failures
+				// can carry status 401 too, but do not prove a refresh rejection.
+				if (
+					isSilentBootstrap &&
+					error?.status === 401 &&
+					typeof error.hasServerMessage === "boolean"
+				) {
+					const rejection = Object.assign(new Error(error.message), error);
+					rejection.silentRefreshRejected = true;
+					throw rejection;
+				}
+				throw error;
+			}
 			return request(method, endpoint, data, true, options);
 		}
 		if (!isSilentBootstrap) {
