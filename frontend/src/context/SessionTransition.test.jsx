@@ -75,6 +75,61 @@ afterEach(() => {
 describe("confirmed session transitions", () => {
 	it.each(
 		["login", "register"].flatMap((action) =>
+			[false, true].map((duringRefresh) => [action, duringRefresh]),
+		),
+	)(
+		"retries logout before failed %s queued during refresh: %s",
+		async (action, duringRefresh) => {
+			const first = deferred();
+			const refresh = deferred();
+			const calls = [];
+			document.cookie = "XSRF-TOKEN=test; path=/";
+			vi.stubGlobal(
+				"fetch",
+				vi.fn((url) => {
+					const path = new URL(url, window.location.href).pathname;
+					calls.push(path.split("/").pop());
+					if (path.endsWith("/auth/me"))
+						return Promise.resolve(response(200, { email: "old@example.com" }));
+					if (path.endsWith("/auth/logout"))
+						return calls.filter((call) => call === "logout").length === 1
+							? first.promise
+							: Promise.resolve(response(200));
+					if (path.endsWith("/auth/refresh")) return refresh.promise;
+					if (path.endsWith(`/auth/${action}`))
+						return Promise.resolve(response(401));
+					return Promise.resolve(response(200));
+				}),
+			);
+			render(
+				<MemoryRouter initialEntries={["/login"]}>
+					<AuthProvider>
+						<Consumer />
+					</AuthProvider>
+				</MemoryRouter>,
+			);
+			await waitFor(() =>
+				expect(screen.getByTestId("user")).toHaveTextContent("old@example.com"),
+			);
+			await act(async () => screen.getByText("logout").click());
+			await waitFor(() => expect(calls).toContain("logout"));
+			if (!duringRefresh)
+				await act(async () => screen.getByText(action).click());
+			await act(async () => first.resolve(response(401)));
+			await waitFor(() => expect(calls).toContain("refresh"));
+			if (duringRefresh)
+				await act(async () => screen.getByText(action).click());
+			await act(async () => refresh.resolve(response(200)));
+			await waitFor(() => expect(calls).toContain(action));
+			expect(
+				calls.filter((call) => ["logout", "refresh", action].includes(call)),
+			).toEqual(["logout", "refresh", "logout", action]);
+			expect(screen.getByTestId("status")).toHaveTextContent("unauthenticated");
+			expect(screen.getByTestId("user")).toHaveTextContent("none");
+		},
+	);
+	it.each(
+		["login", "register"].flatMap((action) =>
 			[200, 500].map((status) => [action, status]),
 		),
 	)(

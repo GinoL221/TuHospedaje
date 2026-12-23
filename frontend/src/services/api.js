@@ -153,10 +153,17 @@ async function request(
 	const snapshot =
 		options.snapshot || sessionSnapshot(endpoint === "/auth/logout");
 	const publicRead = isPublicRead(method, endpoint);
+	const logoutResult = endpoint === "/auth/logout";
+	// The queue keeps later transitions behind logout; they cannot supersede its
+	// refresh or replay. Interruptible logouts still stop when aborted.
+	const currentRequest = () => {
+		if (logoutResult) signal?.throwIfAborted();
+		return logoutResult || isCurrentSession(snapshot);
+	};
 	if (
 		!publicRead &&
 		!AUTH_BOOTSTRAP_ENDPOINTS.has(endpoint) &&
-		!isCurrentSession(snapshot)
+		!currentRequest()
 	) {
 		throw new Error("La solicitud se descartó por un cambio de sesión.");
 	}
@@ -187,8 +194,6 @@ async function request(
 
 	// Logout reports the result of the transition itself, not private data.
 	// A queued action must not hide a cookie clear or a failed sign-out.
-	const logoutResult = endpoint === "/auth/logout";
-
 	if (
 		!logoutResult &&
 		!publicRead &&
@@ -203,7 +208,7 @@ async function request(
 	}
 
 	if (res.status === 401 && !AUTH_BOOTSTRAP_ENDPOINTS.has(endpoint)) {
-		if (!isCurrentSession(snapshot)) throw new Error("Sesión expirada");
+		if (!currentRequest()) throw new Error("Sesión expirada");
 		const isSilentBootstrap = SILENT_REFRESH_ENDPOINTS.has(endpoint);
 		if (!alreadyRetried) {
 			// Coalesce this 401 with any other concurrent one behind a single
@@ -227,7 +232,7 @@ async function request(
 				}
 				throw error;
 			}
-			if (!isCurrentSession(snapshot)) throw new Error("Sesión expirada");
+			if (!currentRequest()) throw new Error("Sesión expirada");
 			return request(method, endpoint, data, true, {
 				...options,
 				signal,
