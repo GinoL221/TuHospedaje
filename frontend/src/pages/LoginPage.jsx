@@ -61,6 +61,7 @@ export default function LoginPage() {
 			? {
 					pathname: destination.pathname || "/",
 					search: destination.search ?? "",
+					hash: destination.hash ?? "",
 				}
 			: destination || "/";
 	const fromState = destination?.state;

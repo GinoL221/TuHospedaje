@@ -6,6 +6,7 @@ import {
 	register as registerRequest,
 	logout as logoutRequest,
 } from "../services/authService";
+import { loginMessage } from "../utils/loginRedirect";
 
 const AuthContext = createContext();
 
@@ -13,33 +14,41 @@ export function AuthProvider({ children }) {
 	const navigate = useNavigate();
 	const location = useLocation();
 	const locationRef = useRef(location);
-	const [{ user, sessionStatus }, setAuth] = useState({
+	const [{ user, sessionStatus, expiredOrigin }, setAuth] = useState({
 		user: null,
 		sessionStatus: "loading",
 	});
 	const loading = sessionStatus === "loading";
 	const [logoutError, setLogoutError] = useState(null);
 	const authGeneration = useRef(0);
+	const sessionCheck = useRef(0);
 	const mounted = useRef(false);
 	const sessionStatusRef = useRef("loading");
 	const retryInFlight = useRef(null);
 	const interactiveGeneration = useRef(null);
+	const expiredOriginRef = useRef(null);
 
-	const publish = useCallback((user, sessionStatus) => {
+	const publish = useCallback((user, sessionStatus, expiredOrigin = null) => {
 		sessionStatusRef.current = sessionStatus;
-		setAuth({ user, sessionStatus });
+		expiredOriginRef.current = expiredOrigin;
+		setAuth({ user, sessionStatus, expiredOrigin });
+	}, []);
+
+	const discardSessionChecks = useCallback(() => {
+		++sessionCheck.current;
+		retryInFlight.current = null;
 	}, []);
 
 	const invalidateSessionCheck = useCallback(() => {
 		++authGeneration.current;
-		retryInFlight.current = null;
+		discardSessionChecks();
 		interactiveGeneration.current = null;
 		if (sessionStatusRef.current === "loading") publish(null, "unavailable");
-	}, [publish]);
+	}, [publish, discardSessionChecks]);
 
 	const checkSession = useCallback(
 		(logFailure = false) => {
-			const generation = ++authGeneration.current;
+			const check = ++sessionCheck.current;
 			return getCurrentUser()
 				.then((data) => {
 					if (
@@ -51,11 +60,11 @@ export function AuthProvider({ children }) {
 					) {
 						throw new Error("Invalid session response");
 					}
-					if (mounted.current && generation === authGeneration.current)
+					if (mounted.current && check === sessionCheck.current)
 						publish(data, "authenticated");
 				})
 				.catch((error) => {
-					if (mounted.current && generation === authGeneration.current) {
+					if (mounted.current && check === sessionCheck.current) {
 						if (
 							logFailure &&
 							error?.status !== 401 &&
@@ -88,6 +97,10 @@ export function AuthProvider({ children }) {
 
 	useEffect(() => {
 		locationRef.current = location;
+		if (expiredOriginRef.current && expiredOriginRef.current !== location) {
+			expiredOriginRef.current = null;
+			setAuth((current) => ({ ...current, expiredOrigin: null }));
+		}
 	}, [location]);
 
 	const logout = async () => {
@@ -100,8 +113,7 @@ export function AuthProvider({ children }) {
 			// Each successful answer rewrites the cookies, so the last one to
 			// arrive wins, and session checks already running are obsolete.
 			if (mounted.current) {
-				++authGeneration.current;
-				retryInFlight.current = null;
+				discardSessionChecks();
 				publish(null, "unauthenticated");
 			}
 		} catch (error) {
@@ -116,25 +128,28 @@ export function AuthProvider({ children }) {
 
 	useEffect(() => {
 		mounted.current = true;
-		const generationRef = authGeneration;
+		const checkRef = sessionCheck;
 		checkSession(true);
 		return () => {
 			mounted.current = false;
-			++generationRef.current;
+			++checkRef.current;
 		};
 	}, [checkSession]);
 
 	useEffect(() => {
 		const handleUnauthorized = () => {
+			const expired =
+				sessionStatusRef.current === "authenticated" ||
+				expiredOriginRef.current === locationRef.current;
 			// An interactive action already invalidated any older session check.
 			// Keep its generation and retry guard until that action settles.
 			if (interactiveGeneration.current === null) invalidateSessionCheck();
-			publish(null, "unauthenticated");
+			publish(null, "unauthenticated", expired ? locationRef.current : null);
 			if (locationRef.current.pathname === "/login") return;
 			navigate("/login", {
 				state: {
 					from: locationRef.current,
-					message: "Tu sesión expiró. Volvé a iniciar sesión para continuar.",
+					message: loginMessage(expired),
 				},
 			});
 		};
@@ -144,31 +159,32 @@ export function AuthProvider({ children }) {
 			window.removeEventListener("auth:unauthorized", handleUnauthorized);
 	}, [navigate, invalidateSessionCheck, publish]);
 
-	const login = async (email, password) => {
+	const signIn = async (request) => {
+		const interruptedCheck = sessionStatusRef.current === "loading";
 		invalidateSessionCheck();
 		const generation = authGeneration.current;
 		interactiveGeneration.current = generation;
+		let confirmed = false;
 		try {
-			const data = await loginRequest(email, password);
-			if (mounted.current) publish(data, "authenticated");
+			const data = await request();
+			confirmed = true;
+			if (mounted.current) {
+				discardSessionChecks();
+				publish(data, "authenticated");
+			}
 		} finally {
-			if (interactiveGeneration.current === generation)
+			if (interactiveGeneration.current === generation) {
 				interactiveGeneration.current = null;
+				if (interruptedCheck && !confirmed && mounted.current) retrySession();
+			}
 		}
 	};
 
-	const register = async (firstName, lastName, email, password) => {
-		invalidateSessionCheck();
-		const generation = authGeneration.current;
-		interactiveGeneration.current = generation;
-		try {
-			const data = await registerRequest(firstName, lastName, email, password);
-			if (mounted.current) publish(data, "authenticated");
-		} finally {
-			if (interactiveGeneration.current === generation)
-				interactiveGeneration.current = null;
-		}
-	};
+	const login = (email, password) =>
+		signIn(() => loginRequest(email, password));
+
+	const register = (firstName, lastName, email, password) =>
+		signIn(() => registerRequest(firstName, lastName, email, password));
 
 	return (
 		<AuthContext.Provider
@@ -176,6 +192,7 @@ export function AuthProvider({ children }) {
 				user,
 				loading,
 				sessionStatus,
+				expiredOrigin,
 				retrySession,
 				login,
 				register,

@@ -55,7 +55,7 @@ function setup(responses) {
 }
 async function status(value) {
 	await waitFor(() =>
-		expect(screen.getByTestId("status")).toHaveTextContent(value),
+		expect(screen.getByTestId("status").textContent).toBe(value),
 	);
 }
 beforeEach(() => {
@@ -490,4 +490,91 @@ it("ignores a session retry that answers after a confirmed logout", async () => 
 	await act(async () => resolveCheck(response(200, user)));
 	expect(screen.getByTestId("user")).toHaveTextContent("none");
 	expect(screen.getByTestId("status")).toHaveTextContent(/^unauthenticated$/);
+});
+
+describe("session checks around confirmed actions", () => {
+	const deferred = () => {
+		let resolve;
+		return [
+			() =>
+				new Promise((done) => {
+					resolve = done;
+				}),
+			(value) => act(async () => resolve(value)),
+		];
+	};
+
+	it.each([
+		["login", 200],
+		["login", 401],
+		["register", 200],
+		["register", 503],
+	])(
+		"keeps a confirmed %s when an older retry answers %s",
+		async (action, checkStatus) => {
+			document.cookie = "XSRF-TOKEN=ready; path=/";
+			const other = { ...user, email: "other@example.com" };
+			const [signIn, resolveSignIn] = deferred();
+			const [check, resolveCheck] = deferred();
+			setup([
+				response(500),
+				signIn,
+				response(503),
+				check,
+				response(204),
+				response(401),
+				response(401),
+			]);
+			mount();
+			await status("unavailable");
+			await act(async () => screen.getByText(action).click());
+			await act(async () => screen.getByText("logout").click());
+			await act(async () => screen.getByText("retry").click());
+			await status("loading");
+			await resolveSignIn(response(200, other));
+			await status("authenticated");
+			await resolveCheck(response(checkStatus, user));
+			expect(screen.getByTestId("user")).toHaveTextContent(other.email);
+			await status("authenticated");
+		},
+	);
+
+	it("shows the error of a failed logout after an older one succeeded", async () => {
+		document.cookie = "XSRF-TOKEN=ready; path=/";
+		const [first, resolveFirst] = deferred();
+		const [signIn, resolveSignIn] = deferred();
+		const [last, resolveLast] = deferred();
+		setup([
+			response(200, user),
+			response(204),
+			first,
+			signIn,
+			last,
+			response(204),
+		]);
+		mount();
+		await status("authenticated");
+		await act(async () => screen.getByText("logout").click());
+		await act(async () => screen.getByText("login").click());
+		await act(async () => screen.getByText("logout").click());
+		await resolveFirst(response(204));
+		await resolveSignIn(response(200, user));
+		await status("authenticated");
+		await resolveLast(response(503, { error: "logout failed" }));
+		expect(screen.getByTestId("logout-error")).toHaveTextContent(
+			"logout failed",
+		);
+	});
+
+	it.each(["login", "register"])(
+		"checks the session again when a rejected %s interrupted the first check",
+		async (action) => {
+			const [check] = deferred();
+			setup([check, response(401), response(401), response(401)]);
+			mount();
+			await status("loading");
+			await act(async () => screen.getByText(action).click());
+			await status("unauthenticated");
+		},
+	);
 });
