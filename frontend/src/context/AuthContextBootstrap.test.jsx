@@ -230,7 +230,7 @@ describe("session bootstrap and retry", () => {
 			expect(fetch).toHaveBeenCalledTimes(3);
 		},
 	);
-	it("ignores a pending logout after an unauthorized event and newer login", async () => {
+	it("signs out when a logout is confirmed after an unauthorized event and newer login", async () => {
 		let resolveLogout;
 		setup([
 			response(500),
@@ -252,9 +252,10 @@ describe("session bootstrap and retry", () => {
 		await waitFor(() =>
 			expect(screen.getByTestId("status")).toHaveTextContent(/^authenticated$/),
 		);
-		await act(async () => resolveLogout(response(200)));
-		expect(screen.getByTestId("user")).toHaveTextContent(user.email);
-		expect(screen.getByTestId("status")).toHaveTextContent(/^authenticated$/);
+		// Every confirmed logout clears the cookies, including the newer ones.
+		await act(async () => resolveLogout(response(204)));
+		expect(screen.getByTestId("user")).toHaveTextContent("none");
+		expect(screen.getByTestId("status")).toHaveTextContent(/^unauthenticated$/);
 	});
 	it("does not publish a stale logout error after a newer login", async () => {
 		let resolveLogout;
@@ -422,4 +423,71 @@ describe("confirmed logout superseded by another action", () => {
 			expect(screen.getByTestId("loading")).toHaveTextContent("false");
 		},
 	);
+});
+
+describe("sign-in confirmed after a newer logout", () => {
+	it.each([
+		["login", 204],
+		["login", 503],
+		["register", 204],
+		["register", 503],
+	])(
+		"shows the user when %s succeeds after a logout %s",
+		async (action, logoutStatus) => {
+			document.cookie = "XSRF-TOKEN=ready; path=/";
+			const other = { ...user, email: "other@example.com" };
+			let resolveSignIn;
+			setup([
+				response(200, user),
+				response(204),
+				() =>
+					new Promise((resolve) => {
+						resolveSignIn = resolve;
+					}),
+				response(logoutStatus),
+				response(204),
+			]);
+			mount();
+			await waitFor(() =>
+				expect(screen.getByTestId("user")).toHaveTextContent(user.email),
+			);
+			await act(async () => screen.getByText(action).click());
+			await act(async () => screen.getByText("logout").click());
+			await act(async () => resolveSignIn(response(200, other)));
+			await waitFor(() =>
+				expect(screen.getByTestId("user")).toHaveTextContent(other.email),
+			);
+			expect(screen.getByTestId("status")).toHaveTextContent(/^authenticated$/);
+		},
+	);
+});
+
+it("ignores a session retry that answers after a confirmed logout", async () => {
+	document.cookie = "XSRF-TOKEN=ready; path=/";
+	let resolveLogout;
+	let resolveCheck;
+	setup([
+		response(500),
+		() =>
+			new Promise((resolve) => {
+				resolveLogout = resolve;
+			}),
+		response(401),
+		() =>
+			new Promise((resolve) => {
+				resolveCheck = resolve;
+			}),
+		response(204),
+	]);
+	mount();
+	await status("unavailable");
+	await act(async () => screen.getByText("logout").click());
+	await act(async () => screen.getByText("login").click());
+	await act(async () => screen.getByText("retry").click());
+	await status("loading");
+	await act(async () => resolveLogout(response(204)));
+	await status("unauthenticated");
+	await act(async () => resolveCheck(response(200, user)));
+	expect(screen.getByTestId("user")).toHaveTextContent("none");
+	expect(screen.getByTestId("status")).toHaveTextContent(/^unauthenticated$/);
 });
