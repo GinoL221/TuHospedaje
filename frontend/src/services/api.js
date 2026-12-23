@@ -195,7 +195,11 @@ async function request(
 		!AUTH_BOOTSTRAP_ENDPOINTS.has(endpoint) &&
 		!isCurrentSession(snapshot)
 	) {
-		throw new Error("La solicitud se descartó por un cambio de sesión.");
+		const error = new Error(
+			"La solicitud se descartó por un cambio de sesión.",
+		);
+		error.staleResponse = true;
+		throw error;
 	}
 
 	if (res.status === 401 && !AUTH_BOOTSTRAP_ENDPOINTS.has(endpoint)) {

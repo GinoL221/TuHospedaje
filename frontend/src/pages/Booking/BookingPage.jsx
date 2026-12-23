@@ -217,8 +217,13 @@ export default function BookingPage() {
 				},
 			});
 		} catch (err) {
-			// Backend lock rejected an overlap the preflight missed (a race);
-			// refresh availability so the user can recover.
+			if (err.staleResponse) {
+				setError(
+					"No pudimos confirmar el resultado de tu reserva. Revisá Mis reservas antes de volver a intentar.",
+				);
+				return;
+			}
+			// Refresh availability in case the backend rejected an overlap.
 			setError(err.message);
 			retryAvailability();
 		} finally {
