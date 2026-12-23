@@ -13,7 +13,7 @@ const [password, access, xsrf] = [randomUUID(), randomUUID(), randomUUID()];
 const markers = [password, access, xsrf];
 const files = [
   'package.json', 'playwright.config.js', 'tests/verify-cookie-auth.spec.js',
-  'tests/auth.setup.js', 'tests/auth.spec.js', 'tests/mobile-shell.spec.js', 'tests/mobile-admin-privacy.spec.js', 'fixtures/fixtures.js', 'fixtures/report-privacy.js', 'pages/BasePage.js',
+  'tests/auth.setup.js', 'tests/auth.spec.js', 'tests/mobile-shell.spec.js', 'tests/mobile-admin-privacy.spec.js', 'fixtures/fixtures.js', 'fixtures/lodging-fallback.js', 'fixtures/report-privacy.js', 'pages/BasePage.js',
   'pages/LoginPage.js', 'pages/HomePage.js', 'pages/RegisterPage.js',
 ];
 
