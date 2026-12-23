@@ -1,5 +1,16 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import {
+	useCallback,
+	useEffect,
+	useLayoutEffect,
+	useRef,
+	useState,
+} from "react";
+import {
+	Link,
+	useLocation,
+	useNavigate,
+	useNavigationType,
+} from "react-router-dom";
 import { RotateCw } from "lucide-react";
 import { getCategories } from "../../services/categoryService";
 import { getFavorites } from "../../services/favoriteService";
@@ -17,11 +28,15 @@ import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import "../../App.css";
 import "./Home.css";
 
+let searchReturn = null;
+
 export default function Home() {
 	useDocumentTitle("Inicio");
 	const navigate = useNavigate();
 	const location = useLocation();
 	const { search } = location;
+	const navigationType = useNavigationType();
+	const resultsRef = useRef(null);
 	const { user } = useAuth();
 	const [showWelcomeBanner, setShowWelcomeBanner] = useState(() =>
 		Boolean(location.state?.registered),
@@ -47,6 +62,79 @@ export default function Home() {
 		searchError: searchRequestError,
 		retrySearch,
 	} = useHomeSearchResults(search);
+
+	useLayoutEffect(() => {
+		if (!searchReturn) return;
+		if (
+			navigationType !== "POP" ||
+			searchReturn.key !== location.key ||
+			searchReturn.search !== search ||
+			searchRequestError
+		) {
+			searchReturn = null;
+			return;
+		}
+		if (visibleSearchResults) {
+			const saved = searchReturn;
+			searchReturn = null;
+			const link = [
+				...(resultsRef.current?.querySelectorAll("a.hotel-card-link") ?? []),
+			].find((card) => card.getAttribute("href") === saved.href);
+			if (link) {
+				link.focus({ preventScroll: true });
+				// Content above the results may still be loading, so match the place
+				// of the card on screen instead of the page offset.
+				window.scrollTo(
+					window.scrollX,
+					window.scrollY + link.getBoundingClientRect().top - saved.top,
+				);
+			}
+			return;
+		}
+		const events = ["pointerdown", "keydown", "wheel", "touchstart", "focusin"];
+		const cleanup = () =>
+			events.forEach((event) =>
+				window.removeEventListener(event, cancel, true),
+			);
+		const cancel = () => {
+			searchReturn = null;
+			cleanup();
+		};
+		events.forEach((event) => window.addEventListener(event, cancel, true));
+		return cleanup;
+	}, [
+		location.key,
+		navigationType,
+		search,
+		searchRequestError,
+		visibleSearchResults,
+	]);
+
+	function rememberSearchResult(event) {
+		if (
+			event.defaultPrevented ||
+			event.button !== 0 ||
+			event.metaKey ||
+			event.ctrlKey ||
+			event.shiftKey ||
+			event.altKey
+		)
+			return;
+		const link = event.target.closest("a.hotel-card-link");
+		if (
+			!link ||
+			event.target.closest("button") ||
+			link.target ||
+			link.hasAttribute("download")
+		)
+			return;
+		searchReturn = {
+			key: location.key,
+			search,
+			href: link.getAttribute("href"),
+			top: link.getBoundingClientRect().top,
+		};
+	}
 
 	const searchParams = new URLSearchParams(search);
 	const selectedCategories = searchParams.getAll("categories");
@@ -198,7 +286,11 @@ export default function Home() {
 							</div>
 						)}
 						{visibleSearchResults.lodgings?.length > 0 && (
-							<div className="hotel-list">
+							<div
+								className="hotel-list"
+								ref={resultsRef}
+								onClickCapture={rememberSearchResult}
+							>
 								{visibleSearchResults.lodgings.map((lodging, index) => (
 									<ProductCard
 										stay={stay}
