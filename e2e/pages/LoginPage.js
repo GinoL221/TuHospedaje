@@ -26,8 +26,18 @@ class LoginPage extends BasePage {
    */
   async login(email, password) {
     await this.fill(this.emailInput, email);
-    await this.fill(this.passwordInput, password);
-    await this.click(this.submitButton);
+    // Avoid putting the password in Playwright's reported fill step.
+    await this.passwordInput.evaluate((input, value) => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+      setter.call(input, value);
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    }, password);
+    try {
+      await this.click(this.submitButton);
+    } finally {
+      // Failed logins remain on the form; clear it before failure snapshots.
+      await this.passwordInput.evaluateAll(inputs => { for (const input of inputs) input.value = ''; });
+    }
   }
 
   async getErrorText() {

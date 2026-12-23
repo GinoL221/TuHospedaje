@@ -10,6 +10,16 @@ const {
   resolveUserCredentials,
 } = require('../fixtures/fixtures');
 
+// Authentication requests and DOM snapshots contain credentials. Keep this
+// restriction local to the two setup tests, not the rest of the suite.
+setup.use({ trace: 'off', screenshot: 'off', video: 'off' });
+setup.afterEach(async ({ page }) => {
+  // A failed React login can restore its controlled value after submission.
+  await page.locator('input[name="password"]').evaluateAll(inputs => {
+    for (const input of inputs) input.value = '';
+  });
+});
+
 fs.mkdirSync(AUTH_DIR, { recursive: true });
 
 setup('authenticate admin', async ({ page }) => {
@@ -20,7 +30,7 @@ setup('authenticate admin', async ({ page }) => {
   await loginPage.open('/login');
   await loginPage.login(email, password);
 
-  await expect(page).not.toHaveURL(/\/login$/);
+  await page.waitForURL(url => !/\/login$/.test(url.href));
   await page.goto('/admin');
   await expect(page.locator('[data-testid="admin-nav-dashboard"]')).toBeVisible();
 
@@ -40,7 +50,7 @@ setup('authenticate user', async ({ page }) => {
   await loginPage.open('/login');
   await loginPage.login(email, password);
 
-  await expect(page).not.toHaveURL(/\/login$/);
+  await page.waitForURL(url => !/\/login$/.test(url.href));
   await page.waitForURL('/');
 
   const cookies = await page.context().cookies();

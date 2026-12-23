@@ -24,11 +24,22 @@ async function loginViaUI(page) {
     setter.call(input, value);
     input.dispatchEvent(new Event('input', { bubbles: true }));
   }, PASS);
-  await page.locator('button[type="submit"]').click();
+  try {
+    await page.locator('button[type="submit"]').click();
+  } finally {
+    // A rejected login leaves the form visible in Playwright's error context.
+    await password.evaluateAll(inputs => { for (const input of inputs) input.value = ''; });
+  }
   await page.waitForURL(`${FRONTEND}/`);
 }
 
 test.use({ trace: 'off', screenshot: 'off', video: 'off' });
+test.afterEach(async ({ page }) => {
+  // Clear a controlled value restored by a failed login before error snapshots.
+  await page.locator('input[name="password"]').evaluateAll(inputs => {
+    for (const input of inputs) input.value = '';
+  });
+});
 
 test.describe('jwt-cookie-storage — browser verification', () => {
 

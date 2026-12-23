@@ -12,6 +12,8 @@ async function runSpec(failure) {
   const fakeTest = (name, fn) => cases.push({ name, fn });
   fakeTest.describe = (_name, fn) => fn();
   fakeTest.use = value => { options = value; };
+  let afterEach;
+  fakeTest.afterEach = fn => { afterEach = fn; };
   const expect = (actual, message) => {
     const check = (ok, expected) => {
       if (!ok) throw new Error(`${message || 'expect'}: ${util.inspect(actual)} expected ${expected}`);
@@ -72,6 +74,11 @@ async function runSpec(failure) {
             global.Event = originalEvent;
           }
         },
+        evaluateAll: async fn => {
+          const input = { value: 'synthetic-password' };
+          fn([input]);
+          assert.equal(input.value, '');
+        },
         click: async () => { listeners.response?.(response); },
       }),
       waitForURL: async () => {}, getByRole: () => ({}), mainFrame: () => ({}),
@@ -92,6 +99,7 @@ async function runSpec(failure) {
     for (const item of cases) {
       cookieCalls = 0;
       try { await item.fn({ page, context }); } catch (error) { errors.push(error.message); }
+      await afterEach({ page, context });
     }
     return { options, logs, errors, count: cases.length, fillArguments, passwordEntries, csrfRequests };
   } finally {
