@@ -24,6 +24,7 @@ export function AuthProvider({ children }) {
 	const sessionStatusRef = useRef("loading");
 	const retryInFlight = useRef(null);
 	const interactiveGeneration = useRef(null);
+	const completedSignIns = useRef(0);
 
 	const publish = useCallback((user, sessionStatus) => {
 		sessionStatusRef.current = sessionStatus;
@@ -93,11 +94,14 @@ export function AuthProvider({ children }) {
 	const logout = async () => {
 		invalidateSessionCheck();
 		const generation = authGeneration.current;
+		const signInsAtStart = completedSignIns.current;
 		interactiveGeneration.current = generation;
 		setLogoutError(null);
 		try {
 			await logoutRequest();
-			if (mounted.current && generation === authGeneration.current)
+			// The server already closed the session, so a newer action that is
+			// pending or failed must not hide it; only a completed sign-in can.
+			if (mounted.current && signInsAtStart === completedSignIns.current)
 				publish(null, "unauthenticated");
 		} catch (error) {
 			if (mounted.current && generation === authGeneration.current)
@@ -145,8 +149,10 @@ export function AuthProvider({ children }) {
 		interactiveGeneration.current = generation;
 		try {
 			const data = await loginRequest(email, password);
-			if (mounted.current && generation === authGeneration.current)
+			if (mounted.current && generation === authGeneration.current) {
+				++completedSignIns.current;
 				publish(data, "authenticated");
+			}
 		} finally {
 			if (interactiveGeneration.current === generation)
 				interactiveGeneration.current = null;
@@ -159,8 +165,10 @@ export function AuthProvider({ children }) {
 		interactiveGeneration.current = generation;
 		try {
 			const data = await registerRequest(firstName, lastName, email, password);
-			if (mounted.current && generation === authGeneration.current)
+			if (mounted.current && generation === authGeneration.current) {
+				++completedSignIns.current;
 				publish(data, "authenticated");
+			}
 		} finally {
 			if (interactiveGeneration.current === generation)
 				interactiveGeneration.current = null;

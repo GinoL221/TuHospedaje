@@ -386,3 +386,40 @@ describe("session bootstrap and retry", () => {
 		expect(screen.getByTestId("user")).toHaveTextContent("none");
 	});
 });
+
+describe("confirmed logout superseded by another action", () => {
+	it.each([
+		["logout", 503],
+		["login", 401],
+		["register", 409],
+	])(
+		"stays signed out when a newer %s fails after the logout succeeded",
+		async (action, failure) => {
+			document.cookie = "XSRF-TOKEN=ready; path=/";
+			let resolveLogout;
+			let resolveNewer;
+			setup([
+				response(200, user),
+				response(204),
+				() =>
+					new Promise((resolve) => {
+						resolveLogout = resolve;
+					}),
+				() =>
+					new Promise((resolve) => {
+						resolveNewer = resolve;
+					}),
+			]);
+			mount();
+			await waitFor(() =>
+				expect(screen.getByTestId("user")).toHaveTextContent(user.email),
+			);
+			await act(async () => screen.getByText("logout").click());
+			await act(async () => screen.getByText(action).click());
+			await act(async () => resolveLogout(response(204)));
+			await act(async () => resolveNewer(response(failure)));
+			expect(screen.getByTestId("user")).toHaveTextContent("none");
+			expect(screen.getByTestId("loading")).toHaveTextContent("false");
+		},
+	);
+});
