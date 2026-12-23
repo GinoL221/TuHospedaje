@@ -49,6 +49,20 @@ function renderConfirmation({ state } = {}) {
 }
 
 describe("BookingConfirmationPage - with valid state", () => {
+	it.each([
+		[450000, "ARS $450.000"],
+		[0, "ARS $0"],
+		[undefined, "Precio no disponible"],
+	])("shows the total %s as %s", (totalPrice, expected) => {
+		renderConfirmation({
+			state: {
+				reservation: { ...reservationFixture, totalPrice },
+				lodging: lodgingFixture,
+			},
+		});
+		expect(screen.getByText(expected)).toBeInTheDocument();
+	});
+
 	it("shows the lodging name, formatted dates, guest name, and total price", () => {
 		renderConfirmation({
 			state: { reservation: reservationFixture, lodging: lodgingFixture },

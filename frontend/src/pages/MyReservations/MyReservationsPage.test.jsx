@@ -27,6 +27,18 @@ const reservationFixture = {
 };
 
 describe("MyReservationsPage - reservation list", () => {
+	it.each([
+		[450000, "ARS $450.000"],
+		[0, "ARS $0"],
+		[undefined, "Precio no disponible"],
+	])("shows the total %s as %s", async (totalPrice, expected) => {
+		getMyReservations.mockResolvedValue([
+			{ ...reservationFixture, totalPrice },
+		]);
+		customRender(<MyReservationsPage />);
+		expect(await screen.findByText(expected)).toBeInTheDocument();
+	});
+
 	beforeEach(() => {
 		vi.setSystemTime(new Date("2026-06-30T15:00:00-03:00"));
 	});
@@ -43,7 +55,7 @@ describe("MyReservationsPage - reservation list", () => {
 		expect(getMyReservations).toHaveBeenCalledWith();
 		expect(screen.getByText("3 noches")).toBeInTheDocument();
 		expect(screen.getByText("Total:")).toBeInTheDocument();
-		expect(screen.getByText("$300")).toBeInTheDocument();
+		expect(screen.getByText("ARS $300")).toBeInTheDocument();
 	});
 
 	it("shows a singular count label and singular night label for one reservation", async () => {
@@ -121,7 +133,7 @@ describe("MyReservationsPage - reservation list", () => {
 		expect(screen.getByText("30 noches")).toBeInTheDocument();
 		expect(screen.getByText("Confirmada")).toBeInTheDocument();
 		expect(
-			screen.getByText(/^\$\d{1,3}(?:[,.]\d{3})+$/, {
+			screen.getByText("ARS $1.234.567", {
 				selector: ".reservation-total strong",
 			}),
 		).toBeInTheDocument();

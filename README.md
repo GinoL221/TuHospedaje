@@ -190,6 +190,8 @@ Este es el flujo recomendado para desarrollo. Levanta MariaDB, backend y fronten
 
 ### Datos demo opcionales
 
+Las tarifas demo son importes ilustrativos en ARS, no datos de mercado. Al próximo arranque con seed, Flyway actualiza solo alojamientos originales sin editar y con la tarifa inicial; conserva las reservas previas y los alojamientos agregados. Producción no carga este seed.
+
 El seed usa un proyecto y volumen separados (`tuhospedaje-dev-seeded`). Requiere `DEV_ADMIN_PASSWORD_HASH` y `DEV_GUEST_PASSWORD_HASH` en `deploy/dev.env`. Compose no debe interpolar esos valores: un hash bcrypt contiene `$` y Compose lo corta. El entrypoint del seed lee el archivo y los exporta sin pasarlos por la interpolación.
 
 La forma recomendada es generar `deploy/dev.env` con el script del repositorio (usa `htpasswd` del host o la imagen `httpd:2.4-alpine` en Docker y escribe ambos hashes entre comillas simples):

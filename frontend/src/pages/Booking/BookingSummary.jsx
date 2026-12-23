@@ -1,5 +1,6 @@
 import Icon from "../../components/Icons/Icon";
 import LodgingGallery from "../../components/LodgingGallery/LodgingGallery";
+import { formatPesos } from "../../utils/formatPesos";
 
 export default function BookingSummary({ lodging }) {
 	return (
@@ -15,7 +16,12 @@ export default function BookingSummary({ lodging }) {
 				{lodging.city}, {lodging.country}
 			</p>
 			<p className="booking-price">
-				<strong>${lodging.pricePerNight?.toLocaleString()}</strong> / noche
+				<strong>
+					{Number.isFinite(lodging.pricePerNight)
+						? formatPesos(lodging.pricePerNight)
+						: "Precio no disponible"}
+				</strong>{" "}
+				/ noche
 			</p>
 			<LodgingGallery images={lodging.imageUrls} name={lodging.name} />
 			{lodging.description && (

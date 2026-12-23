@@ -2,6 +2,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useEffect } from "react";
 import { CheckCircle, Mail } from "lucide-react";
 import { hasReservationNotes } from "../../utils/reservationPresentation";
+import { formatPesos } from "../../utils/formatPesos";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import "./BookingConfirmation.css";
 
@@ -78,7 +79,9 @@ export default function BookingConfirmationPage() {
 					<div className="confirmation-row confirmation-total">
 						<span className="confirmation-row-label">Total</span>
 						<span className="confirmation-row-value">
-							${reservation.totalPrice?.toLocaleString()}
+							{Number.isFinite(reservation.totalPrice)
+								? formatPesos(reservation.totalPrice)
+								: "Precio no disponible"}
 						</span>
 					</div>
 				</div>

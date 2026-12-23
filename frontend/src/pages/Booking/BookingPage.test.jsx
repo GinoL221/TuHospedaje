@@ -113,6 +113,16 @@ function renderBookingPage({
 }
 
 describe("BookingPage - loading and summary", () => {
+	it.each([
+		[450000, "ARS $450.000"],
+		[0, "ARS $0"],
+		[undefined, "Precio no disponible"],
+	])("shows the nightly price %s as %s", async (pricePerNight, expected) => {
+		mockGetDefaults({ lodging: { ...lodgingFixture, pricePerNight } });
+		renderBookingPage();
+		expect(await screen.findByText(expected)).toBeInTheDocument();
+	});
+
 	it("shows a loading state before the lodging resolves, then renders the summary", async () => {
 		mockGetDefaults();
 		renderBookingPage();
@@ -306,6 +316,33 @@ describe("BookingPage - guest phone prefill", () => {
 });
 
 describe("BookingPage - total computed from nights x price", () => {
+	it("formats the three-night total with Argentine grouping", async () => {
+		mockGetDefaults({ lodging: { ...lodgingFixture, pricePerNight: 150000 } });
+		renderBookingPage({
+			initialEntries: [
+				{
+					pathname: "/booking/1",
+					state: { checkIn: "2026-07-01", checkOut: "2026-07-04" },
+				},
+			],
+		});
+		expect(await screen.findByText("ARS $450.000")).toBeInTheDocument();
+	});
+
+	it("keeps the calculated total at zero for a missing nightly price", async () => {
+		mockGetDefaults({
+			lodging: { ...lodgingFixture, pricePerNight: undefined },
+		});
+		renderBookingPage({
+			initialEntries: [
+				{
+					pathname: "/booking/1",
+					state: { checkIn: "2026-07-01", checkOut: "2026-07-04" },
+				},
+			],
+		});
+		expect(await screen.findByText("ARS $0")).toBeInTheDocument();
+	});
 	it("computes and displays the total for a 3-night stay preloaded via location.state", async () => {
 		mockGetDefaults();
 		const authValue = makeAuthValue();
@@ -322,7 +359,7 @@ describe("BookingPage - total computed from nights x price", () => {
 		await screen.findByText("Cabaña del Lago");
 
 		expect(screen.getByText(/3 noches/)).toBeInTheDocument();
-		expect(screen.getByText("$300")).toBeInTheDocument();
+		expect(screen.getByText("ARS $300")).toBeInTheDocument();
 	});
 
 	it("uses the singular '1 noche' label for a 1-night stay", async () => {
