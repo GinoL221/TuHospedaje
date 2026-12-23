@@ -7,7 +7,9 @@ import {
 	register as registerRequest,
 	logout as logoutRequest,
 } from "../services/authService";
+import { onSessionChangeInOtherTab } from "../services/sessionChannel";
 import { loginMessage } from "../utils/loginRedirect";
+import { reloadPage } from "../utils/reloadPage";
 
 const protectedPaths = [
 	"/booking/:lodgingId",
@@ -151,6 +153,18 @@ export function AuthProvider({ children }) {
 			++checkRef.current;
 		};
 	}, [checkSession]);
+
+	// Another tab signed in or out: nothing on this page belongs to the current
+	// account any more. Hide private content at once and start again.
+	useEffect(
+		() =>
+			onSessionChangeInOtherTab(() => {
+				discardSessionChecks();
+				publish(null, "loading");
+				reloadPage();
+			}),
+		[discardSessionChecks, publish],
+	);
 
 	useEffect(() => {
 		const handleUnauthorized = () => {

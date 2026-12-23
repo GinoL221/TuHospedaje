@@ -1,5 +1,9 @@
 import "@testing-library/jest-dom/vitest";
 
+// Node's own BroadcastChannel would deliver session changes between unrelated
+// tests; the ones that need it provide a fake.
+delete globalThis.BroadcastChannel;
+
 // jsdom does not implement HTMLDialogElement.prototype.showModal / close.
 // Provide a minimal spec-faithful stub so native <dialog> components work in
 // unit tests without custom Escape listeners or focus-return hacks.

@@ -1,4 +1,5 @@
 import { get, post, bootstrapCsrf } from "./api";
+import { announceSessionChange } from "./sessionChannel";
 import {
 	isCurrentSession,
 	sessionSnapshot,
@@ -23,9 +24,18 @@ export function getCurrentUser() {
 	});
 }
 
+// Announce as soon as the server answers: the cookies already changed, even if
+// the CSRF step after it fails.
+function announcing(request) {
+	return request.then((result) => {
+		announceSessionChange();
+		return result;
+	});
+}
+
 export function login(email, password) {
 	return transitionSession(() =>
-		post("/auth/login", { email, password }).then((data) =>
+		announcing(post("/auth/login", { email, password })).then((data) =>
 			bootstrapCsrf().then(() => data),
 		),
 	);
@@ -33,22 +43,23 @@ export function login(email, password) {
 
 export function register(firstName, lastName, email, password) {
 	return transitionSession(() =>
-		post("/auth/register", { firstName, lastName, email, password }).then(
-			(data) =>
-				bootstrapCsrf()
-					.then(() => data)
-					.catch(() => {
-						throw new Error(
-							"Tu cuenta se creó correctamente, pero no pudimos iniciar sesión automáticamente. Iniciá sesión con tus credenciales.",
-						);
-					}),
+		announcing(
+			post("/auth/register", { firstName, lastName, email, password }),
+		).then((data) =>
+			bootstrapCsrf()
+				.then(() => data)
+				.catch(() => {
+					throw new Error(
+						"Tu cuenta se creó correctamente, pero no pudimos iniciar sesión automáticamente. Iniciá sesión con tus credenciales.",
+					);
+				}),
 		),
 	);
 }
 
 export function logout({ confirmed = false } = {}) {
 	// A known session must finish signing out before a queued sign-in.
-	return transitionSession(() => post("/auth/logout"), {
+	return transitionSession(() => announcing(post("/auth/logout")), {
 		interruptible: !confirmed,
 	});
 }
