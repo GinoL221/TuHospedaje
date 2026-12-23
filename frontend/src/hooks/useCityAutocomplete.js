@@ -13,6 +13,7 @@ export default function useCityAutocomplete(initialCity = "") {
 	const debounceRef = useRef();
 	const skipSearchForCityRef = useRef(initialCity);
 	const activeRequestRef = useRef(null);
+	const dismissedRef = useRef(false);
 
 	function invalidateActiveRequest() {
 		const activeRequest = activeRequestRef.current;
@@ -65,6 +66,7 @@ export default function useCityAutocomplete(initialCity = "") {
 	}, [city]);
 
 	function handleCityChange(value) {
+		dismissedRef.current = false;
 		invalidateActiveRequest();
 		skipSearchForCityRef.current = null;
 		setCity(value);
@@ -87,7 +89,7 @@ export default function useCityAutocomplete(initialCity = "") {
 	}
 
 	function handleCityFocus() {
-		setShowSuggestions(city.length >= 2);
+		setShowSuggestions(!dismissedRef.current && city.length >= 2);
 	}
 
 	function handleCityBlur() {
@@ -100,12 +102,17 @@ export default function useCityAutocomplete(initialCity = "") {
 
 	function handleCityKeyDown(event) {
 		if (event.key === "Escape") {
+			event.preventDefault();
+			dismissedRef.current = true;
+			clearTimeout(debounceRef.current);
+			invalidateActiveRequest();
+			setLoadingCities(false);
 			setShowSuggestions(false);
 			setActiveSuggestionIndex(-1);
 			return;
 		}
 
-		if (suggestions.length === 0) return;
+		if (dismissedRef.current || suggestions.length === 0) return;
 
 		if (event.key === "ArrowDown" || event.key === "ArrowUp") {
 			event.preventDefault();

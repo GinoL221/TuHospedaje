@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import CategoryCard from "./CategoryCard";
 
 export default function CategoryFilter({
@@ -7,7 +8,9 @@ export default function CategoryFilter({
 	selectedCategories,
 	onRetry,
 	onToggle,
+	onClear,
 }) {
+	const titleRef = useRef(null);
 	let categoryContent;
 	if (error) {
 		categoryContent = (
@@ -39,7 +42,25 @@ export default function CategoryFilter({
 
 	return (
 		<section className="categories">
-			<h2>Categorías</h2>
+			<div className="category-guidance">
+				<h2 ref={titleRef} tabIndex={-1}>
+					Categorías
+				</h2>
+				<button
+					type="button"
+					onClick={() => {
+						// This button hides once nothing is selected.
+						titleRef.current.focus();
+						onClear();
+					}}
+					disabled={selectedCategories.length === 0}
+				>
+					Limpiar categorías
+				</button>
+			</div>
+			{!error && categories.length > 0 && (
+				<p className="category-help">Podés elegir varias categorías.</p>
+			)}
 			{categoryContent}
 		</section>
 	);
