@@ -186,11 +186,6 @@ export default function Home() {
 					<section className="search-results" aria-live="polite">
 						<div className="section-header">
 							<h2>Resultados de búsqueda</h2>
-							{selectedCategories.length > 0 && (
-								<button className="btn-clear-filter" onClick={clearCategories}>
-									Mostrar todos
-								</button>
-							)}
 						</div>
 						<p>
 							{visibleSearchResults.totalItems ?? 0} resultados de{" "}

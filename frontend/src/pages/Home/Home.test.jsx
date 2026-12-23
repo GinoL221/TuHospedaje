@@ -570,7 +570,9 @@ describe("Home - category filter compatibility", () => {
 			"/lodgings/search?city=San%20Mart%C3%ADn&categories=1&categories=2&checkIn=2026-08-01&checkOut=",
 		);
 
-		await user.click(screen.getByRole("button", { name: "Mostrar todos" }));
+		await user.click(
+			screen.getByRole("button", { name: "Limpiar categorías" }),
+		);
 		expect(await screen.findByText("Cabaña del Lago")).toBeInTheDocument();
 		expect(
 			screen.getByRole("heading", { name: "Recomendaciones" }),
@@ -600,7 +602,7 @@ describe("Home - category filter compatibility", () => {
 		);
 	});
 
-	it("shows Mostrar todos while a category is active and restores recommendations when cleared", async () => {
+	it("shows a single clear button while a category is active and restores recommendations when cleared", async () => {
 		mockGetDefaults({ categories: [categoryFixture] });
 		const user = userEvent.setup();
 		renderHome();
@@ -610,21 +612,22 @@ describe("Home - category filter compatibility", () => {
 		const categoryBtn = screen.getByRole("button", { name: /Cabaña/ });
 		await user.click(categoryBtn);
 		expect(
-			await screen.findByRole("button", { name: "Mostrar todos" }),
+			await screen.findByRole("button", { name: "Limpiar categorías" }),
 		).toBeInTheDocument();
+		expect(
+			screen.queryByRole("button", { name: "Mostrar todos" }),
+		).not.toBeInTheDocument();
 		expect(
 			screen.queryByRole("heading", { name: "Recomendaciones" }),
 		).not.toBeInTheDocument();
 
-		await user.click(screen.getByRole("button", { name: "Mostrar todos" }));
+		await user.click(
+			screen.getByRole("button", { name: "Limpiar categorías" }),
+		);
 		expect(
 			await screen.findByRole("heading", { name: "Recomendaciones" }),
 		).toBeInTheDocument();
-		await waitFor(() =>
-			expect(
-				screen.queryByRole("button", { name: "Mostrar todos" }),
-			).not.toBeInTheDocument(),
-		);
+		expect(screen.getByText("Limpiar categorías")).toBeDisabled();
 	});
 
 	it("renders the category Lucide icon and preserves filter behavior on click", async () => {

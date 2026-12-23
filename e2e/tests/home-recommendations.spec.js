@@ -90,7 +90,7 @@ test.describe('Home recommendations — stable pagination', () => {
     await expect(page.getByRole('heading', { name: 'Recomendaciones' })).toBeHidden();
     expect(recommendationCalls).toBe(0);
 
-    await page.getByRole('button', { name: 'Mostrar todos', exact: true }).click();
+    await page.getByRole('button', { name: 'Limpiar categorías', exact: true }).click();
     await expect(page).not.toHaveURL(/categories=/);
     await expect(page.getByRole('heading', { name: 'Recomendaciones' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Actualizar recomendaciones' })).toBeVisible();
