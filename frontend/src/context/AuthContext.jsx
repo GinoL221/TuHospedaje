@@ -21,6 +21,7 @@ export function AuthProvider({ children }) {
 	const loading = sessionStatus === "loading";
 	const [logoutError, setLogoutError] = useState(null);
 	const authGeneration = useRef(0);
+	const sessionCheck = useRef(0);
 	const mounted = useRef(false);
 	const sessionStatusRef = useRef("loading");
 	const retryInFlight = useRef(null);
@@ -33,16 +34,21 @@ export function AuthProvider({ children }) {
 		setAuth({ user, sessionStatus, expiredOrigin });
 	}, []);
 
+	const discardSessionChecks = useCallback(() => {
+		++sessionCheck.current;
+		retryInFlight.current = null;
+	}, []);
+
 	const invalidateSessionCheck = useCallback(() => {
 		++authGeneration.current;
-		retryInFlight.current = null;
+		discardSessionChecks();
 		interactiveGeneration.current = null;
 		if (sessionStatusRef.current === "loading") publish(null, "unavailable");
-	}, [publish]);
+	}, [publish, discardSessionChecks]);
 
 	const checkSession = useCallback(
 		(logFailure = false) => {
-			const generation = ++authGeneration.current;
+			const check = ++sessionCheck.current;
 			return getCurrentUser()
 				.then((data) => {
 					if (
@@ -54,11 +60,11 @@ export function AuthProvider({ children }) {
 					) {
 						throw new Error("Invalid session response");
 					}
-					if (mounted.current && generation === authGeneration.current)
+					if (mounted.current && check === sessionCheck.current)
 						publish(data, "authenticated");
 				})
 				.catch((error) => {
-					if (mounted.current && generation === authGeneration.current) {
+					if (mounted.current && check === sessionCheck.current) {
 						if (
 							logFailure &&
 							error?.status !== 401 &&
@@ -107,8 +113,7 @@ export function AuthProvider({ children }) {
 			// Each successful answer rewrites the cookies, so the last one to
 			// arrive wins, and session checks already running are obsolete.
 			if (mounted.current) {
-				++authGeneration.current;
-				retryInFlight.current = null;
+				discardSessionChecks();
 				publish(null, "unauthenticated");
 			}
 		} catch (error) {
@@ -123,11 +128,11 @@ export function AuthProvider({ children }) {
 
 	useEffect(() => {
 		mounted.current = true;
-		const generationRef = authGeneration;
+		const checkRef = sessionCheck;
 		checkSession(true);
 		return () => {
 			mounted.current = false;
-			++generationRef.current;
+			++checkRef.current;
 		};
 	}, [checkSession]);
 
@@ -154,31 +159,32 @@ export function AuthProvider({ children }) {
 			window.removeEventListener("auth:unauthorized", handleUnauthorized);
 	}, [navigate, invalidateSessionCheck, publish]);
 
-	const login = async (email, password) => {
+	const signIn = async (request) => {
+		const interruptedCheck = sessionStatusRef.current === "loading";
 		invalidateSessionCheck();
 		const generation = authGeneration.current;
 		interactiveGeneration.current = generation;
+		let confirmed = false;
 		try {
-			const data = await loginRequest(email, password);
-			if (mounted.current) publish(data, "authenticated");
+			const data = await request();
+			confirmed = true;
+			if (mounted.current) {
+				discardSessionChecks();
+				publish(data, "authenticated");
+			}
 		} finally {
-			if (interactiveGeneration.current === generation)
+			if (interactiveGeneration.current === generation) {
 				interactiveGeneration.current = null;
+				if (interruptedCheck && !confirmed && mounted.current) retrySession();
+			}
 		}
 	};
 
-	const register = async (firstName, lastName, email, password) => {
-		invalidateSessionCheck();
-		const generation = authGeneration.current;
-		interactiveGeneration.current = generation;
-		try {
-			const data = await registerRequest(firstName, lastName, email, password);
-			if (mounted.current) publish(data, "authenticated");
-		} finally {
-			if (interactiveGeneration.current === generation)
-				interactiveGeneration.current = null;
-		}
-	};
+	const login = (email, password) =>
+		signIn(() => loginRequest(email, password));
+
+	const register = (firstName, lastName, email, password) =>
+		signIn(() => registerRequest(firstName, lastName, email, password));
 
 	return (
 		<AuthContext.Provider
