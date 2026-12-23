@@ -18,6 +18,12 @@ export function isCurrentSession(snapshot) {
 	return snapshot.allowed && snapshot.generation === generation;
 }
 
+// The account changed outside this tab: its pending requests must not be read or
+// repeated with the new account.
+export function abandonSession() {
+	generation += 1;
+}
+
 export function trackRefresh(promise) {
 	refresh = promise;
 	promise.then(

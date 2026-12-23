@@ -1,5 +1,13 @@
 import "@testing-library/jest-dom/vitest";
 
+// Node's own BroadcastChannel would deliver session changes between unrelated
+// tests, so this one delivers nothing. It must exist because MSW opens a
+// channel on import; tests that need delivery provide their own fake.
+globalThis.BroadcastChannel = class {
+	postMessage() {}
+	close() {}
+};
+
 // jsdom does not implement HTMLDialogElement.prototype.showModal / close.
 // Provide a minimal spec-faithful stub so native <dialog> components work in
 // unit tests without custom Escape listeners or focus-return hacks.

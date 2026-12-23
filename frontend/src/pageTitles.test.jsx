@@ -21,7 +21,12 @@ vi.mock("./services/reservationService", () => ({
 const BRAND = "TuHospedaje";
 
 const confirmationState = {
-	reservation: { id: 1, checkIn: "2026-08-01", checkOut: "2026-08-05" },
+	reservation: {
+		id: 1,
+		checkIn: "2026-08-01",
+		checkOut: "2026-08-05",
+		guestEmail: "ana@test",
+	},
 	lodging: { name: "Hotel", city: "Salta" },
 };
 
@@ -48,7 +53,11 @@ const PAGES = [
 	{ title: "Acceso no autorizado", ui: <Unauthorized /> },
 	{
 		title: "Reserva confirmada",
-		ui: <BookingConfirmationPage />,
+		ui: (
+			<AuthContext.Provider value={{ user: { email: "ana@test" } }}>
+				<BookingConfirmationPage />
+			</AuthContext.Provider>
+		),
 		entry: { pathname: "/booking/confirmation", state: confirmationState },
 	},
 	{

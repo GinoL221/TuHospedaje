@@ -7,7 +7,10 @@ import {
 	register as registerRequest,
 	logout as logoutRequest,
 } from "../services/authService";
+import { onSessionChangeInOtherTab } from "../services/sessionChannel";
+import { abandonSession } from "../services/sessionTransitions";
 import { loginMessage } from "../utils/loginRedirect";
+import { reloadPage } from "../utils/reloadPage";
 
 const protectedPaths = [
 	"/booking/:lodgingId",
@@ -37,8 +40,10 @@ export function AuthProvider({ children }) {
 	const retryInFlight = useRef(null);
 	const interactiveGeneration = useRef(null);
 	const expiredOriginRef = useRef(null);
+	const leaving = useRef(false);
 
 	const publish = useCallback((user, sessionStatus, expiredOrigin = null) => {
+		if (leaving.current) return;
 		sessionStatusRef.current = sessionStatus;
 		expiredOriginRef.current = expiredOrigin;
 		setAuth({ user, sessionStatus, expiredOrigin });
@@ -151,6 +156,20 @@ export function AuthProvider({ children }) {
 			++checkRef.current;
 		};
 	}, [checkSession]);
+
+	// Another tab signed in or out: nothing on this page belongs to the current
+	// account any more. Hide private content at once and start again.
+	useEffect(
+		() =>
+			onSessionChangeInOtherTab(() => {
+				discardSessionChecks();
+				publish(null, "loading");
+				leaving.current = true;
+				abandonSession();
+				reloadPage();
+			}),
+		[discardSessionChecks, publish],
+	);
 
 	useEffect(() => {
 		const handleUnauthorized = () => {

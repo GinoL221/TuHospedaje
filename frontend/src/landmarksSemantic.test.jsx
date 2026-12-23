@@ -84,13 +84,16 @@ describe("Semantic landmarks across views", () => {
 								id: 1,
 								checkIn: "2026-08-01",
 								checkOut: "2026-08-05",
+								guestEmail: "ana@test",
 							},
 							lodging: { name: "Hotel", city: "Salta" },
 						},
 					},
 				]}
 			>
-				<BookingConfirmationPage />
+				<AuthContext.Provider value={{ user: { email: "ana@test" } }}>
+					<BookingConfirmationPage />
+				</AuthContext.Provider>
 			</MemoryRouter>,
 		);
 		expect(screen.getByRole("main")).toBeInTheDocument();
