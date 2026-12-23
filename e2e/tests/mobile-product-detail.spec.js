@@ -166,6 +166,9 @@ async function exerciseProductDetail(page, baseURL, stacked) {
   await next.scrollIntoViewIfNeeded();
   await expectContainedInViewport(page, next);
   const titles = calendar.locator('.react-datepicker__current-month');
+  for (const title of await titles.all()) {
+    await expect(title).toHaveCSS('text-transform', 'capitalize');
+  }
   const initialTitles = await titles.allTextContents();
   await next.click();
   await expect(titles.first()).not.toHaveText(initialTitles[0]);

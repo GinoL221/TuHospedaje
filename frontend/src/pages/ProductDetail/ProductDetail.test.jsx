@@ -373,6 +373,20 @@ describe("ProductDetail - S17 typed dates", { timeout: 15000 }, () => {
 		else if (commit) await user.keyboard(commit);
 	}
 
+	it("shows concise date placeholders and opens both calendar months", async () => {
+		const user = await setup();
+		for (const label of ["Check-in", "Check-out"]) {
+			expect(screen.getByLabelText(label)).toHaveAttribute(
+				"placeholder",
+				"dd/mm/aaaa",
+			);
+		}
+		await user.click(screen.getByLabelText("Check-in"));
+		expect(
+			document.querySelectorAll(".react-datepicker__current-month"),
+		).toHaveLength(2);
+	});
+
 	it("advances fake timers for typed date interactions", async () => {
 		const advanceTimers = vi.spyOn(vi, "advanceTimersByTime");
 		try {

@@ -93,7 +93,7 @@ export default function Header() {
 						/>
 					</Link>
 					<Link to="/" className="tagline">
-						Encuentra tu lugar ideal al mejor precio
+						Encontrá tu próxima estadía
 					</Link>
 				</div>
 				<button
