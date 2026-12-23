@@ -55,7 +55,13 @@ const CHECKING_CANCELLATION = "Comprobando si la reserva se canceló…";
 const UNCONFIRMED_CANCELLATION =
 	"No pudimos confirmar si la reserva se canceló. Comprobá el estado antes de volver a intentar.";
 const STILL_CONFIRMED =
-	"La cancelación no se completó: la reserva sigue confirmada. Podés volver a intentar.";
+	"La reserva sigue confirmada por ahora. La cancelación puede demorar: comprobá el estado antes de volver a intentar.";
+// The result is still unknown while one of these is shown.
+const UNCERTAIN_MESSAGES = new Set([
+	CHECKING_CANCELLATION,
+	UNCONFIRMED_CANCELLATION,
+	STILL_CONFIRMED,
+]);
 
 // Only a 4xx proves that the server refused. After a lost, late, unreadable or
 // 5xx answer the reservation may already be cancelled.
@@ -70,26 +76,35 @@ export default function MyReservationsPage() {
 	const [reservations, setReservations] = useState([]);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState("");
+	const [retrying, setRetrying] = useState(false);
+	const titleRef = useRef(null);
 	const [pendingIds, setPendingIds] = useState(new Set());
 	const pendingIdsRef = useRef(new Set());
 	const [cancellationErrors, setCancellationErrors] = useState({});
 	const [cancelTarget, setCancelTarget] = useState(null);
+	// Latest check per reservation: an older answer must not replace its result.
+	const latestCheckRef = useRef({});
 
-	function loadReservations() {
-		return getMyReservations()
+	useEffect(() => {
+		getMyReservations()
 			.then(setReservations)
 			.catch((err) => setError(err.message))
 			.finally(() => setLoading(false));
-	}
-
-	useEffect(() => {
-		loadReservations();
 	}, []);
 
-	function retryLoad() {
-		setError("");
-		setLoading(true);
-		loadReservations();
+	// The button stays mounted while it works, so keyboard focus is not lost.
+	async function retryLoad() {
+		if (retrying) return;
+		setRetrying(true);
+		try {
+			setReservations(await getMyReservations());
+			setError("");
+			titleRef.current?.focus();
+		} catch (err) {
+			setError(err.message);
+		} finally {
+			setRetrying(false);
+		}
 	}
 
 	function showCancellationError(id, message) {
@@ -97,6 +112,8 @@ export default function MyReservationsPage() {
 	}
 
 	async function checkCancellation(id) {
+		const check = Symbol();
+		latestCheckRef.current[id] = check;
 		showCancellationError(id, CHECKING_CANCELLATION);
 		let latest;
 		try {
@@ -104,14 +121,11 @@ export default function MyReservationsPage() {
 		} catch {
 			// The result stays unknown; the guest can check again.
 		}
-		// A newer attempt reports its own result.
-		if (pendingIdsRef.current.has(id)) return;
+		// A newer attempt or check reports its own result.
+		if (latestCheckRef.current[id] !== check) return;
 		if (latest) {
-			// A cancellation is final, so an older answer must not undo it.
 			setReservations((current) =>
-				current.map((item) =>
-					item.id === id && item.status !== "CANCELLED" ? latest : item,
-				),
+				current.map((item) => (item.id === id ? latest : item)),
 			);
 		}
 		showCancellationError(
@@ -132,6 +146,7 @@ export default function MyReservationsPage() {
 		pendingIdsRef.current.add(reservation.id);
 		setPendingIds(new Set(pendingIdsRef.current));
 		showCancellationError(reservation.id, "");
+		latestCheckRef.current[reservation.id] = null;
 		let uncertain = false;
 		try {
 			const cancelled = await cancelReservation(reservation.id);
@@ -165,7 +180,9 @@ export default function MyReservationsPage() {
 	return (
 		<main className="page-container my-reservations">
 			<div className="reservations-header">
-				<h1>Mis reservas</h1>
+				<h1 ref={titleRef} tabIndex={-1}>
+					Mis reservas
+				</h1>
 				{reservations.length > 0 && (
 					<span className="reservations-count">
 						{reservations.length}{" "}
@@ -180,9 +197,10 @@ export default function MyReservationsPage() {
 					<button
 						type="button"
 						className="reservations-back"
+						aria-disabled={retrying}
 						onClick={retryLoad}
 					>
-						Reintentar
+						{retrying ? "Reintentando…" : "Reintentar"}
 					</button>
 				</div>
 			)}
@@ -277,11 +295,19 @@ export default function MyReservationsPage() {
 												{cancellationErrors[r.id]}
 											</p>
 										)}
-										{cancellationErrors[r.id] === UNCONFIRMED_CANCELLATION && (
+										{UNCERTAIN_MESSAGES.has(cancellationErrors[r.id]) && (
 											<button
 												type="button"
 												className="reservations-back reservation-check"
-												onClick={() => checkCancellation(r.id)}
+												aria-disabled={
+													cancellationErrors[r.id] === CHECKING_CANCELLATION
+												}
+												onClick={() => {
+													if (
+														cancellationErrors[r.id] !== CHECKING_CANCELLATION
+													)
+														checkCancellation(r.id);
+												}}
 											>
 												Comprobar estado
 											</button>

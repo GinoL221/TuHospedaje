@@ -200,6 +200,16 @@
   margin-top: 8px;
 }
 
+.reservations-back[aria-disabled="true"] {
+  cursor: wait;
+  opacity: 0.55;
+}
+
+/* Only receives focus from code, after the list loads. */
+.reservations-header h1:focus {
+  outline: none;
+}
+
 /* --- EMPTY STATE --- */
 .reservations-empty {
   display: flex;
@@ -224,6 +234,7 @@
   color: var(--secondary);
   border: 2px solid var(--accent);
   border-radius: var(--radius-sm);
+  font-family: inherit;
   font-weight: 600;
   font-size: 0.88rem;
   text-decoration: none;

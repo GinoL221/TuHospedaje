@@ -1,4 +1,4 @@
-import { waitFor } from "@testing-library/react";
+import { act, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { customRender, screen } from "../../test/test-utils";
 import MyReservationsPage from "./MyReservationsPage";
@@ -21,7 +21,7 @@ const other = { ...reservation, id: 2, lodgingName: "Casa del Bosque" };
 const UNCONFIRMED =
 	"No pudimos confirmar si la reserva se canceló. Comprobá el estado antes de volver a intentar.";
 const STILL_CONFIRMED =
-	"La cancelación no se completó: la reserva sigue confirmada. Podés volver a intentar.";
+	"La reserva sigue confirmada por ahora. La cancelación puede demorar: comprobá el estado antes de volver a intentar.";
 
 const json = (body, status = 200) =>
 	new Response(JSON.stringify(body), { status });
@@ -173,5 +173,114 @@ describe("MyReservationsPage - list recovery", () => {
 			screen.queryByRole("button", { name: "Reintentar" }),
 		).not.toBeInTheDocument();
 		expect(requests.list).toBe(3);
+	});
+});
+
+describe("MyReservationsPage - older checks and late cancellations", () => {
+	// A slow check started before the guest tried again.
+	function stubSlowCheck({ cancellation, laterLists = [] }) {
+		let resolveCheck;
+		stubHttp({
+			lists: [
+				async () => json([reservation]),
+				() => new Promise((resolve) => (resolveCheck = resolve)),
+				...laterLists,
+			],
+			cancellations: [offline, cancellation],
+		});
+		return async () => {
+			resolveCheck(json([reservation]));
+			await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+		};
+	}
+
+	it("keeps the server reason of a retry when an older check finishes later", async () => {
+		const user = userEvent.setup();
+		const reason = "La reserva cambió. Intentá de nuevo.";
+		const finishOlderCheck = stubSlowCheck({
+			cancellation: async () => json({ error: reason }, 409),
+		});
+		customRender(<MyReservationsPage />);
+		await cancelFirstReservation(user);
+		await waitFor(() => expect(requests.list).toBe(2));
+		await cancelFirstReservation(user);
+		expect(await screen.findByText(reason)).toBeInTheDocument();
+
+		await finishOlderCheck();
+		expect(screen.getByText(reason)).toBeInTheDocument();
+	});
+
+	it("does not use a check older than the retry as the result of the retry", async () => {
+		const user = userEvent.setup();
+		const finishOlderCheck = stubSlowCheck({
+			cancellation: offline,
+			laterLists: [offline],
+		});
+		customRender(<MyReservationsPage />);
+		await cancelFirstReservation(user);
+		await waitFor(() => expect(requests.list).toBe(2));
+		await cancelFirstReservation(user);
+		expect(await screen.findByText(UNCONFIRMED)).toBeInTheDocument();
+
+		await finishOlderCheck();
+		expect(screen.getByText(UNCONFIRMED)).toBeInTheDocument();
+	});
+
+	it("does not claim that a timed out cancellation failed and lets the guest check again", async () => {
+		const user = userEvent.setup();
+		stubHttp({
+			lists: [
+				async () => json([reservation]),
+				async () => json([reservation]),
+				async () => json([cancelled]),
+			],
+			// fetchWithDeadline reads this abort as its own 15 s deadline.
+			cancellations: [
+				() => Promise.reject(new DOMException("Aborted", "AbortError")),
+			],
+		});
+		customRender(<MyReservationsPage />);
+		await cancelFirstReservation(user);
+
+		expect(await screen.findByText(STILL_CONFIRMED)).toBeInTheDocument();
+		await user.click(screen.getByRole("button", { name: "Comprobar estado" }));
+		expect(await screen.findByText("Cancelada")).toBeInTheDocument();
+		expect(requests).toEqual({ list: 3, cancel: 1 });
+	});
+});
+
+describe("MyReservationsPage - keyboard focus", () => {
+	it("keeps the focus on the check button when the result is still unknown", async () => {
+		const user = userEvent.setup();
+		stubHttp({
+			lists: [async () => json([reservation]), offline, offline],
+			cancellations: [offline],
+		});
+		customRender(<MyReservationsPage />);
+		await cancelFirstReservation(user);
+		await screen.findByText(UNCONFIRMED);
+		await user.click(screen.getByRole("button", { name: "Comprobar estado" }));
+
+		await waitFor(() => expect(requests.list).toBe(3));
+		expect(await screen.findByText(UNCONFIRMED)).toBeInTheDocument();
+		expect(
+			screen.getByRole("button", { name: "Comprobar estado" }),
+		).toHaveFocus();
+	});
+
+	it("keeps the focus on retry after another failure and moves it to the title once loaded", async () => {
+		const user = userEvent.setup();
+		stubHttp({ lists: [offline, offline, async () => json([reservation])] });
+		customRender(<MyReservationsPage />);
+
+		await user.click(await screen.findByRole("button", { name: "Reintentar" }));
+		await waitFor(() => expect(requests.list).toBe(2));
+		await waitFor(() =>
+			expect(screen.getByRole("button", { name: "Reintentar" })).toHaveFocus(),
+		);
+
+		await user.keyboard("{Enter}");
+		expect(await screen.findByText("Cabaña del Lago")).toBeInTheDocument();
+		expect(screen.getByRole("heading", { name: "Mis reservas" })).toHaveFocus();
 	});
 });
