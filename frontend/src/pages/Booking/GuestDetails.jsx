@@ -1,3 +1,5 @@
+import UserAvatar from "../../components/UserAvatar";
+
 export default function GuestDetails({
 	user,
 	guestPhone,
@@ -62,13 +64,11 @@ export default function GuestDetails({
 
 				{guestDetailsExpanded && (
 					<section id="guest-details" aria-label="Detalles del huésped">
-						{user.imageUrl && (
-							<img
-								src={user.imageUrl}
-								alt={`Perfil de ${user.firstName} ${user.lastName}`}
-								className="guest-profile-image"
-							/>
-						)}
+						<UserAvatar
+							user={user}
+							label={`Perfil de ${user.firstName} ${user.lastName}`}
+							className="guest-profile-image"
+						/>
 						<div className="booking-phone-field">
 							<label htmlFor="booking-phone">Teléfono</label>
 							<input

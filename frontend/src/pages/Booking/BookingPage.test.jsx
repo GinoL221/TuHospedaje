@@ -1097,6 +1097,43 @@ describe("BookingPage - current user via useAuth", () => {
 });
 
 describe("BookingPage - guest details disclosure", () => {
+	it("shows guest initials when the account has no image", async () => {
+		mockGetDefaults({ myReservations: [] });
+		renderBookingPage({
+			authValue: makeAuthValue({
+				user: {
+					firstName: "Test",
+					lastName: "User",
+					email: "test@example.com",
+					imageUrl: null,
+				},
+			}),
+		});
+
+		await screen.findByText("Cabaña del Lago");
+		const avatar = screen.getByRole("img", { name: "Perfil de Test User" });
+		expect(avatar).toHaveClass("user-avatar-initials", "guest-profile-image");
+		expect(avatar).toHaveTextContent("TU");
+	});
+
+	it("uses local initials for a stored legacy guest avatar", async () => {
+		mockGetDefaults({ myReservations: [] });
+		renderBookingPage({
+			authValue: makeAuthValue({
+				user: {
+					firstName: "Test",
+					lastName: "User",
+					email: "test@example.com",
+					imageUrl: "https://ui-avatars.com/api/?name=Test+User",
+				},
+			}),
+		});
+		await screen.findByText("Cabaña del Lago");
+		const avatar = screen.getByRole("img", { name: "Perfil de Test User" });
+		expect(avatar.tagName).toBe("SPAN");
+		expect(avatar).toHaveClass("user-avatar-initials", "guest-profile-image");
+		expect(avatar).toHaveTextContent("TU");
+	});
 	it("expands missing phone details, keeps identity visible, and focuses the required phone on submit", async () => {
 		mockGetDefaults({ myReservations: [] });
 		const { container } = renderBookingPage({
@@ -1122,9 +1159,15 @@ describe("BookingPage - guest details disclosure", () => {
 		expect(
 			screen.getByRole("region", { name: "Detalles del huésped" }),
 		).toBeVisible();
+		const avatar = screen.getByRole("img", { name: "Perfil de Test User" });
+		expect(avatar).toHaveAttribute("src", "https://example.com/profile.jpg");
+		fireEvent.error(avatar);
 		expect(
 			screen.getByRole("img", { name: "Perfil de Test User" }),
-		).toHaveAttribute("src", "https://example.com/profile.jpg");
+		).toHaveTextContent("TU");
+		expect(
+			screen.getByRole("img", { name: "Perfil de Test User" }),
+		).toHaveClass("user-avatar-initials");
 
 		fireEvent.submit(container.querySelector("form.booking-form"));
 

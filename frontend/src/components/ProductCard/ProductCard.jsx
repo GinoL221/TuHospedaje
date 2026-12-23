@@ -4,6 +4,7 @@ import { addFavorite, removeFavorite } from "../../services/favoriteService";
 import { useAuth } from "../../hooks/useAuth";
 import { Heart } from "lucide-react";
 import { formatPesos } from "../../utils/formatPesos";
+import LodgingImage from "../LodgingImage";
 import "./ProductCard.css";
 
 export default function ProductCard({
@@ -17,14 +18,9 @@ export default function ProductCard({
 }) {
 	const { user } = useAuth();
 	const [optimisticFavorite, setOptimisticFavorite] = useState(null);
-	const [imgError, setImgError] = useState(false);
 	const [pending, setPending] = useState(false);
 	const [favoriteError, setFavoriteError] = useState(false);
 	const isFavorite = optimisticFavorite ?? defaultFavorite;
-
-	const imageUrl = imgError
-		? "https://placehold.co/400x300?text=Sin+imagen"
-		: lodging.imageUrls?.[0] || "https://placehold.co/400x300?text=Sin+imagen";
 
 	async function toggleFavorite(e) {
 		e.preventDefault();
@@ -59,14 +55,13 @@ export default function ProductCard({
 		>
 			<article className="hotel-card">
 				<div className="hotel-card-img-wrapper">
-					<img
-						src={imageUrl}
+					<LodgingImage
+						src={lodging.imageUrls?.[0]}
 						alt={lodging.name}
 						width="400"
 						height="300"
 						loading={imagePriority === "lazy" ? "lazy" : undefined}
 						fetchPriority={imagePriority === "high" ? "high" : undefined}
-						onError={() => setImgError(true)}
 					/>
 					{user && showFavoriteButton && (
 						<button

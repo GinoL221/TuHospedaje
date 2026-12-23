@@ -7,10 +7,9 @@ import {
 	ImageOff,
 } from "lucide-react";
 import GalleryModal from "../GalleryModal/GalleryModal";
+import LodgingImage from "../LodgingImage";
 import "./LodgingGallery.css";
 
-const FALLBACK_IMAGE = "https://placehold.co/800x600?text=Sin+imagen";
-const FALLBACK_THUMB = "https://placehold.co/400x300?text=Sin+imagen";
 const MOBILE_MEDIA_QUERY = "(max-width: 768px)";
 const DESKTOP_MEDIA_QUERY = "(min-width: 901px)";
 
@@ -210,15 +209,12 @@ export default function LodgingGallery({ images = [], name }) {
 							onClick={() => setIsModalOpen(true)}
 							aria-label="Abrir galería"
 						>
-							<img
+							<LodgingImage
 								src={previewImages[previewIndex]}
 								alt={`${name} - ${previewIndex + 1}`}
 								fetchPriority="high"
 								width="800"
 								height="600"
-								onError={(event) => {
-									event.currentTarget.src = FALLBACK_IMAGE;
-								}}
 							/>
 						</button>
 						{images.length > 1 && !isTabletContainer && (
@@ -278,16 +274,13 @@ export default function LodgingGallery({ images = [], name }) {
 											previewIndex === index + 1 ? "true" : undefined
 										}
 									>
-										<img
+										<LodgingImage
 											src={url}
 											alt={`${name} - ${index + 2}`}
 											loading="lazy"
 											fetchPriority="low"
 											width="400"
 											height="300"
-											onError={(event) => {
-												event.currentTarget.src = FALLBACK_THUMB;
-											}}
 										/>
 									</button>
 								))}

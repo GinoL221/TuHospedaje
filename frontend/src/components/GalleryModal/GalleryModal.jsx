@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import ModalDialog from "../ModalDialog/ModalDialog";
+import LodgingImage from "../LodgingImage";
 import "./GalleryModal.css";
 
 export default function GalleryModal({
@@ -48,8 +49,6 @@ export default function GalleryModal({
 		onNavigate((currentIndex + 1) % images.length);
 	}
 
-	const fallback = "https://placehold.co/800x600?text=Sin+imagen";
-
 	return (
 		<ModalDialog
 			className="gallery-modal"
@@ -80,12 +79,9 @@ export default function GalleryModal({
 			</button>
 
 			<div className="gallery-modal-image">
-				<img
+				<LodgingImage
 					src={images[currentIndex]}
 					alt={`${currentIndex + 1} de ${images.length}`}
-					onError={(e) => {
-						e.currentTarget.src = fallback;
-					}}
 				/>
 			</div>
 

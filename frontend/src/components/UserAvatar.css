@@ -1,0 +1,8 @@
+.user-avatar-initials {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--secondary);
+  color: var(--surface-on-dark-text);
+  font-weight: 600;
+}

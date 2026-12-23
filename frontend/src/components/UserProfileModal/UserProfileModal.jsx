@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { resendWelcomeEmail } from "../../services/authService";
 import ModalDialog from "../ModalDialog/ModalDialog";
+import UserAvatar from "../UserAvatar";
 import "./UserProfileModal.css";
 
 export default function UserProfileModal({ user, onClose }) {
@@ -70,14 +71,7 @@ export default function UserProfileModal({ user, onClose }) {
 			</button>
 
 			<div className="profile-modal-header">
-				<img
-					src={
-						user.imageUrl ||
-						`https://ui-avatars.com/api/?name=${encodeURIComponent(user.firstName)}&background=264653&color=fff&size=64`
-					}
-					alt={user.firstName}
-					className="profile-modal-avatar"
-				/>
+				<UserAvatar user={user} className="profile-modal-avatar" size={72} />
 				<h2 id={titleId}>
 					{user.firstName} {user.lastName}
 				</h2>

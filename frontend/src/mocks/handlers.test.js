@@ -27,9 +27,12 @@ describe("handlers de MSW (fallo cerrado)", () => {
 		).toBeUndefined();
 	});
 
-	it("no intercepta GET a img.icons8.com pero sí otros métodos", async () => {
-		const url = "https://img.icons8.com/ios-filled/50/ffffff/facebook.png";
-		expect(await resolve(url)).toBeUndefined();
-		expect((await resolve(url, "POST"))?.type).toBe("error");
+	it("bloquea todos los métodos a img.icons8.com", async () => {
+		for (const icon of ["facebook.png", "instagram-new.png"]) {
+			const url = `https://img.icons8.com/ios-filled/50/ffffff/${icon}`;
+			for (const method of ["GET", "POST"]) {
+				expect((await resolve(url, method))?.type).toBe("error");
+			}
+		}
 	});
 });

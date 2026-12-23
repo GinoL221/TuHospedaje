@@ -16,6 +16,66 @@ describe("UserProfileModal", () => {
 		vi.restoreAllMocks();
 	});
 
+	it("uses initials instead of a stored legacy avatar", () => {
+		render(
+			<UserProfileModal
+				user={{
+					...user,
+					imageUrl: "https://ui-avatars.com/api/?name=Carlos+Gomez",
+				}}
+				onClose={() => {}}
+			/>,
+		);
+		const avatar = screen.getByRole("img", { name: "Carlos" });
+		expect(avatar.tagName).toBe("SPAN");
+		expect(avatar).toHaveClass("user-avatar-initials");
+		expect(avatar).toHaveTextContent("CG");
+	});
+
+	it("uses local initials for a missing photo and recovers from a failed photo when its URL changes", () => {
+		const { rerender } = render(
+			<UserProfileModal user={user} onClose={() => {}} />,
+		);
+		let avatar = screen.getByRole("img", { name: "Carlos" });
+		expect(avatar.tagName).not.toBe("IMG");
+		expect(avatar).toHaveTextContent("CG");
+
+		rerender(
+			<UserProfileModal
+				user={{ ...user, imageUrl: "/first.jpg" }}
+				onClose={() => {}}
+			/>,
+		);
+		avatar = screen.getByRole("img", { name: "Carlos" });
+		expect(avatar).toHaveAttribute("src", "/first.jpg");
+		fireEvent.error(avatar);
+		avatar = screen.getByRole("img", { name: "Carlos" });
+		expect(avatar.tagName).not.toBe("IMG");
+		expect(avatar).toHaveTextContent("CG");
+		expect(document.querySelectorAll("img")).toHaveLength(0);
+
+		rerender(
+			<UserProfileModal
+				user={{ ...user, imageUrl: "/second.jpg" }}
+				onClose={() => {}}
+			/>,
+		);
+		expect(screen.getByRole("img", { name: "Carlos" })).toHaveAttribute(
+			"src",
+			"/second.jpg",
+		);
+		rerender(
+			<UserProfileModal
+				user={{ ...user, imageUrl: "/first.jpg" }}
+				onClose={() => {}}
+			/>,
+		);
+		expect(screen.getByRole("img", { name: "Carlos" })).toHaveAttribute(
+			"src",
+			"/first.jpg",
+		);
+	});
+
 	it("renders native modal dialog semantics with user information and without mutating body overflow", () => {
 		document.body.style.overflow = "scroll";
 		const { unmount } = render(

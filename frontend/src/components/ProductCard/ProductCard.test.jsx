@@ -6,6 +6,7 @@ import {
 	fireEvent,
 } from "../../test/test-utils";
 import { readFileSync } from "node:fs";
+import fallbackImage from "../../assets/images/lodging-fallback.svg";
 import ProductCard from "./ProductCard";
 import { addFavorite, removeFavorite } from "../../services/favoriteService";
 
@@ -162,10 +163,29 @@ describe("ProductCard - broken image fallback", () => {
 		const img = screen.getByRole("img", { name: "Cabaña del Lago" });
 		fireEvent.error(img);
 
-		expect(img).toHaveAttribute(
-			"src",
-			"https://placehold.co/400x300?text=Sin+imagen",
+		const fallback = img.getAttribute("src");
+		expect(fallback).toBe(fallbackImage);
+		const observer = new MutationObserver(() => {});
+		observer.observe(img, { attributes: true, attributeFilter: ["src"] });
+		fireEvent.error(img);
+		expect(observer.takeRecords()).toHaveLength(0);
+		expect(img).toHaveAttribute("src", fallback);
+		observer.disconnect();
+	});
+
+	it("recovers when the lodging photo URL changes and handles a missing photo locally", () => {
+		const { rerender } = renderProductCard();
+		fireEvent.error(screen.getByRole("img", { name: "Cabaña del Lago" }));
+		rerender(
+			<ProductCard lodging={{ ...lodgingFixture, imageUrls: ["/new.jpg"] }} />,
 		);
+		expect(
+			screen.getByRole("img", { name: "Cabaña del Lago" }),
+		).toHaveAttribute("src", "/new.jpg");
+		rerender(<ProductCard lodging={{ ...lodgingFixture, imageUrls: [] }} />);
+		expect(
+			screen.getByRole("img", { name: "Cabaña del Lago" }),
+		).toHaveAttribute("src", fallbackImage);
 	});
 });
 

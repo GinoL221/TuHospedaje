@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Menu, X } from "lucide-react";
 import { useAuth } from "../../hooks/useAuth";
 import UserProfileModal from "../UserProfileModal/UserProfileModal";
+import UserAvatar from "../UserAvatar";
 
 import logo from "../../assets/images/TuHospedaje_Isologotipo.png";
 
@@ -75,20 +76,7 @@ export default function Header() {
 	}, [menuOpen]);
 
 	const avatar = user && (
-		<img
-			src={
-				user.imageUrl ||
-				`https://ui-avatars.com/api/?name=${encodeURIComponent(user.firstName)}&background=264653&color=fff&size=36`
-			}
-			alt={user.firstName}
-			className="avatar"
-			width="36"
-			height="36"
-			onError={(e) => {
-				e.target.onerror = null;
-				e.target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(user.firstName)}&background=264653&color=fff&size=36`;
-			}}
-		/>
+		<UserAvatar user={user} className="avatar" size={36} />
 	);
 
 	return (

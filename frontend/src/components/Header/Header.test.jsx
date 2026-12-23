@@ -1,3 +1,4 @@
+import { fireEvent } from "@testing-library/react";
 import {
 	customRender,
 	makeAuthValue,
@@ -38,6 +39,63 @@ afterEach(() => {
 });
 
 describe("Header - authenticated user", () => {
+	it.each([
+		"https://ui-avatars.com/api/?name=Test+User",
+		"https://SUB.UI-AVATARS.COM/api/?name=Test+User",
+	])("ignores the legacy avatar host %s", (imageUrl) => {
+		customRender(<Header />, {
+			authValue: makeAuthValue({ user: { ...mockAdmin, imageUrl } }),
+		});
+		const avatar = screen.getByRole("img", { name: "Test" });
+		expect(avatar.tagName).toBe("SPAN");
+		expect(avatar).toHaveClass("user-avatar-initials");
+		expect(avatar).toHaveTextContent("TU");
+	});
+
+	it("preserves custom photos whose host only resembles the legacy host", () => {
+		const imageUrl = "https://ui-avatars.com.example.test/photo.jpg";
+		customRender(<Header />, {
+			authValue: makeAuthValue({ user: { ...mockAdmin, imageUrl } }),
+		});
+		expect(screen.getByRole("img", { name: "Test" })).toHaveAttribute(
+			"src",
+			imageUrl,
+		);
+	});
+	it("shows local initials without an avatar request when the photo is blank", () => {
+		customRender(<Header />, {
+			authValue: makeAuthValue({ user: { ...mockAdmin, imageUrl: "  " } }),
+		});
+
+		const avatar = screen.getByRole("img", { name: "Test" });
+		expect(avatar).toHaveTextContent("TU");
+		expect(avatar.tagName).not.toBe("IMG");
+		expect(avatar).toHaveClass("user-avatar-initials");
+		expect(avatar).not.toHaveAttribute("width");
+		expect(avatar).not.toHaveAttribute("height");
+	});
+
+	it("keeps the profile interaction after a photo fails", async () => {
+		const user = userEvent.setup();
+		customRender(<Header />, {
+			authValue: makeAuthValue({
+				user: { ...mockAdmin, role: "USER", imageUrl: "/photo.jpg" },
+			}),
+		});
+		const avatar = screen.getByRole("img", { name: "Test" });
+		expect(avatar).toHaveAttribute("src", "/photo.jpg");
+		fireEvent.error(avatar);
+		await user.click(
+			screen.getByRole("button", { name: "Ver perfil de Test" }),
+		);
+		expect(
+			screen.getByRole("dialog", { name: "Test User" }),
+		).toBeInTheDocument();
+		expect(screen.getAllByRole("img", { name: "Test" })[0]).toHaveTextContent(
+			"TU",
+		);
+	});
+
 	it("uses the official isologotype as the accessible home link", () => {
 		customRender(<Header />);
 
@@ -131,7 +189,11 @@ describe("Header - authenticated user", () => {
 	});
 
 	it("exposes the authenticated header styling hooks without loading an auth page", () => {
-		customRender(<Header />);
+		customRender(<Header />, {
+			authValue: makeAuthValue({
+				user: { ...mockAdmin, imageUrl: "/photo.jpg" },
+			}),
+		});
 
 		const avatar = screen.getByRole("img", { name: "Test" });
 		expect(avatar).toHaveClass("avatar");

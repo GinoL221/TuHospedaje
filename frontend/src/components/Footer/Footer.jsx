@@ -1,4 +1,6 @@
 import logo from "../../assets/images/TuHospedaje_Isologotipo.png";
+import facebookIcon from "../../assets/images/facebook.svg";
+import instagramIcon from "../../assets/images/instagram.svg";
 import WhatsAppButton from "../WhatsAppButton/WhatsAppButton";
 
 export default function Footer() {
@@ -21,7 +23,7 @@ export default function Footer() {
 				<nav className="footer-right" aria-label="Redes sociales">
 					<a href="https://facebook.com" target="_blank" rel="noreferrer">
 						<img
-							src="https://img.icons8.com/ios-filled/50/ffffff/facebook.png"
+							src={facebookIcon}
 							alt="Facebook"
 							width="24"
 							height="24"
@@ -30,7 +32,7 @@ export default function Footer() {
 					</a>
 					<a href="https://instagram.com" target="_blank" rel="noreferrer">
 						<img
-							src="https://img.icons8.com/ios-filled/50/ffffff/instagram-new.png"
+							src={instagramIcon}
 							alt="Instagram"
 							width="24"
 							height="24"

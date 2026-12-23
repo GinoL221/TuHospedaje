@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
+import fallbackImage from "../../assets/images/lodging-fallback.svg";
 import { act, render } from "@testing-library/react";
-import { screen, userEvent } from "../../test/test-utils";
+import { screen, userEvent, fireEvent } from "../../test/test-utils";
 import { afterEach, vi } from "vitest";
 import LodgingGallery from "./LodgingGallery";
 
@@ -17,6 +18,40 @@ const images = Array.from(
 );
 
 describe("LodgingGallery", () => {
+	it("keeps broken main and thumbnail images on a local fallback until their URLs change", () => {
+		const { rerender } = render(
+			<LodgingGallery images={images.slice(0, 2)} name="Casa" />,
+		);
+		const main = screen.getByRole("img", { name: "Casa - 1" });
+		const thumb = screen.getByRole("img", { name: "Casa - 2" });
+		fireEvent.error(main);
+		fireEvent.error(thumb);
+		const fallback = main.getAttribute("src");
+		expect(fallback).toBe(fallbackImage);
+		expect(thumb).toHaveAttribute("src", fallback);
+		const observer = new MutationObserver(() => {});
+		observer.observe(main, { attributes: true, attributeFilter: ["src"] });
+		observer.observe(thumb, { attributes: true, attributeFilter: ["src"] });
+		fireEvent.error(main);
+		fireEvent.error(thumb);
+		rerender(<LodgingGallery images={images.slice(0, 2)} name="Casa" />);
+		expect(observer.takeRecords()).toHaveLength(0);
+		observer.disconnect();
+		rerender(
+			<LodgingGallery
+				images={["/new-main.jpg", "/new-thumb.jpg"]}
+				name="Casa"
+			/>,
+		);
+		expect(screen.getByRole("img", { name: "Casa - 1" })).toHaveAttribute(
+			"src",
+			"/new-main.jpg",
+		);
+		expect(screen.getByRole("img", { name: "Casa - 2" })).toHaveAttribute(
+			"src",
+			"/new-thumb.jpg",
+		);
+	});
 	it("shows a five-image preview and opens all images from Ver más", async () => {
 		render(<LodgingGallery images={images} name="Cabaña del Lago" />);
 		const user = userEvent.setup();

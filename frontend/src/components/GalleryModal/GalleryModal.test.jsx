@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import fallbackImage from "../../assets/images/lodging-fallback.svg";
 import { resolve } from "node:path";
 import { screen, userEvent, fireEvent } from "../../test/test-utils";
 import { render } from "@testing-library/react";
@@ -22,6 +23,30 @@ function renderGalleryModal(overrides = {}) {
 }
 
 describe("GalleryModal", () => {
+	it("keeps a broken image on the local fallback and recovers on navigation", () => {
+		const props = {
+			images,
+			currentIndex: 0,
+			onClose: vi.fn(),
+			onNavigate: vi.fn(),
+		};
+		const { rerender } = render(<GalleryModal {...props} />);
+		const img = screen.getByRole("img", { name: "1 de 2" });
+		fireEvent.error(img);
+		const fallback = img.getAttribute("src");
+		expect(fallback).toBe(fallbackImage);
+		const observer = new MutationObserver(() => {});
+		observer.observe(img, { attributes: true, attributeFilter: ["src"] });
+		fireEvent.error(img);
+		rerender(<GalleryModal {...props} />);
+		expect(observer.takeRecords()).toHaveLength(0);
+		observer.disconnect();
+		rerender(<GalleryModal {...props} currentIndex={1} />);
+		expect(screen.getByRole("img", { name: "2 de 2" })).toHaveAttribute(
+			"src",
+			images[1],
+		);
+	});
 	it("keeps named controls while rendering decorative 24px Lucide icons", () => {
 		renderGalleryModal();
 
