@@ -276,6 +276,18 @@ jobs:
       - name: Pull Playwright container image
         run: docker pull "$PLAYWRIGHT_IMAGE"
 
+      - name: Verify login report privacy
+        if: matrix.browser == 'chromium'
+        run: |
+          docker run --rm --init --network none --shm-size 512m \
+            --user "$(id -u):$(id -g)" \
+            -v "$GITHUB_WORKSPACE/e2e:/workspace/e2e:ro" \
+            -w /workspace/e2e -e HOME=/tmp \
+            "$PLAYWRIGHT_IMAGE" \
+            node --test --test-concurrency=1 \
+            scripts/verify-cookie-auth-report.test.cjs \
+            scripts/verify-cookie-auth.test.cjs
+
       - name: Run e2e tests
         id: e2e-tests
         env:

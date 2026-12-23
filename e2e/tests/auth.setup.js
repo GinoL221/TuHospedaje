@@ -10,6 +10,9 @@ const {
   resolveUserCredentials,
 } = require('../fixtures/fixtures');
 
+const { protectLoginReports } = require('../fixtures/report-privacy');
+protectLoginReports(setup);
+
 fs.mkdirSync(AUTH_DIR, { recursive: true });
 
 setup('authenticate admin', async ({ page }) => {
@@ -20,7 +23,7 @@ setup('authenticate admin', async ({ page }) => {
   await loginPage.open('/login');
   await loginPage.login(email, password);
 
-  await expect(page).not.toHaveURL(/\/login$/);
+  await page.waitForURL(url => !/\/login$/.test(url.href));
   await page.goto('/admin');
   await expect(page.locator('[data-testid="admin-nav-dashboard"]')).toBeVisible();
 
@@ -40,7 +43,7 @@ setup('authenticate user', async ({ page }) => {
   await loginPage.open('/login');
   await loginPage.login(email, password);
 
-  await expect(page).not.toHaveURL(/\/login$/);
+  await page.waitForURL(url => !/\/login$/.test(url.href));
   await page.waitForURL('/');
 
   const cookies = await page.context().cookies();
