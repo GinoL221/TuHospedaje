@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import CalendarStep from "../../components/CalendarStep";
 import { useNavigate } from "react-router-dom";
 import DatePicker, { registerLocale } from "react-datepicker";
 import { es } from "date-fns/locale/es";
@@ -58,18 +59,22 @@ export default function SearchForm({
 		selectCity,
 	} = useCityAutocomplete(initialCity);
 
+	function closePicker(container, picker) {
+		container?.querySelector("input")?.focus({ preventScroll: true });
+		picker.current?.setOpen(false, true);
+	}
+
 	function handleDayEscape(event, picker) {
 		if (
 			event.key !== "Escape" ||
 			!event.target.closest(
-				".react-datepicker__day, .react-datepicker__navigation",
+				".react-datepicker__day, .react-datepicker__navigation, .calendar-close",
 			)
 		)
 			return;
 		event.preventDefault();
 		event.stopPropagation();
-		event.currentTarget.querySelector("input")?.focus({ preventScroll: true });
-		picker.current?.setOpen(false, true);
+		closePicker(event.currentTarget, picker);
 	}
 
 	function handleSearch(e) {
@@ -230,7 +235,14 @@ export default function SearchForm({
 								dateFormat="dd/MM/yyyy"
 								locale="es"
 								popperClassName="home-datepicker-popper"
-							/>
+							>
+								<CalendarStep
+									onClose={() =>
+										closePicker(checkInContainerRef.current, checkInPicker)
+									}
+									instruction="Elegí la entrada"
+								/>
+							</DatePicker>
 						</div>
 						<div
 							ref={checkOutContainerRef}
@@ -273,7 +285,14 @@ export default function SearchForm({
 								dateFormat="dd/MM/yyyy"
 								locale="es"
 								popperClassName="home-datepicker-popper"
-							/>
+							>
+								<CalendarStep
+									onClose={() =>
+										closePicker(checkOutContainerRef.current, checkOutPicker)
+									}
+									instruction="Elegí la salida"
+								/>
+							</DatePicker>
 						</div>
 						<button
 							type="submit"

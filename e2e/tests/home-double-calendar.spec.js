@@ -175,6 +175,27 @@ test('keeps writes, unknown APIs and external non-API resources blocked', async 
   expect(evidence.blockedResources.filter(url => url === externalURL)).toEqual([externalURL]);
 });
 
+test('keeps the mobile date step and close action in view for both fields', async ({ page, baseURL }) => {
+  if (!baseURL) throw new Error('Calendar test requires baseURL');
+  await page.setViewportSize({ width: 390, height: 844 });
+  const evidence = await mockHome(page, baseURL);
+  await page.goto('/');
+  for (const [field, step] of [['Check-in', 'Elegí la entrada'], ['Check-out', 'Elegí la salida']]) {
+    const input = page.getByRole('textbox', { name: field, exact: true });
+    await input.click();
+    const popup = page.locator('.home-datepicker-popper');
+    await popup.evaluate(el => { el.scrollTop = el.scrollHeight; });
+    await expect(popup.getByText(step)).toBeInViewport({ ratio: 1 });
+    const close = popup.getByRole('button', { name: 'Cerrar calendario' });
+    await expect(close).toBeInViewport({ ratio: 1 });
+    await close.click();
+    await expect(input).toBeFocused();
+    await expect(popup).toBeHidden();
+  }
+  expect(evidence.searches).toEqual([]);
+  expect(evidence.writes).toEqual([]);
+});
+
 test('restores stable focus to each date field after Escape', async ({ page, baseURL }) => {
   if (baseURL === undefined) throw new Error('Calendar test requires baseURL');
   const evidence = await mockHome(page, baseURL);

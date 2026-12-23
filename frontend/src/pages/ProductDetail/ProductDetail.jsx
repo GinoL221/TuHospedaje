@@ -168,6 +168,7 @@ export default function ProductDetail() {
 					<aside className="detail-aside-booking">
 						<BookingSection
 							lodgingId={id}
+							lodgingName={lodging.name}
 							pricePerNight={lodging.pricePerNight}
 							user={user}
 							booking={booking}

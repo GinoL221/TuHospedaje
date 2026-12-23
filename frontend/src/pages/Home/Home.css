@@ -156,6 +156,9 @@ main.home {
 }
 
 /* Home calendar popup */
+.home .react-datepicker__children-container {
+  display: none;
+}
 .home .react-datepicker-popper {
   z-index: 20;
   max-width: calc(100vw - 32px);
@@ -710,6 +713,26 @@ main.home {
   padding: 0 8px;
 }
 
+.search-recovery {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  padding-block: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--border-subtle);
+}
+.search-recovery p {
+  margin: 0;
+}
+.search-recovery a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--secondary);
+  font-weight: 600;
+  text-underline-offset: 4px;
+}
+
 /* Horizontal comparison rows only for filtered results. */
 .search-results .section-header h2 {
   font-size: 48px;
@@ -746,6 +769,18 @@ main.home {
 @media (max-width: 960px) {
   .search-results .hotel-card-img-wrapper img {
     max-height: 240px;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 960px) {
+  .search-results .hotel-card {
+    grid-template-columns: 35% minmax(0, 1fr);
+  }
+  .search-results .hotel-card-body {
+    padding: var(--space-3) 0 var(--space-3) var(--space-3);
+  }
+  .search-results .nightly-rate {
+    font-size: 0.9375rem;
   }
 }
 
@@ -790,8 +825,27 @@ main.home {
   .btn-search {
     grid-column: 1/-1;
   }
+  .search:not(.search-postcard) h1 {
+    font-size: 1.5rem;
+    margin-bottom: var(--space-2);
+  }
+  .search:not(.search-postcard) .search-subtitle {
+    display: none;
+  }
+  .home:has(.search:not(.search-postcard)) {
+    gap: var(--space-2);
+  }
+  .search:not(.search-postcard) + .destination-links {
+    margin-top: 0;
+  }
   .search-results .section-header h2 {
-    font-size: 36px;
+    font-size: 1.375rem;
+  }
+  .search-results .section-header {
+    margin-bottom: var(--space-1);
+  }
+  .search-results > p {
+    margin-block: 0 var(--space-2);
   }
   .search-results .hotel-list {
     grid-template-columns: minmax(0, 1fr);
@@ -853,6 +907,15 @@ main.home {
     width: 100%;
   }
 
+  .home .react-datepicker {
+    overflow: clip;
+  }
+  .home .react-datepicker__children-container {
+    display: contents;
+  }
+  .home .react-datepicker__navigation {
+    top: 52px;
+  }
   .home .react-datepicker__month-container {
     width: 100%;
   }

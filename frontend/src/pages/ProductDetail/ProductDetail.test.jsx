@@ -102,6 +102,8 @@ function LoginSentinel() {
 	return (
 		<div data-testid="login-sentinel">
 			login page, from: {location.state?.from?.pathname ?? "none"}
+			{location.state?.lodgingName &&
+				`, alojamiento: ${location.state.lodgingName}`}
 			{location.state?.message && `, message: ${location.state.message}`}
 		</div>
 	);
@@ -322,6 +324,9 @@ describe("ProductDetail - useAuth integration for the reserve CTA", () => {
 		expect(await screen.findByTestId("login-sentinel")).toHaveTextContent(
 			"message: Para reservar necesitás iniciar sesión. Si no tenés cuenta, registrate.",
 		);
+		expect(screen.getByTestId("login-sentinel")).toHaveTextContent(
+			"alojamiento: Cabaña del Lago",
+		);
 	});
 
 	it("disables the reserve button for a logged-in user until both dates are selected", async () => {
@@ -461,6 +466,8 @@ describe("ProductDetail - S17 typed dates", { timeout: 15000 }, () => {
 		await waitFor(() =>
 			expect(screen.getByRole("button", { name: "Reservar" })).toBeEnabled(),
 		);
+		expect(screen.getByText("5 noches seleccionadas")).toBeInTheDocument();
+		expect(screen.queryByText("Elegí la salida")).not.toBeInTheDocument();
 		expect(screen.getByText(/Total estimado:/)).toHaveTextContent("5 noches");
 		expect(screen.getByText(/Total estimado:/)).toHaveTextContent("$500");
 		expect(getAvailability).toHaveBeenLastCalledWith(
@@ -961,7 +968,8 @@ describe("ProductDetail - navigation to booking", () => {
 		await user.click(checkoutBoundary);
 
 		expect(screen.getByLabelText("Check-out")).toHaveValue("16/07/2026");
-		expect(screen.getByText(/Total estimado:/)).toHaveTextContent("1 noches");
+		expect(screen.getByText("1 noche seleccionada")).toBeInTheDocument();
+		expect(screen.getByText(/Total estimado:/)).toHaveTextContent("(1 noche)");
 		expect(screen.getByRole("button", { name: "Reservar" })).toBeEnabled();
 	});
 

@@ -49,6 +49,40 @@
   text-decoration: line-through;
 }
 
+.calendar-step {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .calendar-step {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    order: -1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-inline: var(--space-3);
+    background: var(--surface-raised);
+    color: var(--secondary);
+    font-size: 1rem;
+  }
+  .calendar-close {
+    min-height: 44px;
+    min-width: 72px;
+    border: none;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+  .home-datepicker-popper,
+  .product-datepicker-popper {
+    scroll-padding-top: 44px;
+  }
+}
+
 /* Mobile: screens < 480px */
 @media (max-width: 480px) {
   .react-datepicker {

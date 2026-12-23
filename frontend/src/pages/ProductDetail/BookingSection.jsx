@@ -5,6 +5,7 @@ import AvailabilityCalendar from "./AvailabilityCalendar";
 
 export default function BookingSection({
 	lodgingId: id,
+	lodgingName,
 	pricePerNight,
 	user,
 	booking,
@@ -96,7 +97,7 @@ export default function BookingSection({
 			{nights > 0 && !hasDateDraft && (
 				<p className="total-estimate">
 					Total estimado: <strong>{formatPesos(total)}</strong> ({nights}{" "}
-					noches)
+					{nights === 1 ? "noche" : "noches"})
 				</p>
 			)}
 
@@ -125,6 +126,7 @@ export default function BookingSection({
 					<Link
 						to="/login"
 						state={{
+							lodgingName,
 							from: {
 								pathname: location.pathname,
 								search: location.search,

@@ -276,9 +276,12 @@ describe("RegisterPage - duplicate email error", () => {
 		await fillForm(user);
 		await user.click(screen.getByRole("button", { name: "Crear cuenta" }));
 
-		expect(
-			await screen.findByText("Ese email ya está registrado"),
-		).toBeInTheDocument();
+		expect(await screen.findByRole("alert")).toHaveTextContent(
+			"Ese email ya está registrado",
+		);
+		expect(getInput("email")).toHaveAccessibleDescription(
+			"Ese email ya está registrado",
+		);
 		expect(getInput("email")).toHaveClass("input-error");
 	});
 });

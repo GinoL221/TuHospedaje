@@ -138,6 +138,9 @@ export default function Home() {
 		});
 	}
 
+	const noMatches =
+		!searchRequestError && visibleSearchResults?.totalItems === 0;
+
 	return (
 		<main className="home page-container">
 			{showWelcomeBanner && user && (
@@ -190,6 +193,12 @@ export default function Home() {
 							{visibleSearchResults.totalItems ?? 0} resultados de{" "}
 							{visibleSearchResults.catalogItems ?? 0} alojamientos
 						</p>
+						{noMatches && (
+							<div className="search-recovery">
+								<p>Probá con otra ciudad o cambiá las fechas.</p>
+								<Link to="/">Limpiar búsqueda</Link>
+							</div>
+						)}
 						{visibleSearchResults.lodgings?.length > 0 && (
 							<div className="hotel-list">
 								{visibleSearchResults.lodgings.map((lodging, index) => (
@@ -235,6 +244,9 @@ export default function Home() {
 						<span>Actualizar recomendaciones</span>
 					</button>
 				</div>
+				{noMatches && lodgings.length > 0 && (
+					<p>Las recomendaciones no usan los filtros de tu búsqueda.</p>
+				)}
 				{recStatus === "loading" && (
 					<p className="recommendations-status" role="status">
 						Cargando recomendaciones...

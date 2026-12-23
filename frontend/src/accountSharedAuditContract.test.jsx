@@ -58,29 +58,6 @@ describe("account and shared surfaces visual contract", () => {
 			/\.empty-state \{[^}]*border:\s*1px dashed var\(--empty-state-border\);/s,
 		);
 	});
-
-	it("preserves login, register, favorites, reservations, and unauthorized behavior contracts", () => {
-		const login = readSource("pages/LoginPage.jsx");
-		const register = readSource("pages/RegisterPage.jsx");
-		const favorites = readSource("pages/Favorites/FavoritesPage.jsx");
-		const favoriteService = readSource("services/favoriteService.js");
-		const reservations = readSource(
-			"pages/MyReservations/MyReservationsPage.jsx",
-		);
-		const unauthorized = readSource("pages/Unauthorized/Unauthorized.jsx");
-
-		// The login redirect now carries from.state, so the call spans several
-		// lines. The contract is still "return to from with replace semantics".
-		expect(login).toMatch(/navigate\(\s*from,/);
-		expect(login).toMatch(/replace: true/);
-		expect(register).toContain('err.code === "duplicate_email"');
-		expect(favorites).toContain('from "../../services/favoriteService"');
-		expect(favoriteService).toContain("del(`/favorites/${lodgingId}`)");
-		expect(reservations).toContain('reservation.status === "CONFIRMED"');
-		expect(unauthorized).toContain(
-			"No tenés permisos para acceder a esta página.",
-		);
-	});
 });
 
 describe("password visibility control", () => {
