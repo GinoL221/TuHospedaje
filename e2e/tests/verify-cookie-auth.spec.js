@@ -33,13 +33,8 @@ async function loginViaUI(page) {
   await page.waitForURL(`${FRONTEND}/`);
 }
 
-test.use({ trace: 'off', screenshot: 'off', video: 'off' });
-test.afterEach(async ({ page }) => {
-  // Clear a controlled value restored by a failed login before error snapshots.
-  await page.locator('input[name="password"]').evaluateAll(inputs => {
-    for (const input of inputs) input.value = '';
-  });
-});
+const { protectLoginReports } = require('../fixtures/report-privacy');
+protectLoginReports(test);
 
 test.describe('jwt-cookie-storage — browser verification', () => {
 

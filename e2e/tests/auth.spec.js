@@ -1,5 +1,8 @@
 // @ts-check
 const { test, expect } = require('../fixtures/fixtures');
+const { protectLoginReports } = require('../fixtures/report-privacy');
+
+protectLoginReports(test);
 
 test.describe('Auth flow', () => {
   test.skip(!process.env.TEST_USER_EMAIL, 'Set TEST_USER_EMAIL and TEST_USER_PASSWORD in .env');

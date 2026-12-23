@@ -35,7 +35,7 @@ class LoginPage extends BasePage {
     try {
       await this.click(this.submitButton);
     } finally {
-      // Failed logins remain on the form; clear it before failure snapshots.
+      // Clear the visible value; callers also protect reports against restoration.
       await this.passwordInput.evaluateAll(inputs => { for (const input of inputs) input.value = ''; });
     }
   }

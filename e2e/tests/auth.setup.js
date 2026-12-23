@@ -10,15 +10,8 @@ const {
   resolveUserCredentials,
 } = require('../fixtures/fixtures');
 
-// Authentication requests and DOM snapshots contain credentials. Keep this
-// restriction local to the two setup tests, not the rest of the suite.
-setup.use({ trace: 'off', screenshot: 'off', video: 'off' });
-setup.afterEach(async ({ page }) => {
-  // A failed React login can restore its controlled value after submission.
-  await page.locator('input[name="password"]').evaluateAll(inputs => {
-    for (const input of inputs) input.value = '';
-  });
-});
+const { protectLoginReports } = require('../fixtures/report-privacy');
+protectLoginReports(setup);
 
 fs.mkdirSync(AUTH_DIR, { recursive: true });
 

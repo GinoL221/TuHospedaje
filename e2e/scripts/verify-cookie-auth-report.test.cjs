@@ -13,7 +13,7 @@ const [password, access, xsrf] = [randomUUID(), randomUUID(), randomUUID()];
 const markers = [password, access, xsrf];
 const files = [
   'package.json', 'playwright.config.js', 'tests/verify-cookie-auth.spec.js',
-  'tests/auth.setup.js', 'fixtures/fixtures.js', 'pages/BasePage.js',
+  'tests/auth.setup.js', 'tests/auth.spec.js', 'tests/mobile-shell.spec.js', 'tests/mobile-admin-privacy.spec.js', 'fixtures/fixtures.js', 'fixtures/report-privacy.js', 'pages/BasePage.js',
   'pages/LoginPage.js', 'pages/HomePage.js', 'pages/RegisterPage.js',
 ];
 
@@ -23,7 +23,7 @@ const http = require('node:http');
 const fs = require('node:fs');
 const html = \`<!doctype html><form><input name="email"><input name="password" type="password"><button type="submit">Login</button></form><script>
 const form = document.querySelector('form');
-form.onsubmit = async e => { e.preventDefault(); const submittedPassword = form.password.value; const r = await fetch('/api/auth/login', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({password:submittedPassword})}); if(r.ok) { history.replaceState(null,'','/'); document.body.innerHTML='<button>Cerrar sesión</button>'; } else { setTimeout(() => { form.password.value = submittedPassword; }, 50); } };
+form.onsubmit = async e => { e.preventDefault(); const submittedPassword = form.password.value; const r = await fetch('/api/auth/login', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({password:submittedPassword})}); if(r.ok) { history.replaceState(null,'','/'); document.body.innerHTML='<nav>Admin</nav><button>Cerrar sesión</button>'; } else { setTimeout(() => { form.password.value = submittedPassword; }, 50); } };
 </script>\`;
 http.createServer((req,res) => {
  let data=''; req.on('data', d => data += d); req.on('end', () => {
@@ -38,7 +38,10 @@ http.createServer((req,res) => {
   if(req.url==='/api/auth/logout') return json(204,null,{'Set-Cookie':'ACCESS_TOKEN=; Path=/; Max-Age=0; HttpOnly'});
   if(req.url.startsWith('/api/favorites')) return json(403,{});
   res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});
-  res.end(req.url==='/login' ? html : req.url==='/admin' ? '<div data-testid="admin-nav-dashboard">Admin</div>' : '<button>Cerrar sesión</button><script>setTimeout(() => fetch("/api/auth/me"), 50)</script>');
+  if(req.url==='/login') return res.end(html);
+  if(req.url==='/admin') return res.end('<div data-testid="admin-nav-dashboard">Admin</div>');
+  if(decodeURI(req.url)==='/administración') return res.end('<div class="admin-mobile-block" role="status"><h2 tabindex="-1">Panel no disponible en móvil</h2></div><script>document.querySelector("h2").focus()</script>');
+  res.end('<button>Cerrar sesión</button><script>setTimeout(() => fetch("/api/auth/me"), 50)</script>');
  });
 }).listen(0,'127.0.0.1',function(){fs.writeFileSync(process.env.PORT_FILE,String(this.address().port));});
 `;
@@ -90,14 +93,34 @@ async function probe(kind, rejected) {
     assert.ok(fs.existsSync(env.PORT_FILE), 'synthetic server did not start');
     env.BASE_URL = `http://127.0.0.1:${fs.readFileSync(env.PORT_FILE, 'utf8')}`;
     env.API_BASE_URL = env.BASE_URL;
-    const args = [require.resolve('@playwright/test/cli'), 'test', kind === 'cookie' ? 'verify-cookie-auth.spec.js' : 'auth.setup.js',
-      `--project=${kind === 'cookie' ? 'chromium' : 'setup'}`, '--no-deps', '--workers=1', '--retries=0', '--timeout=3500'];
-    if (kind !== 'cookie') args.push('--grep', `authenticate ${kind}`);
+    if (kind === 'collection') {
+      env.E2E_ENABLE_WEBKIT = '1';
+      const run = spawnSync(process.execPath, [require.resolve('@playwright/test/cli'), 'test',
+        'mobile-admin-privacy.spec.js', '--list', '--project=mobile-chromium',
+        '--project=mobile-webkit', '--project=chromium', '--project=firefox', '--no-deps'],
+      { cwd: dir, env, encoding: 'utf8', timeout: 60000 });
+      assert.ifError(run.error);
+      assert.equal(run.status, 0, run.stderr);
+      assert.match(run.stdout, /\[mobile-chromium\].*shows an accessible, focused unavailable message/);
+      assert.match(run.stdout, /\[mobile-webkit\].*shows an accessible, focused unavailable message/);
+      assert.doesNotMatch(run.stdout, /\[(chromium|firefox)\].*shows an accessible, focused unavailable message/);
+      assert.match(run.stdout, /Total: 2 tests/);
+      return;
+    }
+    const specs = { cookie: 'verify-cookie-auth.spec.js', admin: 'auth.setup.js', user: 'auth.setup.js', auth: 'auth.spec.js', mobile: 'mobile-admin-privacy.spec.js', unrelated: 'mobile-shell.spec.js' };
+    const projects = { cookie: 'chromium', admin: 'setup', user: 'setup', auth: 'chromium', mobile: 'mobile-chromium', unrelated: 'mobile-chromium' };
+    const args = [require.resolve('@playwright/test/cli'), 'test', specs[kind],
+      `--project=${projects[kind]}`, '--no-deps', '--workers=1', '--retries=0', '--timeout=3500'];
+    if (kind === 'admin' || kind === 'user') args.push('--grep', `authenticate ${kind}`);
+    if (kind === 'auth') args.push('--grep', 'login with valid credentials');
+    if (kind === 'mobile') args.push('--grep', 'shows an accessible, focused unavailable message');
+    if (kind === 'unrelated') args.push('--grep', 'opens an accessible menu');
     const run = spawnSync(process.execPath, args, { cwd: dir, env, encoding: 'utf8', timeout: 60000 });
     assert.ifError(run.error);
     assert.equal(run.status, rejected ? 1 : 0, `unexpected Playwright exit for ${kind}/${rejected}`);
     const logins = fs.existsSync(env.LOGIN_LOG) ? fs.readFileSync(env.LOGIN_LOG, 'utf8').trim().split('\n').length : 0;
-    assert.equal(logins, kind === 'cookie' ? 4 : 1, 'all expected logins must submit the synthetic password');
+    const expectedLogins = { cookie: 4, unrelated: 0 };
+    assert.equal(logins, expectedLogins[kind] ?? 1, `unexpected login count: ${markers.reduce((text, marker) => text.replaceAll(marker, '[redacted]'), run.stdout + run.stderr)}`);
     assert.ok(!markers.some(value => (run.stdout + run.stderr).includes(value)), 'credential appeared in console output');
     assert.ok(fs.existsSync(path.join(dir, 'playwright-report', 'index.html')), 'HTML report missing');
     if (rejected) {
@@ -106,6 +129,13 @@ async function probe(kind, rejected) {
         return entry.isDirectory() ? findContexts(p) : entry.name === 'error-context.md' ? [p] : [];
       });
       assert.ok(findContexts(path.join(dir, 'test-results')).length, 'failure error context missing');
+      if (kind === 'unrelated') {
+        const hasTrace = directory => fs.readdirSync(directory, { withFileTypes: true }).some(entry => {
+          const p = path.join(directory, entry.name);
+          return entry.isDirectory() ? hasTrace(p) : entry.name === 'trace.zip';
+        });
+        assert.ok(hasTrace(path.join(dir, 'test-results')), 'unrelated mobile test must retain its failure trace');
+      }
     }
     const scan = spawnSync('python3', ['-I', path.join(dir, 'scan.py'), dir, ...markers], { encoding: 'utf8' });
     assert.ifError(scan.error);
@@ -115,6 +145,22 @@ async function probe(kind, rejected) {
     fs.rmSync(dir, { recursive: true, force: true });
   }
 }
+
+for (const kind of ['auth', 'mobile']) {
+  for (const rejected of [false, true]) {
+    test(`${kind} ${rejected ? 'rejected' : 'successful'} login keeps password out of real reports`, async () => {
+      await probe(kind, rejected);
+    });
+  }
+}
+
+test('mobile admin test is collected only by mobile projects', async () => {
+  await probe('collection', false);
+});
+
+test('unrelated mobile failure retains its trace', async () => {
+  await probe('unrelated', true);
+});
 
 for (const kind of ['cookie', 'admin', 'user']) {
   for (const rejected of [false, true]) {
