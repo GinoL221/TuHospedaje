@@ -51,6 +51,20 @@ function canCancel(reservation) {
 	);
 }
 
+const CHECKING_CANCELLATION = "Comprobando si la reserva se canceló…";
+const UNCONFIRMED_CANCELLATION =
+	"No pudimos confirmar si la reserva se canceló. Comprobá el estado antes de volver a intentar.";
+const STILL_CONFIRMED =
+	"La cancelación no se completó: la reserva sigue confirmada. Podés volver a intentar.";
+
+// Only a 4xx proves that the server refused. After a lost, late, unreadable or
+// 5xx answer the reservation may already be cancelled.
+function isUncertainResult(error) {
+	if (error.staleResponse) return true;
+	if (error.status === undefined) return Boolean(error.cause);
+	return error.status < 400 || error.status >= 500;
+}
+
 export default function MyReservationsPage() {
 	useDocumentTitle("Mis reservas");
 	const [reservations, setReservations] = useState([]);
@@ -61,12 +75,50 @@ export default function MyReservationsPage() {
 	const [cancellationErrors, setCancellationErrors] = useState({});
 	const [cancelTarget, setCancelTarget] = useState(null);
 
-	useEffect(() => {
-		getMyReservations()
+	function loadReservations() {
+		return getMyReservations()
 			.then(setReservations)
 			.catch((err) => setError(err.message))
 			.finally(() => setLoading(false));
+	}
+
+	useEffect(() => {
+		loadReservations();
 	}, []);
+
+	function retryLoad() {
+		setError("");
+		setLoading(true);
+		loadReservations();
+	}
+
+	function showCancellationError(id, message) {
+		setCancellationErrors((current) => ({ ...current, [id]: message }));
+	}
+
+	async function checkCancellation(id) {
+		showCancellationError(id, CHECKING_CANCELLATION);
+		let latest;
+		try {
+			latest = (await getMyReservations()).find((item) => item.id === id);
+		} catch {
+			// The result stays unknown; the guest can check again.
+		}
+		// A newer attempt reports its own result.
+		if (pendingIdsRef.current.has(id)) return;
+		if (latest) {
+			// A cancellation is final, so an older answer must not undo it.
+			setReservations((current) =>
+				current.map((item) =>
+					item.id === id && item.status !== "CANCELLED" ? latest : item,
+				),
+			);
+		}
+		showCancellationError(
+			id,
+			latest ? STILL_CONFIRMED : UNCONFIRMED_CANCELLATION,
+		);
+	}
 
 	function handleCancelRequest(reservation) {
 		if (pendingIdsRef.current.has(reservation.id)) return;
@@ -79,23 +131,27 @@ export default function MyReservationsPage() {
 
 		pendingIdsRef.current.add(reservation.id);
 		setPendingIds(new Set(pendingIdsRef.current));
-		setCancellationErrors((current) => ({ ...current, [reservation.id]: "" }));
+		showCancellationError(reservation.id, "");
+		let uncertain = false;
 		try {
 			const cancelled = await cancelReservation(reservation.id);
 			setReservations((current) =>
 				current.map((item) => (item.id === reservation.id ? cancelled : item)),
 			);
 		} catch (err) {
-			setCancellationErrors((current) => ({
-				...current,
-				[reservation.id]:
+			uncertain = isUncertainResult(err);
+			if (!uncertain)
+				showCancellationError(
+					reservation.id,
 					err.message || "No se pudo cancelar. Intentá nuevamente.",
-			}));
+				);
 		} finally {
 			pendingIdsRef.current.delete(reservation.id);
 			setPendingIds(new Set(pendingIdsRef.current));
 			setCancelTarget(null);
 		}
+		// Not awaited: the dialog stays locked until this handler settles.
+		if (uncertain) checkCancellation(reservation.id);
 	}
 
 	if (loading) {
@@ -118,7 +174,18 @@ export default function MyReservationsPage() {
 				)}
 			</div>
 
-			{error && <p className="error">{error}</p>}
+			{error && (
+				<div role="alert">
+					<p className="error">{error}</p>
+					<button
+						type="button"
+						className="reservations-back"
+						onClick={retryLoad}
+					>
+						Reintentar
+					</button>
+				</div>
+			)}
 
 			{!error && reservations.length === 0 ? (
 				<div className="reservations-empty">
@@ -209,6 +276,15 @@ export default function MyReservationsPage() {
 											<p className="reservation-cancel-error" role="alert">
 												{cancellationErrors[r.id]}
 											</p>
+										)}
+										{cancellationErrors[r.id] === UNCONFIRMED_CANCELLATION && (
+											<button
+												type="button"
+												className="reservations-back reservation-check"
+												onClick={() => checkCancellation(r.id)}
+											>
+												Comprobar estado
+											</button>
 										)}
 									</div>
 								)}

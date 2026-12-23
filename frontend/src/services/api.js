@@ -250,7 +250,11 @@ async function request(
 		try {
 			parsed = JSON.parse(body);
 		} catch {
-			if (res.ok) throw new Error(INVALID_RESPONSE_MESSAGE);
+			if (res.ok) {
+				const error = new Error(INVALID_RESPONSE_MESSAGE);
+				error.status = res.status;
+				throw error;
+			}
 		}
 	}
 

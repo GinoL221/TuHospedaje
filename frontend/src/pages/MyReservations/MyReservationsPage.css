@@ -196,6 +196,10 @@
   margin: 8px 0 0;
 }
 
+.reservation-check {
+  margin-top: 8px;
+}
+
 /* --- EMPTY STATE --- */
 .reservations-empty {
   display: flex;
@@ -223,6 +227,7 @@
   font-weight: 600;
   font-size: 0.88rem;
   text-decoration: none;
+  cursor: pointer;
   transition:
     background-color var(--transition),
     color var(--transition);
