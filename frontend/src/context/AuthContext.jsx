@@ -104,20 +104,25 @@ export function AuthProvider({ children }) {
 	}, [location]);
 
 	const logout = async () => {
+		const confirmed = sessionStatusRef.current === "authenticated";
 		invalidateSessionCheck();
 		const generation = authGeneration.current;
 		interactiveGeneration.current = generation;
 		setLogoutError(null);
 		try {
-			await logoutRequest();
+			await logoutRequest({ confirmed });
 			// Each successful answer rewrites the cookies, so the last one to
 			// arrive wins, and session checks already running are obsolete.
 			if (mounted.current) {
 				discardSessionChecks();
+				setLogoutError(null);
 				publish(null, "unauthenticated");
 			}
 		} catch (error) {
-			if (mounted.current && generation === authGeneration.current)
+			if (
+				mounted.current &&
+				(confirmed || generation === authGeneration.current)
+			)
 				setLogoutError(error.message);
 			throw error;
 		} finally {
@@ -169,6 +174,7 @@ export function AuthProvider({ children }) {
 			const data = await request();
 			confirmed = true;
 			if (mounted.current) {
+				setLogoutError(null);
 				discardSessionChecks();
 				publish(data, "authenticated");
 			}

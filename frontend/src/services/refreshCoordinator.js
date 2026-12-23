@@ -1,4 +1,9 @@
 import { post } from "./api";
+import {
+	isCurrentSession,
+	sessionSnapshot,
+	trackRefresh,
+} from "./sessionTransitions";
 
 // Module-scoped single-flight promise: as long as a refresh is in progress,
 // every concurrent 401 coalesces onto this SAME promise instead of firing
@@ -18,9 +23,14 @@ export function ensureRefreshed({ notifyOnFailure = true } = {}) {
 		shouldNotifyOnFailure = true;
 	}
 	if (!inFlightRefresh) {
+		const snapshot = sessionSnapshot(true);
 		inFlightRefresh = post("/auth/refresh")
 			.catch((error) => {
-				if (shouldNotifyOnFailure && error?.status === 401) {
+				if (
+					shouldNotifyOnFailure &&
+					error?.status === 401 &&
+					isCurrentSession(snapshot)
+				) {
 					window.dispatchEvent(new CustomEvent("auth:unauthorized"));
 				}
 				throw error;
@@ -29,6 +39,7 @@ export function ensureRefreshed({ notifyOnFailure = true } = {}) {
 				inFlightRefresh = null;
 				shouldNotifyOnFailure = false;
 			});
+		trackRefresh(inFlightRefresh);
 	}
 	return inFlightRefresh;
 }

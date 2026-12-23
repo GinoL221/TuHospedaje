@@ -1,3 +1,4 @@
+import * as transitions from "../services/sessionTransitions";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { AuthProvider } from "./AuthContext";
@@ -45,6 +46,13 @@ function mount() {
 		</MemoryRouter>,
 	);
 }
+// Exercise the provider independently of HTTP serialization. These response
+// orders are deliberately impossible with the transition queue enabled.
+function allowOutOfOrderResponses() {
+	vi.spyOn(transitions, "transitionSession").mockImplementation((action) =>
+		action(),
+	);
+}
 function setup(responses) {
 	const fetch = vi.fn().mockImplementation(() => {
 		const next = responses.shift();
@@ -63,6 +71,7 @@ beforeEach(() => {
 		"XSRF-TOKEN=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
 });
 afterEach(() => {
+	vi.restoreAllMocks();
 	vi.unstubAllGlobals();
 	document.cookie =
 		"XSRF-TOKEN=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
@@ -231,6 +240,7 @@ describe("session bootstrap and retry", () => {
 		},
 	);
 	it("signs out when a logout is confirmed after an unauthorized event and newer login", async () => {
+		allowOutOfOrderResponses();
 		let resolveLogout;
 		setup([
 			response(500),
@@ -434,6 +444,7 @@ describe("sign-in confirmed after a newer logout", () => {
 	])(
 		"shows the user when %s succeeds after a logout %s",
 		async (action, logoutStatus) => {
+			allowOutOfOrderResponses();
 			document.cookie = "XSRF-TOKEN=ready; path=/";
 			const other = { ...user, email: "other@example.com" };
 			let resolveSignIn;
@@ -463,6 +474,7 @@ describe("sign-in confirmed after a newer logout", () => {
 });
 
 it("ignores a session retry that answers after a confirmed logout", async () => {
+	allowOutOfOrderResponses();
 	document.cookie = "XSRF-TOKEN=ready; path=/";
 	let resolveLogout;
 	let resolveCheck;
@@ -512,6 +524,7 @@ describe("session checks around confirmed actions", () => {
 	])(
 		"keeps a confirmed %s when an older retry answers %s",
 		async (action, checkStatus) => {
+			allowOutOfOrderResponses();
 			document.cookie = "XSRF-TOKEN=ready; path=/";
 			const other = { ...user, email: "other@example.com" };
 			const [signIn, resolveSignIn] = deferred();
@@ -549,8 +562,8 @@ describe("session checks around confirmed actions", () => {
 			response(204),
 			first,
 			signIn,
-			last,
 			response(204),
+			last,
 		]);
 		mount();
 		await status("authenticated");
@@ -578,3 +591,47 @@ describe("session checks around confirmed actions", () => {
 		},
 	);
 });
+
+it.each(
+	["login", "register"].flatMap((action) =>
+		[204, 503].map((code) => [action, code]),
+	),
+)(
+	"sends logout after %s and its CSRF check (logout %s)",
+	async (action, code) => {
+		document.cookie = "XSRF-TOKEN=ready; path=/";
+		let finish, csrf;
+		const other = { ...user, email: "new@example.test" };
+		const fetch = setup([
+			response(200, user),
+			response(204),
+			() =>
+				new Promise((r) => {
+					finish = r;
+				}),
+			() =>
+				new Promise((r) => {
+					csrf = r;
+				}),
+			response(code, { error: "logout failed" }),
+		]);
+		mount();
+		await status("authenticated");
+		await act(async () => screen.getByText(action).click());
+		await act(async () => screen.getByText("logout").click());
+		expect(fetch).toHaveBeenCalledTimes(3);
+		await act(async () => finish(response(200, other)));
+		expect(fetch).toHaveBeenCalledTimes(4);
+		expect(fetch.mock.calls[3][0]).toMatch(/csrf$/);
+		await act(async () => csrf(response(204)));
+		expect(fetch).toHaveBeenCalledTimes(5);
+		expect(fetch.mock.calls[4][0]).toMatch(/auth\/logout$/);
+		await status(code === 204 ? "unauthenticated" : "authenticated");
+		expect(screen.getByTestId("user").textContent).toBe(
+			code === 204 ? "none" : other.email,
+		);
+		expect(screen.getByTestId("logout-error").textContent).toBe(
+			code === 204 ? "" : "logout failed",
+		);
+	},
+);
