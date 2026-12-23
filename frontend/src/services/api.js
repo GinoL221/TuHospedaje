@@ -3,6 +3,11 @@
 // function bodies (never at module-evaluation time), so ESM's hoisted
 // function-declaration bindings resolve this safely.
 import { ensureRefreshed } from "./refreshCoordinator";
+import {
+	currentLogoutSignal,
+	isCurrentSession,
+	sessionSnapshot,
+} from "./sessionTransitions";
 
 // Evaluated once at module import time (top-level), so vi.stubEnv calls
 // made after this module is first imported (e.g. in beforeEach) will not
@@ -54,6 +59,18 @@ const AUTH_BOOTSTRAP_ENDPOINTS = new Set([
 // the user signed in), but must NOT dispatch auth:unauthorized when no
 // refreshable session exists.
 const SILENT_REFRESH_ENDPOINTS = new Set(["/auth/me"]);
+
+// Only anonymous catalog reads are safe to return across a session boundary.
+function isPublicRead(method, endpoint) {
+	if (method !== "GET") return false;
+	const path = endpoint.split("?")[0];
+	return (
+		/^\/(categories|features|policies)(?:\/\d+)?$/.test(path) ||
+		/^\/lodgings(?:\/(?:search|cities|recommendations|random))?$/.test(path) ||
+		/^\/lodgings\/\d+(?:\/availability)?$/.test(path) ||
+		/^\/ratings\/lodging\/\d+$/.test(path)
+	);
+}
 
 // Reads the XSRF-TOKEN cookie set by Spring's CookieCsrfTokenRepository
 // (non-httpOnly by design, readable from JS) and URL-decodes its value —
@@ -129,7 +146,27 @@ async function request(
 	alreadyRetried = false,
 	options = {},
 ) {
-	const { multipart = false, signal } = options;
+	const { multipart = false } = options;
+	const signal =
+		options.signal ||
+		(endpoint === "/auth/logout" ? currentLogoutSignal() : undefined);
+	const snapshot =
+		options.snapshot || sessionSnapshot(endpoint === "/auth/logout");
+	const publicRead = isPublicRead(method, endpoint);
+	const logoutResult = endpoint === "/auth/logout";
+	// The queue keeps later transitions behind logout; they cannot supersede its
+	// refresh or replay. Interruptible logouts still stop when aborted.
+	const currentRequest = () => {
+		if (logoutResult) signal?.throwIfAborted();
+		return logoutResult || isCurrentSession(snapshot);
+	};
+	if (
+		!publicRead &&
+		!AUTH_BOOTSTRAP_ENDPOINTS.has(endpoint) &&
+		!currentRequest()
+	) {
+		throw new Error("La solicitud se descartó por un cambio de sesión.");
+	}
 	const headers = multipart
 		? { "Accept-Language": "es" }
 		: { "Accept-Language": "es", "Content-Type": "application/json" };
@@ -155,7 +192,23 @@ async function request(
 			(!alreadyRetried || !SILENT_REFRESH_ENDPOINTS.has(endpoint)),
 	);
 
+	// Logout reports the result of the transition itself, not private data.
+	// A queued action must not hide a cookie clear or a failed sign-out.
+	if (
+		!logoutResult &&
+		!publicRead &&
+		!AUTH_BOOTSTRAP_ENDPOINTS.has(endpoint) &&
+		!isCurrentSession(snapshot)
+	) {
+		const error = new Error(
+			"La solicitud se descartó por un cambio de sesión.",
+		);
+		error.staleResponse = true;
+		throw error;
+	}
+
 	if (res.status === 401 && !AUTH_BOOTSTRAP_ENDPOINTS.has(endpoint)) {
+		if (!currentRequest()) throw new Error("Sesión expirada");
 		const isSilentBootstrap = SILENT_REFRESH_ENDPOINTS.has(endpoint);
 		if (!alreadyRetried) {
 			// Coalesce this 401 with any other concurrent one behind a single
@@ -179,7 +232,12 @@ async function request(
 				}
 				throw error;
 			}
-			return request(method, endpoint, data, true, options);
+			if (!currentRequest()) throw new Error("Sesión expirada");
+			return request(method, endpoint, data, true, {
+				...options,
+				signal,
+				snapshot,
+			});
 		}
 		if (!isSilentBootstrap) {
 			window.dispatchEvent(new CustomEvent("auth:unauthorized"));
