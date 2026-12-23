@@ -284,3 +284,49 @@ describe("MyReservationsPage - keyboard focus", () => {
 		expect(screen.getByRole("heading", { name: "Mis reservas" })).toHaveFocus();
 	});
 });
+
+describe("MyReservationsPage - one request at a time", () => {
+	it("sends one check while the previous one is still running", async () => {
+		const user = userEvent.setup();
+		let resolveCheck;
+		stubHttp({
+			lists: [
+				async () => json([reservation]),
+				offline,
+				() => new Promise((resolve) => (resolveCheck = resolve)),
+			],
+			cancellations: [offline],
+		});
+		customRender(<MyReservationsPage />);
+		await cancelFirstReservation(user);
+		await screen.findByText(UNCONFIRMED);
+		const check = screen.getByRole("button", { name: "Comprobar estado" });
+		await user.dblClick(check);
+
+		expect(requests.list).toBe(3);
+		expect(check).toHaveAttribute("aria-disabled", "true");
+		resolveCheck(json([cancelled]));
+		expect(await screen.findByText("Cancelada")).toBeInTheDocument();
+	});
+
+	it("sends one list request when retry is pressed twice", async () => {
+		const user = userEvent.setup();
+		let resolveList;
+		stubHttp({
+			lists: [offline, () => new Promise((resolve) => (resolveList = resolve))],
+		});
+		customRender(<MyReservationsPage />);
+		await user.dblClick(
+			await screen.findByRole("button", { name: "Reintentar" }),
+		);
+
+		expect(requests.list).toBe(2);
+		expect(
+			screen.getByRole("button", { name: "Reintentando…" }),
+		).toHaveAttribute("aria-disabled", "true");
+		resolveList(json([]));
+		expect(
+			await screen.findByText("No tenés reservas todavía."),
+		).toBeInTheDocument();
+	});
+});
