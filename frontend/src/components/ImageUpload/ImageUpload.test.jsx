@@ -25,10 +25,11 @@ afterEach(() => {
 
 describe("ImageUpload - successful upload", () => {
 	it("delegates the selected file to uploadImage", async () => {
-		const fetchMock = vi.fn().mockResolvedValue({
-			ok: true,
-			json: async () => ({ url: "https://example.com/uploaded.png" }),
-		});
+		const fetchMock = vi
+			.fn()
+			.mockResolvedValue(
+				Response.json({ url: "https://example.com/uploaded.png" }),
+			);
 		vi.stubGlobal("fetch", fetchMock);
 
 		render(<ImageUpload urls={[]} onUrlsChange={vi.fn()} />);
@@ -42,10 +43,11 @@ describe("ImageUpload - successful upload", () => {
 	});
 
 	it("calls onUrlsChange with the new image url when the upload succeeds", async () => {
-		const fetchMock = vi.fn().mockResolvedValue({
-			ok: true,
-			json: async () => ({ url: "https://example.com/uploaded.png" }),
-		});
+		const fetchMock = vi
+			.fn()
+			.mockResolvedValue(
+				Response.json({ url: "https://example.com/uploaded.png" }),
+			);
 		vi.stubGlobal("fetch", fetchMock);
 
 		const onUrlsChange = vi.fn();
@@ -63,10 +65,11 @@ describe("ImageUpload - successful upload", () => {
 
 	it("sends credentials: 'include' and the X-XSRF-TOKEN header, without an Authorization header", async () => {
 		document.cookie = "XSRF-TOKEN=csrf-abc; path=/";
-		const fetchMock = vi.fn().mockResolvedValue({
-			ok: true,
-			json: async () => ({ url: "https://example.com/uploaded.png" }),
-		});
+		const fetchMock = vi
+			.fn()
+			.mockResolvedValue(
+				Response.json({ url: "https://example.com/uploaded.png" }),
+			);
 		vi.stubGlobal("fetch", fetchMock);
 
 		const onUrlsChange = vi.fn();
@@ -91,11 +94,11 @@ describe("ImageUpload - successful upload", () => {
 describe("ImageUpload - failed upload", () => {
 	it("shows the backend error message for a 400 response and does not update urls", async () => {
 		const errorMessage = "Only JPEG, PNG, WebP and GIF images are allowed.";
-		const fetchMock = vi.fn().mockResolvedValue({
-			ok: false,
-			status: 400,
-			json: async () => ({ error: errorMessage }),
-		});
+		const fetchMock = vi
+			.fn()
+			.mockResolvedValue(
+				Response.json({ error: errorMessage }, { status: 400 }),
+			);
 		vi.stubGlobal("fetch", fetchMock);
 
 		const onUrlsChange = vi.fn();
@@ -109,11 +112,11 @@ describe("ImageUpload - failed upload", () => {
 
 	it("shows the backend error message for a 413 response and does not update urls", async () => {
 		const errorMessage = "The uploaded file is too large.";
-		const fetchMock = vi.fn().mockResolvedValue({
-			ok: false,
-			status: 413,
-			json: async () => ({ error: errorMessage }),
-		});
+		const fetchMock = vi
+			.fn()
+			.mockResolvedValue(
+				Response.json({ error: errorMessage }, { status: 413 }),
+			);
 		vi.stubGlobal("fetch", fetchMock);
 
 		const onUrlsChange = vi.fn();
@@ -128,11 +131,11 @@ describe("ImageUpload - failed upload", () => {
 	it("keeps the generic message for a 5xx and does not call onUrlsChange", async () => {
 		const responseBody = vi
 			.fn()
-			.mockResolvedValue({ error: "Internal server error." });
+			.mockResolvedValue(JSON.stringify({ error: "Internal server error." }));
 		const fetchMock = vi.fn().mockResolvedValue({
 			ok: false,
 			status: 500,
-			json: responseBody,
+			text: responseBody,
 		});
 		vi.stubGlobal("fetch", fetchMock);
 
@@ -151,20 +154,15 @@ describe("ImageUpload - failed upload", () => {
 	});
 
 	it.each([
-		[
-			"a malformed body",
-			vi.fn().mockRejectedValue(new SyntaxError("invalid JSON")),
-		],
-		["an absent error field", vi.fn().mockResolvedValue({})],
-		["an empty error field", vi.fn().mockResolvedValue({ error: "   " })],
+		["a malformed body", "{invalid JSON"],
+		["an absent error field", "{}"],
+		["an empty error field", JSON.stringify({ error: "   " })],
 	])(
 		"shows the generic error for a 400 response with %s",
 		async (_description, responseBody) => {
-			const fetchMock = vi.fn().mockResolvedValue({
-				ok: false,
-				status: 400,
-				json: responseBody,
-			});
+			const fetchMock = vi
+				.fn()
+				.mockResolvedValue(new Response(responseBody, { status: 400 }));
 			vi.stubGlobal("fetch", fetchMock);
 
 			const onUrlsChange = vi.fn();

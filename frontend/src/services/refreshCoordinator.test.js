@@ -27,7 +27,7 @@ describe("refresh coordinator - single-flight coalescing", () => {
 		let resolveRefresh;
 		const refreshPromise = new Promise((resolve) => {
 			resolveRefresh = () =>
-				resolve({ ok: true, status: 200, json: async () => ({}) });
+				resolve({ ok: true, status: 200, text: async () => "{}" });
 		});
 
 		const fetchMock = vi.fn((url) => {
@@ -39,13 +39,13 @@ describe("refresh coordinator - single-flight coalescing", () => {
 				return Promise.resolve({
 					ok: false,
 					status: 401,
-					json: async () => ({}),
+					text: async () => "{}",
 				});
 			}
 			return Promise.resolve({
 				ok: true,
 				status: 200,
-				json: async () => ({ url }),
+				text: async () => JSON.stringify({ url }),
 			});
 		});
 		vi.stubGlobal("fetch", fetchMock);
@@ -97,14 +97,14 @@ describe("refresh coordinator - failed refresh", () => {
 				return Promise.resolve({
 					ok: false,
 					status: 401,
-					json: async () => ({ error: "Sesión inválida" }),
+					text: async () => JSON.stringify({ error: "Sesión inválida" }),
 				});
 			}
 			hitCounts[url] = (hitCounts[url] || 0) + 1;
 			return Promise.resolve({
 				ok: false,
 				status: 401,
-				json: async () => ({}),
+				text: async () => "{}",
 			});
 		});
 		vi.stubGlobal("fetch", fetchMock);
@@ -136,13 +136,13 @@ describe("refresh coordinator - failed refresh", () => {
 				return Promise.resolve({
 					ok: false,
 					status: 401,
-					json: async () => ({ error: "Sesión inválida" }),
+					text: async () => JSON.stringify({ error: "Sesión inválida" }),
 				});
 			}
 			return Promise.resolve({
 				ok: false,
 				status: 401,
-				json: async () => ({ error: "No autenticado" }),
+				text: async () => JSON.stringify({ error: "No autenticado" }),
 			});
 		});
 		vi.stubGlobal("fetch", fetchMock);

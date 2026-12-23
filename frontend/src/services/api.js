@@ -34,6 +34,8 @@ const REQUEST_TIMEOUT_MS = 15_000;
 const TIMEOUT_MESSAGE = "La solicitud tardó demasiado. Intentá de nuevo.";
 const NETWORK_ERROR_MESSAGE =
 	"No pudimos conectarnos con el servidor. Revisá tu conexión o intentá de nuevo más tarde.";
+const INVALID_RESPONSE_MESSAGE =
+	"No pudimos procesar la respuesta del servidor.";
 
 // Endpoints that legitimately return 401 for reasons unrelated to an
 // expired/missing session cookie (e.g. wrong credentials on login), plus
@@ -74,7 +76,7 @@ export async function bootstrapCsrf() {
  * is always cleared, including on a rejection, so a settled request never leaves an armed
  * deadline behind.
  */
-async function fetchWithDeadline(url, config, externalSignal) {
+async function fetchWithDeadline(url, config, externalSignal, skipBody) {
 	const controller = new AbortController();
 	let abortedByCaller = false;
 	const abortFromCaller = () => {
@@ -87,15 +89,31 @@ async function fetchWithDeadline(url, config, externalSignal) {
 	if (externalSignal?.aborted) abortFromCaller();
 
 	const deadline = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+	let res;
 	try {
-		return await fetch(url, { ...config, signal: controller.signal });
+		res = await fetch(url, { ...config, signal: controller.signal });
+		if (skipBody(res)) {
+			// Cancellation must not delay refresh or change its error handling.
+			try {
+				res.body?.cancel().catch(() => {});
+			} catch {
+				// A cancellation failure does not change the 401 policy.
+			}
+			return { res, body: "" };
+		}
+		const body = res.status === 204 ? "" : await res.text();
+		return { res, body };
 	} catch (err) {
 		if (err?.name === "AbortError") {
 			if (abortedByCaller) throw err;
-			throw new Error(TIMEOUT_MESSAGE, { cause: err });
+			const error = new Error(TIMEOUT_MESSAGE, { cause: err });
+			if (res) error.status = res.status;
+			throw error;
 		}
 		if (err instanceof TypeError) {
-			throw new Error(NETWORK_ERROR_MESSAGE, { cause: err });
+			const error = new Error(NETWORK_ERROR_MESSAGE, { cause: err });
+			if (res) error.status = res.status;
+			throw error;
 		}
 		throw err;
 	} finally {
@@ -127,7 +145,15 @@ async function request(
 		config.body = multipart ? data : JSON.stringify(data);
 	}
 
-	const res = await fetchWithDeadline(`${API_BASE}${endpoint}`, config, signal);
+	const { res, body } = await fetchWithDeadline(
+		`${API_BASE}${endpoint}`,
+		config,
+		signal,
+		(response) =>
+			response.status === 401 &&
+			!AUTH_BOOTSTRAP_ENDPOINTS.has(endpoint) &&
+			(!alreadyRetried || !SILENT_REFRESH_ENDPOINTS.has(endpoint)),
+	);
 
 	if (res.status === 401 && !AUTH_BOOTSTRAP_ENDPOINTS.has(endpoint)) {
 		const isSilentBootstrap = SILENT_REFRESH_ENDPOINTS.has(endpoint);
@@ -146,8 +172,17 @@ async function request(
 		}
 	}
 
+	let parsed = null;
+	if (body !== "") {
+		try {
+			parsed = JSON.parse(body);
+		} catch {
+			if (res.ok) throw new Error(INVALID_RESPONSE_MESSAGE);
+		}
+	}
+
 	if (!res.ok) {
-		const errorData = await res.json().catch(() => ({}));
+		const errorData = parsed && typeof parsed === "object" ? parsed : {};
 		const fieldMessages =
 			errorData.fields && Object.keys(errorData.fields).length > 0
 				? Object.values(errorData.fields).join(" ")
@@ -164,13 +199,7 @@ async function request(
 		throw error;
 	}
 
-	if (res.status === 204) return null;
-
-	try {
-		return await res.json();
-	} catch {
-		return null;
-	}
+	return parsed;
 }
 
 export function get(endpoint, { signal } = {}) {

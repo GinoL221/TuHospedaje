@@ -35,6 +35,8 @@ export default function BookingPage() {
 	const [checkIn, setCheckIn] = useState(initialCheckIn);
 	const [checkOut, setCheckOut] = useState(initialCheckOut);
 	const [guestPhone, setGuestPhone] = useState("");
+	const phoneEditedRef = useRef(false);
+	const [phonePrefillFailed, setPhonePrefillFailed] = useState(false);
 	const [notes, setNotes] = useState("");
 	const [guestDetailsExpanded, setGuestDetailsExpanded] = useState(true);
 	const [phoneError, setPhoneError] = useState("");
@@ -49,8 +51,10 @@ export default function BookingPage() {
 	} = useAvailability(lodgingId);
 
 	useEffect(() => {
+		let active = true;
 		getMyReservations()
 			.then((data) => {
+				if (!active || phoneEditedRef.current) return;
 				if (Array.isArray(data) && data.length > 0) {
 					// data is sorted checkIn DESC — first element is the most recent reservation
 					const latest = data[0];
@@ -60,7 +64,12 @@ export default function BookingPage() {
 					}
 				}
 			})
-			.catch(() => {});
+			.catch(() => {
+				if (active && !phoneEditedRef.current) setPhonePrefillFailed(true);
+			});
+		return () => {
+			active = false;
+		};
 	}, []);
 
 	useEffect(() => {
@@ -226,6 +235,8 @@ export default function BookingPage() {
 	}
 
 	function handleGuestPhoneChange(event) {
+		phoneEditedRef.current = true;
+		setPhonePrefillFailed(false);
 		setGuestPhone(event.target.value);
 		setPhoneError("");
 	}
@@ -307,6 +318,7 @@ export default function BookingPage() {
 						guestPhone={guestPhone}
 						guestDetailsExpanded={guestDetailsExpanded}
 						phoneError={phoneError}
+						phonePrefillFailed={phonePrefillFailed}
 						phoneInputRef={phoneInputRef}
 						onGuestPhoneChange={handleGuestPhoneChange}
 						onToggle={handleGuestDetailsToggle}

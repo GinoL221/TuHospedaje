@@ -5,6 +5,7 @@ export default function GuestDetails({
 	guestPhone,
 	guestDetailsExpanded,
 	phoneError,
+	phonePrefillFailed,
 	phoneInputRef,
 	onGuestPhoneChange,
 	onToggle,
@@ -85,9 +86,23 @@ export default function GuestDetails({
 								aria-required="true"
 								aria-invalid={Boolean(phoneError)}
 								aria-describedby={
-									phoneError ? "booking-phone-error" : undefined
+									[
+										phonePrefillFailed && "booking-phone-notice",
+										phoneError && "booking-phone-error",
+									]
+										.filter(Boolean)
+										.join(" ") || undefined
 								}
 							/>
+							{phonePrefillFailed && (
+								<p
+									id="booking-phone-notice"
+									className="availability-status"
+									role="status"
+								>
+									No pudimos recuperar tu teléfono. Ingresalo para continuar.
+								</p>
+							)}
 							{phoneError && (
 								<p
 									id="booking-phone-error"

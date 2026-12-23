@@ -23,7 +23,7 @@ describe("bootstrapCsrf", () => {
 			vi.fn().mockResolvedValue({
 				ok: false,
 				status: 503,
-				json: async () => ({ error: "Unavailable" }),
+				text: async () => JSON.stringify({ error: "Unavailable" }),
 			}),
 		);
 		await expect(bootstrapCsrf()).rejects.toThrow("Unavailable");
@@ -48,7 +48,7 @@ describe("bootstrapCsrf", () => {
 			vi.fn().mockResolvedValue({
 				ok: false,
 				status: 401,
-				json: async () => ({ error: "Unauthorized" }),
+				text: async () => JSON.stringify({ error: "Unauthorized" }),
 			}),
 		);
 

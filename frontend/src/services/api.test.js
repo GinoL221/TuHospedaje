@@ -7,11 +7,11 @@ import { get, post, postMultipart, put, patch, del, getCsrfToken } from "./api";
 // further down controls `API_BASE` for real via `vi.resetModules()` plus a
 // dynamic `import("./api")`, which re-evaluates the module against a
 // freshly stubbed `VITE_API_URL`.
-function mockFetchResolved({ ok = true, status = 200, json } = {}) {
+function mockFetchResolved({ ok = true, status = 200, text } = {}) {
 	return vi.fn().mockResolvedValue({
 		ok,
 		status,
-		json: json ?? (async () => ({})),
+		text: text ?? (async () => "{}"),
 	});
 }
 
@@ -41,7 +41,9 @@ describe("api service - locale", () => {
 
 describe("api service - successful requests", () => {
 	it("GET resolves with the parsed JSON body", async () => {
-		const fetchMock = mockFetchResolved({ json: async () => ({ data: 1 }) });
+		const fetchMock = mockFetchResolved({
+			text: async () => JSON.stringify({ data: 1 }),
+		});
 		vi.stubGlobal("fetch", fetchMock);
 
 		const result = await get("/lodgings");
@@ -54,7 +56,9 @@ describe("api service - successful requests", () => {
 	});
 
 	it("POST resolves with the parsed JSON body and serializes the request body", async () => {
-		const fetchMock = mockFetchResolved({ json: async () => ({ id: 1 }) });
+		const fetchMock = mockFetchResolved({
+			text: async () => JSON.stringify({ id: 1 }),
+		});
 		vi.stubGlobal("fetch", fetchMock);
 
 		const result = await post("/lodgings", { name: "Test" });
@@ -71,7 +75,7 @@ describe("api service - successful requests", () => {
 
 	it("PUT resolves with the parsed JSON body and serializes the request body", async () => {
 		const fetchMock = mockFetchResolved({
-			json: async () => ({ id: 1, name: "Updated" }),
+			text: async () => JSON.stringify({ id: 1, name: "Updated" }),
 		});
 		vi.stubGlobal("fetch", fetchMock);
 
@@ -89,7 +93,7 @@ describe("api service - successful requests", () => {
 
 	it("DELETE resolves with the parsed JSON body and omits a request body", async () => {
 		const fetchMock = mockFetchResolved({
-			json: async () => ({ deleted: true }),
+			text: async () => JSON.stringify({ deleted: true }),
 		});
 		vi.stubGlobal("fetch", fetchMock);
 
@@ -104,7 +108,7 @@ describe("api service - successful requests", () => {
 	it("PATCH sends an unsafe request without a body", async () => {
 		document.cookie = "XSRF-TOKEN=csrf-abc; path=/";
 		const fetchMock = mockFetchResolved({
-			json: async () => ({ status: "CANCELLED" }),
+			text: async () => JSON.stringify({ status: "CANCELLED" }),
 		});
 		vi.stubGlobal("fetch", fetchMock);
 
@@ -125,16 +129,16 @@ describe("api service - successful requests", () => {
 
 describe("api service - 204 No Content", () => {
 	it("resolves with null and does not attempt to parse a body", async () => {
-		const jsonSpy = vi.fn();
+		const textSpy = vi.fn();
 		const fetchMock = vi
 			.fn()
-			.mockResolvedValue({ ok: true, status: 204, json: jsonSpy });
+			.mockResolvedValue({ ok: true, status: 204, text: textSpy });
 		vi.stubGlobal("fetch", fetchMock);
 
 		const result = await get("/lodgings/1");
 
 		expect(result).toBeNull();
-		expect(jsonSpy).not.toHaveBeenCalled();
+		expect(textSpy).not.toHaveBeenCalled();
 	});
 });
 
@@ -143,7 +147,7 @@ describe("api service - non-OK HTTP errors", () => {
 		const fetchMock = mockFetchResolved({
 			ok: false,
 			status: 400,
-			json: async () => ({ error: "msg" }),
+			text: async () => JSON.stringify({ error: "msg" }),
 		});
 		vi.stubGlobal("fetch", fetchMock);
 
@@ -154,9 +158,7 @@ describe("api service - non-OK HTTP errors", () => {
 		const fetchMock = vi.fn().mockResolvedValue({
 			ok: false,
 			status: 500,
-			json: async () => {
-				throw new Error("invalid json");
-			},
+			text: async () => "invalid json",
 		});
 		vi.stubGlobal("fetch", fetchMock);
 
@@ -167,14 +169,15 @@ describe("api service - non-OK HTTP errors", () => {
 		const fetchMock = mockFetchResolved({
 			ok: false,
 			status: 400,
-			json: async () => ({
-				error: "Error de validación",
-				status: 400,
-				fields: {
-					checkOutAfterCheckIn:
-						"La fecha de check-out debe ser posterior al check-in",
-				},
-			}),
+			text: async () =>
+				JSON.stringify({
+					error: "Error de validación",
+					status: 400,
+					fields: {
+						checkOutAfterCheckIn:
+							"La fecha de check-out debe ser posterior al check-in",
+					},
+				}),
 		});
 		vi.stubGlobal("fetch", fetchMock);
 
@@ -190,15 +193,16 @@ describe("api service - non-OK HTTP errors", () => {
 		const fetchMock = mockFetchResolved({
 			ok: false,
 			status: 400,
-			json: async () => ({
-				error: "Error de validación",
-				status: 400,
-				fields: {
-					checkOutAfterCheckIn:
-						"La fecha de check-out debe ser posterior al check-in",
-					guestPhone: "El teléfono es obligatorio",
-				},
-			}),
+			text: async () =>
+				JSON.stringify({
+					error: "Error de validación",
+					status: 400,
+					fields: {
+						checkOutAfterCheckIn:
+							"La fecha de check-out debe ser posterior al check-in",
+						guestPhone: "El teléfono es obligatorio",
+					},
+				}),
 		});
 		vi.stubGlobal("fetch", fetchMock);
 
@@ -211,7 +215,8 @@ describe("api service - non-OK HTTP errors", () => {
 		const fetchMock = mockFetchResolved({
 			ok: false,
 			status: 400,
-			json: async () => ({ error: "Error de validación", status: 400 }),
+			text: async () =>
+				JSON.stringify({ error: "Error de validación", status: 400 }),
 		});
 		vi.stubGlobal("fetch", fetchMock);
 
@@ -224,11 +229,12 @@ describe("api service - non-OK HTTP errors", () => {
 		const fetchMock = mockFetchResolved({
 			ok: false,
 			status: 400,
-			json: async () => ({
-				error: "Error de validación",
-				status: 400,
-				fields: {},
-			}),
+			text: async () =>
+				JSON.stringify({
+					error: "Error de validación",
+					status: 400,
+					fields: {},
+				}),
 		});
 		vi.stubGlobal("fetch", fetchMock);
 
@@ -241,11 +247,12 @@ describe("api service - non-OK HTTP errors", () => {
 		const fetchMock = mockFetchResolved({
 			ok: false,
 			status: 409,
-			json: async () => ({
-				error: "Ese email ya está registrado",
-				status: 409,
-				code: "duplicate_email",
-			}),
+			text: async () =>
+				JSON.stringify({
+					error: "Ese email ya está registrado",
+					status: 409,
+					code: "duplicate_email",
+				}),
 		});
 		vi.stubGlobal("fetch", fetchMock);
 
@@ -259,7 +266,8 @@ describe("api service - non-OK HTTP errors", () => {
 		const fetchMock = mockFetchResolved({
 			ok: false,
 			status: 400,
-			json: async () => ({ error: "Error de validación", status: 400 }),
+			text: async () =>
+				JSON.stringify({ error: "Error de validación", status: 400 }),
 		});
 		vi.stubGlobal("fetch", fetchMock);
 
@@ -356,6 +364,61 @@ describe("api service - X-XSRF-TOKEN header", () => {
 });
 
 describe("api service - 401 unauthorized", () => {
+	it("cancels both skipped protected 401 streams without waiting for or leaking cancellation failures", async () => {
+		const firstCancel = vi.fn(() => Promise.reject(new Error("cancel failed")));
+		const secondCancel = vi.fn(() => new Promise(() => {}));
+		let attempts = 0;
+		const fetchMock = vi.fn(async (url) => {
+			if (url.includes("/auth/refresh")) {
+				return new Response("{}", { status: 200 });
+			}
+			const cancel = attempts++ === 0 ? firstCancel : secondCancel;
+			return new Response(new ReadableStream({ cancel }), { status: 401 });
+		});
+		vi.stubGlobal("fetch", fetchMock);
+		const eventSpy = vi.fn();
+		window.addEventListener("auth:unauthorized", eventSpy);
+		try {
+			await expect(get("/lodgings")).rejects.toThrow("Sesión expirada");
+			expect(firstCancel).toHaveBeenCalledTimes(1);
+			expect(secondCancel).toHaveBeenCalledTimes(1);
+			expect(attempts).toBe(2);
+			expect(fetchMock).toHaveBeenCalledTimes(3);
+			expect(eventSpy).toHaveBeenCalledTimes(1);
+		} finally {
+			window.removeEventListener("auth:unauthorized", eventSpy);
+		}
+	});
+
+	it("cancels the initial silent 401 stream and preserves the retried error body", async () => {
+		const cancel = vi.fn();
+		let attempts = 0;
+		const fetchMock = vi.fn(async (url) => {
+			if (url.includes("/auth/refresh")) {
+				return new Response("{}", { status: 200 });
+			}
+			if (attempts++ === 0) {
+				return new Response(new ReadableStream({ cancel }), { status: 401 });
+			}
+			return new Response('{"error":"No autenticado"}', { status: 401 });
+		});
+		vi.stubGlobal("fetch", fetchMock);
+		const eventSpy = vi.fn();
+		window.addEventListener("auth:unauthorized", eventSpy);
+		try {
+			await expect(get("/auth/me")).rejects.toMatchObject({
+				message: "No autenticado",
+				status: 401,
+			});
+			expect(cancel).toHaveBeenCalledTimes(1);
+			expect(attempts).toBe(2);
+			expect(fetchMock).toHaveBeenCalledTimes(3);
+			expect(eventSpy).not.toHaveBeenCalled();
+		} finally {
+			window.removeEventListener("auth:unauthorized", eventSpy);
+		}
+	});
+
 	it("dispatches auth:unauthorized once for a protected API 401 that still 401s after the refresh-and-retry attempt", async () => {
 		// Since PR4/WU5, a protected 401 first attempts a single refresh-and-retry
 		// (see the "refresh coordination" describe block below) before giving up.
@@ -367,13 +430,13 @@ describe("api service - 401 unauthorized", () => {
 				return Promise.resolve({
 					ok: true,
 					status: 200,
-					json: async () => ({}),
+					text: async () => JSON.stringify({}),
 				});
 			}
 			return Promise.resolve({
 				ok: false,
 				status: 401,
-				json: async () => ({}),
+				text: async () => JSON.stringify({}),
 			});
 		});
 		vi.stubGlobal("fetch", fetchMock);
@@ -402,14 +465,18 @@ describe("api service - 401 unauthorized", () => {
 				return Promise.resolve({
 					ok: true,
 					status: 200,
-					json: async () => ({}),
+					text: async () => JSON.stringify({}),
 				});
 			}
 			lodgingsAttempts += 1;
 			return Promise.resolve(
 				lodgingsAttempts === 1
-					? { ok: false, status: 401, json: async () => ({}) }
-					: { ok: true, status: 200, json: async () => ({ data: 1 }) },
+					? { ok: false, status: 401, text: async () => JSON.stringify({}) }
+					: {
+							ok: true,
+							status: 200,
+							text: async () => JSON.stringify({ data: 1 }),
+						},
 			);
 		});
 		vi.stubGlobal("fetch", fetchMock);
@@ -447,7 +514,7 @@ describe("api service - 401 unauthorized", () => {
 				return Promise.resolve({
 					ok: true,
 					status: 200,
-					json: async () => ({ email: "test@example.com" }),
+					text: async () => JSON.stringify({ email: "test@example.com" }),
 				});
 			}
 			if (url.includes("/auth/me")) {
@@ -456,13 +523,13 @@ describe("api service - 401 unauthorized", () => {
 					return Promise.resolve({
 						ok: false,
 						status: 401,
-						json: async () => ({ error: "No autenticado" }),
+						text: async () => JSON.stringify({ error: "No autenticado" }),
 					});
 				}
 				return Promise.resolve({
 					ok: true,
 					status: 200,
-					json: async () => ({ email: "test@example.com" }),
+					text: async () => JSON.stringify({ email: "test@example.com" }),
 				});
 			}
 			throw new Error(`Unexpected URL: ${url}`);
@@ -489,14 +556,14 @@ describe("api service - 401 unauthorized", () => {
 				return Promise.resolve({
 					ok: false,
 					status: 401,
-					json: async () => ({ error: "Sesión inválida" }),
+					text: async () => JSON.stringify({ error: "Sesión inválida" }),
 				});
 			}
 			hitCounts["/auth/me"] = (hitCounts["/auth/me"] || 0) + 1;
 			return Promise.resolve({
 				ok: false,
 				status: 401,
-				json: async () => ({ error: "No autenticado" }),
+				text: async () => JSON.stringify({ error: "No autenticado" }),
 			});
 		});
 		vi.stubGlobal("fetch", fetchMock);
@@ -519,14 +586,14 @@ describe("api service - 401 unauthorized", () => {
 				return Promise.resolve({
 					ok: true,
 					status: 200,
-					json: async () => ({}),
+					text: async () => JSON.stringify({}),
 				});
 			}
 			meAttempts += 1;
 			return Promise.resolve({
 				ok: false,
 				status: 401,
-				json: async () => ({ error: "No autenticado" }),
+				text: async () => JSON.stringify({ error: "No autenticado" }),
 			});
 		});
 		vi.stubGlobal("fetch", fetchMock);
@@ -545,7 +612,7 @@ describe("api service - 401 unauthorized", () => {
 		const fetchMock = vi.fn().mockResolvedValue({
 			ok: false,
 			status: 401,
-			json: async () => ({ error: "Credenciales inválidas" }),
+			text: async () => JSON.stringify({ error: "Credenciales inválidas" }),
 		});
 		vi.stubGlobal("fetch", fetchMock);
 
@@ -573,7 +640,7 @@ describe("api service - refresh-and-retry does not rotate CSRF", () => {
 				return Promise.resolve({
 					ok: true,
 					status: 200,
-					json: async () => ({}),
+					text: async () => JSON.stringify({}),
 				});
 			}
 			hitCounts[url] = (hitCounts[url] || 0) + 1;
@@ -581,13 +648,13 @@ describe("api service - refresh-and-retry does not rotate CSRF", () => {
 				return Promise.resolve({
 					ok: false,
 					status: 401,
-					json: async () => ({}),
+					text: async () => JSON.stringify({}),
 				});
 			}
 			return Promise.resolve({
 				ok: true,
 				status: 200,
-				json: async () => ({ status: "CANCELLED" }),
+				text: async () => JSON.stringify({ status: "CANCELLED" }),
 			});
 		});
 		vi.stubGlobal("fetch", fetchMock);
@@ -618,7 +685,9 @@ describe("api service - request URL construction", () => {
 
 		const { get: scopedGet } = await import("./api");
 
-		const fetchMock = mockFetchResolved({ json: async () => ({ data: 1 }) });
+		const fetchMock = mockFetchResolved({
+			text: async () => JSON.stringify({ data: 1 }),
+		});
 		vi.stubGlobal("fetch", fetchMock);
 
 		await scopedGet("/lodgings");
@@ -669,28 +738,119 @@ describe("api service - resolveApiBase", () => {
 	});
 });
 
-describe("api service - ok response with unparseable body", () => {
-	it("resolves with null when res.ok is true but res.json() throws", async () => {
-		const fetchMock = vi.fn().mockResolvedValue({
-			ok: true,
-			status: 200,
-			json: async () => {
-				throw new Error("invalid json");
-			},
+describe("api service - response bodies", () => {
+	it.each([200, 201, 202, 204])(
+		"accepts an empty successful %i body",
+		async (status) => {
+			vi.stubGlobal(
+				"fetch",
+				vi.fn().mockResolvedValue(new Response(null, { status })),
+			);
+			await expect(get("/lodgings")).resolves.toBeNull();
+		},
+	);
+
+	it("rejects malformed successful JSON without exposing the body or URL", async () => {
+		vi.stubGlobal(
+			"fetch",
+			vi
+				.fn()
+				.mockResolvedValue(new Response("private payload", { status: 200 })),
+		);
+		await expect(post("/private-url", { value: 1 })).rejects.toMatchObject({
+			message: "No pudimos procesar la respuesta del servidor.",
 		});
-		vi.stubGlobal("fetch", fetchMock);
-
-		const result = await get("/lodgings");
-
-		expect(result).toBeNull();
 	});
+
+	it("retains HTTP metadata for malformed error JSON", async () => {
+		vi.stubGlobal(
+			"fetch",
+			vi.fn().mockResolvedValue(new Response("invalid", { status: 503 })),
+		);
+		await expect(get("/lodgings")).rejects.toMatchObject({
+			message: "Error 503",
+			status: 503,
+			hasServerMessage: false,
+		});
+	});
+
+	it.each([200, 503])(
+		"reports a body read failure for status %i instead of treating it as JSON",
+		async (status) => {
+			vi.stubGlobal(
+				"fetch",
+				vi.fn().mockResolvedValue({
+					ok: status === 200,
+					status,
+					text: async () => {
+						throw new TypeError("stream failed");
+					},
+				}),
+			);
+			await expect(get("/lodgings")).rejects.toMatchObject({
+				message:
+					"No pudimos conectarnos con el servidor. Revisá tu conexión o intentá de nuevo más tarde.",
+				status,
+			});
+		},
+	);
+
+	it("preserves caller abort while reading a response body", async () => {
+		const controller = new AbortController();
+		vi.stubGlobal(
+			"fetch",
+			vi.fn(async (_url, { signal }) => ({
+				ok: true,
+				status: 200,
+				text: () =>
+					new Promise((_resolve, reject) =>
+						signal.addEventListener("abort", () =>
+							reject(new DOMException("Aborted", "AbortError")),
+						),
+					),
+			})),
+		);
+		const pending = get("/lodgings", { signal: controller.signal });
+		await Promise.resolve();
+		controller.abort();
+		await expect(pending).rejects.toMatchObject({ name: "AbortError" });
+	});
+
+	it.each([200, 503])(
+		"times out a stalled body after headers for status %i",
+		async (status) => {
+			vi.useFakeTimers();
+			vi.stubGlobal(
+				"fetch",
+				vi.fn(async (_url, { signal }) => ({
+					ok: status === 200,
+					status,
+					text: () =>
+						new Promise((_resolve, reject) =>
+							signal.addEventListener("abort", () =>
+								reject(new DOMException("Aborted", "AbortError")),
+							),
+						),
+				})),
+			);
+			const pending = get("/lodgings");
+			const assertion = expect(pending).rejects.toThrow(
+				"La solicitud tardó demasiado. Intentá de nuevo.",
+			);
+			await vi.advanceTimersByTimeAsync(15_000);
+			await assertion;
+			expect(vi.getTimerCount()).toBe(0);
+			vi.useRealTimers();
+		},
+	);
 });
 
 describe("api service - multipart uploads", () => {
 	it("preserves CSRF and credentials while letting the browser set the multipart boundary", async () => {
 		document.cookie = "XSRF-TOKEN=csrf-upload; path=/";
 		const fetchMock = mockFetchResolved({
-			json: async () => ({ url: "https://example.com/image.png" }),
+			text: async () =>
+				JSON.stringify({ url: "https://example.com/image.png" }),
 		});
 		vi.stubGlobal("fetch", fetchMock);
 
@@ -724,7 +884,7 @@ describe("api service - request timeout", () => {
 	 */
 	function neverAnswers() {
 		return vi.fn(
-			(url, config) =>
+			(_url, config) =>
 				new Promise((_resolve, reject) => {
 					config.signal?.addEventListener("abort", () => {
 						const aborted = new Error("The operation was aborted.");
@@ -806,7 +966,9 @@ describe("api service - request timeout", () => {
 	/** The deadline must be cleared on a normal response, not left armed. */
 	it("leaves a request that answered in time untouched when the deadline would have fired", async () => {
 		vi.useFakeTimers();
-		const fetchMock = mockFetchResolved({ json: async () => ({ data: 1 }) });
+		const fetchMock = mockFetchResolved({
+			text: async () => JSON.stringify({ data: 1 }),
+		});
 		vi.stubGlobal("fetch", fetchMock);
 
 		await expect(get("/lodgings")).resolves.toEqual({ data: 1 });
