@@ -1097,6 +1097,25 @@ describe("BookingPage - current user via useAuth", () => {
 });
 
 describe("BookingPage - guest details disclosure", () => {
+	it("shows guest initials when the account has no image", async () => {
+		mockGetDefaults({ myReservations: [] });
+		renderBookingPage({
+			authValue: makeAuthValue({
+				user: {
+					firstName: "Test",
+					lastName: "User",
+					email: "test@example.com",
+					imageUrl: null,
+				},
+			}),
+		});
+
+		await screen.findByText("Cabaña del Lago");
+		const avatar = screen.getByRole("img", { name: "Perfil de Test User" });
+		expect(avatar).toHaveClass("user-avatar-initials", "guest-profile-image");
+		expect(avatar).toHaveTextContent("TU");
+	});
+
 	it("uses local initials for a stored legacy guest avatar", async () => {
 		mockGetDefaults({ myReservations: [] });
 		renderBookingPage({
