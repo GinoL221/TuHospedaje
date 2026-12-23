@@ -7,7 +7,14 @@ let channel = null;
 
 export function onSessionChangeInOtherTab(listener) {
 	if (typeof BroadcastChannel === "undefined") return () => {};
-	const current = new BroadcastChannel(CHANNEL_NAME);
+	let current;
+	try {
+		current = new BroadcastChannel(CHANNEL_NAME);
+	} catch {
+		// A browser may refuse it (for example, blocked storage): the app must
+		// still work, only without telling other tabs.
+		return () => {};
+	}
 	current.onmessage = () => listener();
 	channel = current;
 	return () => {

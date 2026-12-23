@@ -8,6 +8,7 @@ import {
 	logout as logoutRequest,
 } from "../services/authService";
 import { onSessionChangeInOtherTab } from "../services/sessionChannel";
+import { abandonSession } from "../services/sessionTransitions";
 import { loginMessage } from "../utils/loginRedirect";
 import { reloadPage } from "../utils/reloadPage";
 
@@ -39,8 +40,10 @@ export function AuthProvider({ children }) {
 	const retryInFlight = useRef(null);
 	const interactiveGeneration = useRef(null);
 	const expiredOriginRef = useRef(null);
+	const leaving = useRef(false);
 
 	const publish = useCallback((user, sessionStatus, expiredOrigin = null) => {
+		if (leaving.current) return;
 		sessionStatusRef.current = sessionStatus;
 		expiredOriginRef.current = expiredOrigin;
 		setAuth({ user, sessionStatus, expiredOrigin });
@@ -161,6 +164,8 @@ export function AuthProvider({ children }) {
 			onSessionChangeInOtherTab(() => {
 				discardSessionChecks();
 				publish(null, "loading");
+				leaving.current = true;
+				abandonSession();
 				reloadPage();
 			}),
 		[discardSessionChecks, publish],

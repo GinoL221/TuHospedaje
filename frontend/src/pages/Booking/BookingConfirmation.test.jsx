@@ -8,7 +8,7 @@ const reservationFixture = {
 	checkIn: "2026-07-01",
 	checkOut: "2026-07-04",
 	guestName: "Juan Perez",
-	guestEmail: "juan@test.com",
+	guestEmail: "test@example.com",
 	totalPrice: 300,
 	notes: "Llegamos después de las 22:00",
 };

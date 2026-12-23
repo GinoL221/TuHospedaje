@@ -2,6 +2,7 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { AuthProvider } from "./AuthContext";
 import { useAuth } from "../hooks/useAuth";
+import { cancelReservation } from "../services/reservationService";
 import { reloadPage } from "../utils/reloadPage";
 
 vi.mock("../utils/reloadPage");
@@ -156,5 +157,109 @@ describe("session changes across tabs", () => {
 		await act(async () => screen.getByText("login").click());
 
 		expect(screen.getByTestId("status")).toHaveTextContent("authenticated");
+	});
+
+	it.each(["/auth/me", "/auth/csrf"])(
+		"ignores the old account when its check (%s) ends after the change",
+		async (held) => {
+			let release;
+			vi.stubGlobal(
+				"fetch",
+				vi.fn(async (url) => {
+					if (url.endsWith(held))
+						await new Promise((resolve) => {
+							release = resolve;
+						});
+					return json(200, { email: "ana@test" });
+				}),
+			);
+			render(
+				<MemoryRouter>
+					<AuthProvider>
+						<Consumer />
+					</AuthProvider>
+				</MemoryRouter>,
+			);
+			await waitFor(() => expect(release).toBeDefined());
+			const [tab] = FakeBroadcastChannel.open;
+			otherTab = new FakeBroadcastChannel(tab.name);
+			act(() => otherTab.postMessage("changed"));
+			await act(async () => {
+				release();
+				await new Promise((resolve) => setTimeout(resolve, 0));
+			});
+
+			expect(screen.getByTestId("user")).toHaveTextContent("none");
+			expect(screen.getByTestId("status")).toHaveTextContent("loading");
+		},
+	);
+
+	it("does not show a sign-in that ends after another tab changed the session", async () => {
+		await openTab();
+		const answer = fetch.getMockImplementation();
+		let release;
+		fetch.mockImplementation(async (url) => {
+			if (url.endsWith("/auth/csrf"))
+				await new Promise((resolve) => {
+					release = resolve;
+				});
+			return answer(url);
+		});
+		await act(async () => screen.getByText("login").click());
+		await waitFor(() => expect(release).toBeDefined());
+		act(() => otherTab.postMessage("changed"));
+		await act(async () => {
+			release();
+			await new Promise((resolve) => setTimeout(resolve, 0));
+		});
+
+		expect(screen.getByTestId("user")).toHaveTextContent("none");
+		expect(screen.getByTestId("status")).toHaveTextContent("loading");
+	});
+
+	it("does not repeat a request of the old account as the new one", async () => {
+		await openTab();
+		let release;
+		const cancel = vi.fn(async () => json(401));
+		fetch.mockImplementation(async (url) => {
+			if (url.endsWith("/cancel")) return cancel();
+			await new Promise((resolve) => {
+				release = resolve;
+			});
+			return json(200);
+		});
+		const result = cancelReservation(1).catch((error) => error);
+		await waitFor(() => expect(release).toBeDefined());
+		act(() => otherTab.postMessage("changed"));
+		await act(async () => release());
+
+		expect(await result).toBeInstanceOf(Error);
+		expect(cancel).toHaveBeenCalledTimes(1);
+	});
+
+	it("keeps working when the browser refuses to open the channel", async () => {
+		vi.stubGlobal(
+			"BroadcastChannel",
+			class {
+				constructor() {
+					throw new DOMException("denied", "SecurityError");
+				}
+			},
+		);
+		vi.stubGlobal(
+			"fetch",
+			vi.fn(async () => json(200, { email: "ana@test" })),
+		);
+		render(
+			<MemoryRouter>
+				<AuthProvider>
+					<Consumer />
+				</AuthProvider>
+			</MemoryRouter>,
+		);
+
+		await waitFor(() =>
+			expect(screen.getByTestId("user")).toHaveTextContent("ana@test"),
+		);
 	});
 });

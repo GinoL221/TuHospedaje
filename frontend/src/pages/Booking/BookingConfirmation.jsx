@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { CheckCircle, Mail } from "lucide-react";
 import { hasReservationNotes } from "../../utils/reservationPresentation";
 import { formatPesos } from "../../utils/formatPesos";
+import { useAuth } from "../../hooks/useAuth";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import "./BookingConfirmation.css";
 
@@ -14,14 +15,21 @@ export default function BookingConfirmationPage() {
 	useDocumentTitle("Reserva confirmada");
 	const { state } = useLocation();
 	const navigate = useNavigate();
+	const { user } = useAuth();
+	// The browser keeps this state across reloads and Back, so it may belong to
+	// an account that is no longer signed in.
+	const available =
+		state?.reservation &&
+		state?.lodging &&
+		state.reservation.guestEmail === user?.email;
 
 	useEffect(() => {
-		if (!state?.reservation || !state?.lodging) {
+		if (!available) {
 			navigate("/", { replace: true });
 		}
-	}, [state, navigate]);
+	}, [available, navigate]);
 
-	if (!state?.reservation || !state?.lodging) return null;
+	if (!available) return null;
 
 	const { reservation, lodging } = state;
 
