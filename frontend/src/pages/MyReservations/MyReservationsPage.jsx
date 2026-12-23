@@ -51,15 +51,39 @@ function canCancel(reservation) {
 	);
 }
 
+const CHECKING_CANCELLATION = "Comprobando si la reserva se canceló…";
+const UNCONFIRMED_CANCELLATION =
+	"No pudimos confirmar si la reserva se canceló. Comprobá el estado antes de volver a intentar.";
+const STILL_CONFIRMED =
+	"La reserva sigue confirmada por ahora. La cancelación puede demorar: comprobá el estado antes de volver a intentar.";
+// The result is still unknown while one of these is shown.
+const UNCERTAIN_MESSAGES = new Set([
+	CHECKING_CANCELLATION,
+	UNCONFIRMED_CANCELLATION,
+	STILL_CONFIRMED,
+]);
+
+// Only a 4xx proves that the server refused. After a lost, late, unreadable or
+// 5xx answer the reservation may already be cancelled.
+function isUncertainResult(error) {
+	if (error.staleResponse) return true;
+	if (error.status === undefined) return Boolean(error.cause);
+	return error.status < 400 || error.status >= 500;
+}
+
 export default function MyReservationsPage() {
 	useDocumentTitle("Mis reservas");
 	const [reservations, setReservations] = useState([]);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState("");
+	const [retrying, setRetrying] = useState(false);
+	const titleRef = useRef(null);
 	const [pendingIds, setPendingIds] = useState(new Set());
 	const pendingIdsRef = useRef(new Set());
 	const [cancellationErrors, setCancellationErrors] = useState({});
 	const [cancelTarget, setCancelTarget] = useState(null);
+	// Latest check per reservation: an older answer must not replace its result.
+	const latestCheckRef = useRef({});
 
 	useEffect(() => {
 		getMyReservations()
@@ -67,6 +91,48 @@ export default function MyReservationsPage() {
 			.catch((err) => setError(err.message))
 			.finally(() => setLoading(false));
 	}, []);
+
+	// The button stays mounted while it works, so keyboard focus is not lost.
+	async function retryLoad() {
+		if (retrying) return;
+		setRetrying(true);
+		try {
+			setReservations(await getMyReservations());
+			setError("");
+			titleRef.current?.focus();
+		} catch (err) {
+			setError(err.message);
+		} finally {
+			setRetrying(false);
+		}
+	}
+
+	function showCancellationError(id, message) {
+		setCancellationErrors((current) => ({ ...current, [id]: message }));
+	}
+
+	async function checkCancellation(id) {
+		const check = Symbol();
+		latestCheckRef.current[id] = check;
+		showCancellationError(id, CHECKING_CANCELLATION);
+		let latest;
+		try {
+			latest = (await getMyReservations()).find((item) => item.id === id);
+		} catch {
+			// The result stays unknown; the guest can check again.
+		}
+		// A newer attempt or check reports its own result.
+		if (latestCheckRef.current[id] !== check) return;
+		if (latest) {
+			setReservations((current) =>
+				current.map((item) => (item.id === id ? latest : item)),
+			);
+		}
+		showCancellationError(
+			id,
+			latest ? STILL_CONFIRMED : UNCONFIRMED_CANCELLATION,
+		);
+	}
 
 	function handleCancelRequest(reservation) {
 		if (pendingIdsRef.current.has(reservation.id)) return;
@@ -79,23 +145,28 @@ export default function MyReservationsPage() {
 
 		pendingIdsRef.current.add(reservation.id);
 		setPendingIds(new Set(pendingIdsRef.current));
-		setCancellationErrors((current) => ({ ...current, [reservation.id]: "" }));
+		showCancellationError(reservation.id, "");
+		latestCheckRef.current[reservation.id] = null;
+		let uncertain = false;
 		try {
 			const cancelled = await cancelReservation(reservation.id);
 			setReservations((current) =>
 				current.map((item) => (item.id === reservation.id ? cancelled : item)),
 			);
 		} catch (err) {
-			setCancellationErrors((current) => ({
-				...current,
-				[reservation.id]:
+			uncertain = isUncertainResult(err);
+			if (!uncertain)
+				showCancellationError(
+					reservation.id,
 					err.message || "No se pudo cancelar. Intentá nuevamente.",
-			}));
+				);
 		} finally {
 			pendingIdsRef.current.delete(reservation.id);
 			setPendingIds(new Set(pendingIdsRef.current));
 			setCancelTarget(null);
 		}
+		// Not awaited: the dialog stays locked until this handler settles.
+		if (uncertain) checkCancellation(reservation.id);
 	}
 
 	if (loading) {
@@ -109,7 +180,9 @@ export default function MyReservationsPage() {
 	return (
 		<main className="page-container my-reservations">
 			<div className="reservations-header">
-				<h1>Mis reservas</h1>
+				<h1 ref={titleRef} tabIndex={-1}>
+					Mis reservas
+				</h1>
 				{reservations.length > 0 && (
 					<span className="reservations-count">
 						{reservations.length}{" "}
@@ -118,7 +191,19 @@ export default function MyReservationsPage() {
 				)}
 			</div>
 
-			{error && <p className="error">{error}</p>}
+			{error && (
+				<div role="alert">
+					<p className="error">{error}</p>
+					<button
+						type="button"
+						className="reservations-back"
+						aria-disabled={retrying}
+						onClick={retryLoad}
+					>
+						{retrying ? "Reintentando…" : "Reintentar"}
+					</button>
+				</div>
+			)}
 
 			{!error && reservations.length === 0 ? (
 				<div className="reservations-empty">
@@ -209,6 +294,23 @@ export default function MyReservationsPage() {
 											<p className="reservation-cancel-error" role="alert">
 												{cancellationErrors[r.id]}
 											</p>
+										)}
+										{UNCERTAIN_MESSAGES.has(cancellationErrors[r.id]) && (
+											<button
+												type="button"
+												className="reservations-back reservation-check"
+												aria-disabled={
+													cancellationErrors[r.id] === CHECKING_CANCELLATION
+												}
+												onClick={() => {
+													if (
+														cancellationErrors[r.id] !== CHECKING_CANCELLATION
+													)
+														checkCancellation(r.id);
+												}}
+											>
+												Comprobar estado
+											</button>
 										)}
 									</div>
 								)}
