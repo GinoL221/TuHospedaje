@@ -11,6 +11,7 @@ import { onSessionChangeInOtherTab } from "../services/sessionChannel";
 import { abandonSession } from "../services/sessionTransitions";
 import { loginMessage } from "../utils/loginRedirect";
 import { reloadPage } from "../utils/reloadPage";
+import { isUncertainResult } from "../utils/uncertainResult";
 
 const protectedPaths = [
 	"/booking/:lodgingId",
@@ -201,7 +202,7 @@ export function AuthProvider({ children }) {
 	}, [navigate, invalidateSessionCheck, publish]);
 
 	const signIn = async (request) => {
-		const interruptedCheck = sessionStatusRef.current === "loading";
+		let mustCheck = sessionStatusRef.current === "loading";
 		invalidateSessionCheck();
 		const generation = authGeneration.current;
 		interactiveGeneration.current = generation;
@@ -214,10 +215,22 @@ export function AuthProvider({ children }) {
 				discardSessionChecks();
 				publish(data, "authenticated");
 			}
+		} catch (error) {
+			// The cookies may already belong to the new account: stop showing the
+			// previous one and ask the server who is signed in.
+			if (
+				mounted.current &&
+				(error.sessionChanged || isUncertainResult(error))
+			) {
+				mustCheck = true;
+				discardSessionChecks();
+				publish(null, "unavailable");
+			}
+			throw error;
 		} finally {
 			if (interactiveGeneration.current === generation) {
 				interactiveGeneration.current = null;
-				if (interruptedCheck && !confirmed && mounted.current) retrySession();
+				if (mustCheck && !confirmed && mounted.current) retrySession();
 			}
 		}
 	};

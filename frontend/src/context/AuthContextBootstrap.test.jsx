@@ -175,7 +175,10 @@ describe("session bootstrap and retry", () => {
 			await act(async () => screen.getByText("retry").click());
 			expect(fetch).toHaveBeenCalledTimes(2);
 			expect(screen.getByTestId("status")).toHaveTextContent("unavailable");
-			await act(async () => resolveAction(response(500)));
+			// A 5xx sign-in is uncertain and checks the session by itself.
+			await act(async () =>
+				resolveAction(response(action === "logout" ? 500 : 400)),
+			);
 			document.cookie = "XSRF-TOKEN=ready; path=/";
 			await act(async () => screen.getByText("retry").click());
 			await status("authenticated");
