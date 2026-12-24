@@ -11,6 +11,7 @@ import { onSessionChangeInOtherTab } from "../services/sessionChannel";
 import { abandonSession } from "../services/sessionTransitions";
 import { loginMessage } from "../utils/loginRedirect";
 import { reloadPage } from "../utils/reloadPage";
+import { isUncertainResult } from "../utils/uncertainResult";
 
 const protectedPaths = [
 	"/booking/:lodgingId",
@@ -41,10 +42,14 @@ export function AuthProvider({ children }) {
 	const interactiveGeneration = useRef(null);
 	const expiredOriginRef = useRef(null);
 	const leaving = useRef(false);
+	// Set while nobody has asked the server who is signed in after an uncertain or
+	// interrupted check. The last interactive action to finish does it.
+	const unresolved = useRef(false);
 
 	const publish = useCallback((user, sessionStatus, expiredOrigin = null) => {
 		if (leaving.current) return;
 		sessionStatusRef.current = sessionStatus;
+		if (sessionStatus !== "unavailable") unresolved.current = false;
 		expiredOriginRef.current = expiredOrigin;
 		setAuth({ user, sessionStatus, expiredOrigin });
 	}, []);
@@ -110,6 +115,12 @@ export function AuthProvider({ children }) {
 		return pending;
 	};
 
+	const finishInteractive = (generation) => {
+		if (interactiveGeneration.current !== generation) return;
+		interactiveGeneration.current = null;
+		if (unresolved.current && mounted.current) retrySession();
+	};
+
 	useEffect(() => {
 		locationRef.current = location;
 		unauthorizedNavigationRef.current = null;
@@ -142,8 +153,7 @@ export function AuthProvider({ children }) {
 				setLogoutError(error.message);
 			throw error;
 		} finally {
-			if (interactiveGeneration.current === generation)
-				interactiveGeneration.current = null;
+			finishInteractive(generation);
 		}
 	};
 
@@ -203,22 +213,30 @@ export function AuthProvider({ children }) {
 	const signIn = async (request) => {
 		const interruptedCheck = sessionStatusRef.current === "loading";
 		invalidateSessionCheck();
+		if (interruptedCheck) unresolved.current = true;
 		const generation = authGeneration.current;
 		interactiveGeneration.current = generation;
-		let confirmed = false;
 		try {
 			const data = await request();
-			confirmed = true;
 			if (mounted.current) {
 				setLogoutError(null);
 				discardSessionChecks();
 				publish(data, "authenticated");
 			}
-		} finally {
-			if (interactiveGeneration.current === generation) {
-				interactiveGeneration.current = null;
-				if (interruptedCheck && !confirmed && mounted.current) retrySession();
+		} catch (error) {
+			// The cookies may already belong to the new account: stop showing the
+			// previous one and ask the server who is signed in.
+			if (
+				mounted.current &&
+				(error.sessionChanged || isUncertainResult(error))
+			) {
+				discardSessionChecks();
+				publish(null, "unavailable");
+				unresolved.current = true;
 			}
+			throw error;
+		} finally {
+			finishInteractive(generation);
 		}
 	};
 

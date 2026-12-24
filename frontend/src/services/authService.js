@@ -33,10 +33,22 @@ function announcing(request) {
 	});
 }
 
+// The server already changed the session when this step fails.
+function finishSignIn(data, message) {
+	return bootstrapCsrf().then(
+		() => data,
+		(cause) => {
+			throw Object.assign(new Error(message ?? cause.message, { cause }), {
+				sessionChanged: true,
+			});
+		},
+	);
+}
+
 export function login(email, password) {
 	return transitionSession(() =>
 		announcing(post("/auth/login", { email, password })).then((data) =>
-			bootstrapCsrf().then(() => data),
+			finishSignIn(data),
 		),
 	);
 }
@@ -46,13 +58,10 @@ export function register(firstName, lastName, email, password) {
 		announcing(
 			post("/auth/register", { firstName, lastName, email, password }),
 		).then((data) =>
-			bootstrapCsrf()
-				.then(() => data)
-				.catch(() => {
-					throw new Error(
-						"Tu cuenta se creó correctamente, pero no pudimos iniciar sesión automáticamente. Iniciá sesión con tus credenciales.",
-					);
-				}),
+			finishSignIn(
+				data,
+				"Tu cuenta se creó correctamente, pero no pudimos iniciar sesión automáticamente. Iniciá sesión con tus credenciales.",
+			),
 		),
 	);
 }
