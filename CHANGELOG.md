@@ -4,6 +4,10 @@ Cambios posteriores a **v1.1.3**, la versión de la entrega final (2026-12-16). 
 
 ## Sin publicar
 
+### Demo pública
+
+- Modo demo con cuentas compartidas, registro cerrado y panel de administración de solo lectura, y un [stack para publicarla](deploy/demo/README.md) con reinicio nocturno.
+
 ### Para quien reserva
 
 - **Inicio nuevo**, con una postal de Bariloche y resultados compactos. Al buscar se ven solo las coincidencias, y al volver de un alojamiento se recupera el resultado elegido ([#519], [#534], [#535]).
