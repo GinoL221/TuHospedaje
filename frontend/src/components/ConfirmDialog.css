@@ -16,6 +16,13 @@
   line-height: 1.5;
 }
 
+.confirm-status {
+  min-height: 1.5em;
+  margin: 0;
+  color: var(--text);
+  line-height: 1.5;
+}
+
 .confirm-dialog .modal-actions {
   display: flex;
   justify-content: center;

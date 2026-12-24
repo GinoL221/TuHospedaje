@@ -384,3 +384,28 @@ describe("ConfirmDialog - double-click guard while onConfirm is in flight", () =
 		);
 	});
 });
+
+describe("ConfirmDialog - progress", () => {
+	it("announces the work in progress only when a label is given", async () => {
+		const user = userEvent.setup();
+		let finish;
+		const props = {
+			show: true,
+			message: "¿Cancelar?",
+			onConfirm: () => new Promise((resolve) => (finish = resolve)),
+			onCancel: vi.fn(),
+		};
+		const { rerender } = render(<ConfirmDialog {...props} />);
+		expect(screen.queryByRole("status")).not.toBeInTheDocument();
+
+		rerender(<ConfirmDialog {...props} pendingLabel="Cancelando…" />);
+		expect(screen.getByRole("status")).toBeEmptyDOMElement();
+		await user.click(screen.getByTestId("confirm-delete-yes"));
+		expect(screen.getByRole("status")).toHaveTextContent("Cancelando…");
+
+		finish();
+		await waitFor(() =>
+			expect(screen.getByRole("status")).toBeEmptyDOMElement(),
+		);
+	});
+});
