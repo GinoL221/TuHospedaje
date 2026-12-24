@@ -34,7 +34,7 @@ const NAV_ITEMS = [
 
 export default function Admin() {
 	useDocumentTitle("Panel de administración");
-	const { user, logout } = useAuth();
+	const { user, logout, logoutError } = useAuth();
 	const navigate = useNavigate();
 	const [tab, setTab] = useState("dashboard");
 	const [isMobile, setIsMobile] = useState(false);
@@ -55,6 +55,14 @@ export default function Admin() {
 	useEffect(() => {
 		if (isMobile) mobileHeadingRef.current?.focus();
 	}, [isMobile]);
+
+	async function handleLogout() {
+		try {
+			await logout();
+		} catch {
+			// The provider keeps the message shown in the top bar.
+		}
+	}
 
 	if (isMobile) {
 		return (
@@ -95,12 +103,17 @@ export default function Admin() {
 				<div className="admin-topbar">
 					<span className="admin-topbar-title">Panel de Administración</span>
 					<div className="admin-topbar-user">
+						{logoutError && (
+							<p role="alert" className="admin-topbar-error">
+								{logoutError}
+							</p>
+						)}
 						<button className="admin-btn-logout" onClick={() => navigate("/")}>
 							<Home size={16} />
 							Ir al inicio
 						</button>
 						<span className="admin-topbar-name">{user?.firstName}</span>
-						<button className="admin-btn-logout" onClick={logout}>
+						<button className="admin-btn-logout" onClick={handleLogout}>
 							<LogOut size={16} />
 							Salir
 						</button>

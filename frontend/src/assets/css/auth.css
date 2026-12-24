@@ -257,6 +257,34 @@
   color: var(--text);
 }
 
+/* The form rules above would turn this secondary action into a second submit. */
+.login-box .public-session-notice,
+.register-box .public-session-notice {
+  margin-bottom: 20px;
+}
+
+.login-box .public-session-notice p,
+.register-box .public-session-notice p {
+  flex-basis: 10rem;
+  margin: 0;
+  color: inherit;
+  text-align: left;
+}
+
+.login-box .public-session-notice button,
+.register-box .public-session-notice button {
+  margin-top: 0;
+  padding: 0 16px;
+  color: inherit;
+  background: transparent;
+  border: 1px solid currentColor;
+}
+
+.login-box .public-session-notice button:hover:not(:disabled),
+.register-box .public-session-notice button:hover:not(:disabled) {
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+
 .login-box a,
 .register-box a {
   color: var(--secondary);

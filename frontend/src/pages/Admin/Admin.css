@@ -101,6 +101,11 @@
   align-items: center;
   gap: 14px;
 }
+.admin-topbar-error {
+  margin: 0;
+  font-size: var(--type-label-size);
+  color: var(--feedback-danger-text);
+}
 .admin-topbar-name {
   font-size: var(--type-label-size);
   font-weight: 600;

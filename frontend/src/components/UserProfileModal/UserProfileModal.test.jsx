@@ -201,4 +201,29 @@ describe("UserProfileModal", () => {
 		rerender(<button type="button">Abrir perfil</button>);
 		expect(trigger).toHaveFocus();
 	});
+
+	it.each([
+		["the resend cooldown", { status: 429, hasServerMessage: false }, true],
+		["another rate limit", { status: 429, hasServerMessage: true }, false],
+	])("tells apart %s", async (_, details, cooldown) => {
+		vi.spyOn(authService, "resendWelcomeEmail").mockRejectedValue(
+			Object.assign(new Error("Demasiados intentos."), details),
+		);
+		const userEv = userEvent.setup();
+		render(<UserProfileModal user={user} onClose={() => {}} />);
+		const button = screen.getByRole("button", {
+			name: /Reenviar correo de bienvenida/i,
+		});
+		await userEv.click(button);
+
+		expect(
+			await screen.findByText(
+				cooldown
+					? /Ya solicitaste un reenvío recientemente/
+					: "Demasiados intentos.",
+			),
+		).toBeInTheDocument();
+		// Only the cooldown makes trying again pointless for now.
+		expect(button.disabled).toBe(cooldown);
+	});
 });

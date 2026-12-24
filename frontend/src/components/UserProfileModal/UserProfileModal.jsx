@@ -37,7 +37,8 @@ export default function UserProfileModal({ user, onClose }) {
 				);
 			}
 		} catch (err) {
-			if (err.status === 429) {
+			// The cooldown answers without a body; other limits explain themselves.
+			if (err.status === 429 && !err.hasServerMessage) {
 				setResendStatus("cooldown");
 				setFeedbackMessage(
 					"Ya solicitaste un reenvío recientemente. Por favor esperá unos minutos antes de volver a intentar.",

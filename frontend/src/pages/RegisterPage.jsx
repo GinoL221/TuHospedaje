@@ -3,6 +3,8 @@ import { useNavigate, useLocation, Link } from "react-router-dom";
 import { Eye, EyeOff } from "lucide-react";
 import { useAuth } from "../hooks/useAuth";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
+import useRecoveredSignIn from "../hooks/useRecoveredSignIn";
+import PublicSessionNotice from "../components/PublicSessionNotice";
 import "../App.css";
 import "../assets/css/auth.css";
 
@@ -92,9 +94,26 @@ export default function RegisterPage() {
 		return errors;
 	};
 
+	const goToDestination = () => {
+		const from = location.state?.from;
+		if (from && typeof from === "object") {
+			const { state: fromState, ...target } = from;
+			navigate(target, {
+				replace: true,
+				state: { ...(fromState ?? {}), registered: true },
+			});
+		} else if (from) {
+			navigate(from, { replace: true, state: { registered: true } });
+		} else {
+			navigate("/", { state: { registered: true } });
+		}
+	};
+	const watchSignIn = useRecoveredSignIn(goToDestination);
+
 	const handleSubmit = async (e) => {
 		e.preventDefault();
 		setError("");
+		watchSignIn(null);
 
 		const errors = validate();
 		setFieldErrors(errors);
@@ -116,19 +135,9 @@ export default function RegisterPage() {
 		try {
 			setLoading(true);
 			await register(form.firstName, form.lastName, form.email, form.password);
-			const from = location.state?.from;
-			if (from && typeof from === "object") {
-				const { state: fromState, ...target } = from;
-				navigate(target, {
-					replace: true,
-					state: { ...(fromState ?? {}), registered: true },
-				});
-			} else if (from) {
-				navigate(from, { replace: true, state: { registered: true } });
-			} else {
-				navigate("/", { state: { registered: true } });
-			}
+			goToDestination();
 		} catch (err) {
+			watchSignIn(form.email);
 			if (err.code === "duplicate_email") {
 				setFieldErrors((prev) => ({ ...prev, email: err.message }));
 			} else {
@@ -148,6 +157,7 @@ export default function RegisterPage() {
 						{error}
 					</p>
 				)}
+				<PublicSessionNotice message="No pudimos comprobar tu sesión." />
 				<form onSubmit={handleSubmit} noValidate>
 					<label htmlFor="register-first-name">Nombre</label>
 					<input

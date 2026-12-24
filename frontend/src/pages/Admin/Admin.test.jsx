@@ -99,6 +99,25 @@ describe("Admin - logout", () => {
 
 		expect(authValue.logout).toHaveBeenCalledTimes(1);
 	});
+
+	it("shows why the logout failed without leaving the rejection unhandled", async () => {
+		const unhandled = vi.fn();
+		process.on("unhandledRejection", unhandled);
+		const user = userEvent.setup();
+		const authValue = makeAuthValue({
+			user: mockAdmin,
+			logout: vi.fn().mockRejectedValue(new Error("Sin conexión")),
+			logoutError: "Sin conexión",
+		});
+		renderAdmin({ authValue });
+
+		await user.click(screen.getByRole("button", { name: /Salir/ }));
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		process.off("unhandledRejection", unhandled);
+
+		expect(screen.getByRole("alert")).toHaveTextContent("Sin conexión");
+		expect(unhandled).not.toHaveBeenCalled();
+	});
 });
 
 describe("Admin - navigation to home", () => {

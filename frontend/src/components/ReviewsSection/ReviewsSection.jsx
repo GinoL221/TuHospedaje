@@ -16,6 +16,7 @@ export default function ReviewsSection({ lodgingId, user }) {
 	const [ratings, setRatings] = useState([]);
 	const [avgScore, setAvgScore] = useState(0);
 	const [totalReviews, setTotalReviews] = useState(0);
+	const reviewCount = `${totalReviews} ${totalReviews === 1 ? "reseña" : "reseñas"}`;
 	const [userScore, setUserScore] = useState(0);
 	const [userComment, setUserComment] = useState("");
 	const [hoverScore, setHoverScore] = useState(0);
@@ -100,7 +101,7 @@ export default function ReviewsSection({ lodgingId, user }) {
 			<div
 				className="ratings-header"
 				role="img"
-				aria-label={`Puntaje promedio ${avgScore.toFixed(1)} de 5 estrellas; ${totalReviews} reseñas`}
+				aria-label={`Puntaje promedio ${avgScore.toFixed(1)} de 5 estrellas; ${reviewCount}`}
 			>
 				<span className="avg-score" aria-hidden="true">
 					{avgScore.toFixed(1)}
@@ -118,7 +119,7 @@ export default function ReviewsSection({ lodgingId, user }) {
 					))}
 				</span>
 				<span className="reviews-count" aria-hidden="true">
-					({totalReviews} reseñas)
+					({reviewCount})
 				</span>
 			</div>
 

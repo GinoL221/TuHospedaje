@@ -4,6 +4,8 @@ import { Eye, EyeOff } from "lucide-react";
 import { parseLocalDate } from "../utils/dateRange";
 import { useAuth } from "../hooks/useAuth";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
+import useRecoveredSignIn from "../hooks/useRecoveredSignIn";
+import PublicSessionNotice from "../components/PublicSessionNotice";
 
 import "../App.css";
 import "../assets/css/auth.css";
@@ -87,9 +89,17 @@ export default function LoginPage() {
 		return errors;
 	};
 
+	const goToDestination = () =>
+		navigate(
+			from,
+			fromState ? { replace: true, state: fromState } : { replace: true },
+		);
+	const watchSignIn = useRecoveredSignIn(goToDestination);
+
 	const handleSubmit = async (e) => {
 		e.preventDefault();
 		setError("");
+		watchSignIn(null);
 
 		const errors = validate();
 		setFieldErrors(errors);
@@ -105,11 +115,9 @@ export default function LoginPage() {
 		try {
 			setLoading(true);
 			await login(form.email, form.password);
-			navigate(
-				from,
-				fromState ? { replace: true, state: fromState } : { replace: true },
-			);
+			goToDestination();
 		} catch (err) {
+			watchSignIn(form.email);
 			setError(err.message);
 		} finally {
 			setLoading(false);
@@ -134,6 +142,7 @@ export default function LoginPage() {
 						{error}
 					</p>
 				)}
+				<PublicSessionNotice message="No pudimos comprobar tu sesión." />
 				<form onSubmit={handleSubmit} noValidate>
 					<label htmlFor="login-email">Email</label>
 					<input

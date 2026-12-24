@@ -111,7 +111,7 @@ export default function ProductCard({
 						Number(lodging.ratingCount ?? 0) <= 0 &&
 						Number(lodging.averageRating ?? 0) <= 0
 							? "Sin reseñas"
-							: `${Number(lodging.averageRating ?? 0).toFixed(1)} (${lodging.ratingCount ?? 0} opiniones)`}
+							: `${Number(lodging.averageRating ?? 0).toFixed(1)} (${lodging.ratingCount ?? 0} ${lodging.ratingCount === 1 ? "opinión" : "opiniones"})`}
 					</p>
 					<p className="location">
 						{lodging.city}, {lodging.country}

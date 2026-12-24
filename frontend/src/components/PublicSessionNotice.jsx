@@ -2,7 +2,9 @@ import { useState } from "react";
 import { useAuth } from "../hooks/useAuth";
 import "./PublicSessionNotice.css";
 
-export default function PublicSessionNotice() {
+export default function PublicSessionNotice({
+	message = "No pudimos comprobar tu sesión. Podés seguir explorando alojamientos mientras tanto.",
+}) {
 	const { sessionStatus, retrySession } = useAuth();
 	const [retrying, setRetrying] = useState(false);
 	const pending = retrying && sessionStatus === "loading";
@@ -20,10 +22,7 @@ export default function PublicSessionNotice() {
 
 	return (
 		<div className="public-session-notice">
-			<p role="status">
-				No pudimos comprobar tu sesión. Podés seguir explorando alojamientos
-				mientras tanto.
-			</p>
+			<p role="status">{message}</p>
 			<button type="button" onClick={retry} aria-disabled={pending}>
 				{pending ? "Reintentando…" : "Reintentar"}
 			</button>
