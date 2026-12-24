@@ -42,10 +42,14 @@ export function AuthProvider({ children }) {
 	const interactiveGeneration = useRef(null);
 	const expiredOriginRef = useRef(null);
 	const leaving = useRef(false);
+	// Set while nobody has asked the server who is signed in after an uncertain or
+	// interrupted check. The last interactive action to finish does it.
+	const unresolved = useRef(false);
 
 	const publish = useCallback((user, sessionStatus, expiredOrigin = null) => {
 		if (leaving.current) return;
 		sessionStatusRef.current = sessionStatus;
+		if (sessionStatus !== "unavailable") unresolved.current = false;
 		expiredOriginRef.current = expiredOrigin;
 		setAuth({ user, sessionStatus, expiredOrigin });
 	}, []);
@@ -111,6 +115,12 @@ export function AuthProvider({ children }) {
 		return pending;
 	};
 
+	const finishInteractive = (generation) => {
+		if (interactiveGeneration.current !== generation) return;
+		interactiveGeneration.current = null;
+		if (unresolved.current && mounted.current) retrySession();
+	};
+
 	useEffect(() => {
 		locationRef.current = location;
 		unauthorizedNavigationRef.current = null;
@@ -143,8 +153,7 @@ export function AuthProvider({ children }) {
 				setLogoutError(error.message);
 			throw error;
 		} finally {
-			if (interactiveGeneration.current === generation)
-				interactiveGeneration.current = null;
+			finishInteractive(generation);
 		}
 	};
 
@@ -202,14 +211,13 @@ export function AuthProvider({ children }) {
 	}, [navigate, invalidateSessionCheck, publish]);
 
 	const signIn = async (request) => {
-		let mustCheck = sessionStatusRef.current === "loading";
+		const interruptedCheck = sessionStatusRef.current === "loading";
 		invalidateSessionCheck();
+		if (interruptedCheck) unresolved.current = true;
 		const generation = authGeneration.current;
 		interactiveGeneration.current = generation;
-		let confirmed = false;
 		try {
 			const data = await request();
-			confirmed = true;
 			if (mounted.current) {
 				setLogoutError(null);
 				discardSessionChecks();
@@ -222,16 +230,13 @@ export function AuthProvider({ children }) {
 				mounted.current &&
 				(error.sessionChanged || isUncertainResult(error))
 			) {
-				mustCheck = true;
 				discardSessionChecks();
 				publish(null, "unavailable");
+				unresolved.current = true;
 			}
 			throw error;
 		} finally {
-			if (interactiveGeneration.current === generation) {
-				interactiveGeneration.current = null;
-				if (mustCheck && !confirmed && mounted.current) retrySession();
-			}
+			finishInteractive(generation);
 		}
 	};
 

@@ -16,7 +16,7 @@ const lost = () => {
 };
 
 function Session() {
-	const { user, sessionStatus, login, register } = useAuth();
+	const { user, sessionStatus, login, register, logout } = useAuth();
 	const attempt = (action) => () => action().catch(() => {});
 	return (
 		<>
@@ -28,6 +28,7 @@ function Session() {
 			<button onClick={attempt(() => register("B", "X", "beto@x.com", "p"))}>
 				Register Beto
 			</button>
+			<button onClick={attempt(() => logout())}>Logout</button>
 		</>
 	);
 }
@@ -138,5 +139,37 @@ describe("sign-in whose result is uncertain", () => {
 			"authenticated ana@x.com",
 		);
 		expect(fetch.mock.calls.length).toBe(before + 1);
+	});
+
+	// The uncertain sign-in leaves its check to the action queued behind it.
+	it.each([
+		["Ana", "401", { before: () => json({}, 401) }],
+		["Register Beto", "409", { before: () => json({}, 409) }],
+		["Logout", "403", { before: () => json({}, 403) }],
+		["Logout", "503", { before: () => json({}, 503) }],
+	])("checks the account when a queued %s gets %s", async (next, _, second) => {
+		const user = await start();
+		let answer;
+		const held = new Promise((resolve) => {
+			answer = resolve;
+		});
+		// The next request of the same kind takes the second failure.
+		const step = { Ana: "login", "Register Beto": "register" }[next];
+		failures = {
+			[step ?? "logout"]: second,
+			login: {
+				before: async () => {
+					if (step === "login") failures.login = second;
+					await held;
+					cookies = "beto@x.com";
+					return lost();
+				},
+			},
+		};
+		await user.click(screen.getByRole("button", { name: "Beto" }));
+		await user.click(screen.getByRole("button", { name: next }));
+		await act(async () => answer());
+
+		await expectSession("authenticated beto@x.com");
 	});
 });
