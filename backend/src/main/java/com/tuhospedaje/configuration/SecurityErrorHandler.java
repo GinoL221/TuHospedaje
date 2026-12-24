@@ -54,6 +54,12 @@ public class SecurityErrorHandler implements AccessDeniedHandler {
         write(request, response, HttpStatus.FORBIDDEN, messageKey);
     }
 
+    /** Answers with the message of {@code messageKey}, for rules outside Spring's authorization. */
+    void refuse(HttpServletRequest request, HttpServletResponse response,
+                HttpStatus status, String messageKey) throws IOException {
+        write(request, response, status, messageKey);
+    }
+
     private void write(HttpServletRequest request, HttpServletResponse response,
                        HttpStatus status, String messageKey) throws IOException {
         if (response.isCommitted()) {

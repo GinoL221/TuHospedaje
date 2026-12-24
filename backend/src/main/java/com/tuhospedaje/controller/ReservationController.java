@@ -1,11 +1,13 @@
 package com.tuhospedaje.controller;
 
+import com.tuhospedaje.configuration.DemoProperties;
 import com.tuhospedaje.dto.common.ApiError;
 import io.swagger.v3.oas.annotations.media.Schema;
 import com.tuhospedaje.dto.common.PageResponse;
 import com.tuhospedaje.dto.reservation.CreateReservationRequest;
 import com.tuhospedaje.dto.reservation.ReservationResponse;
 import com.tuhospedaje.entity.User;
+import com.tuhospedaje.exception.LocalizedIllegalArgumentException;
 import com.tuhospedaje.service.AuthenticatedActor;
 import com.tuhospedaje.service.ReservationService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -37,10 +39,14 @@ import java.util.List;
 @Tag(name = "Reservations", description = "Create and manage lodging reservations")
 public class ReservationController {
 
-    private final ReservationService reservationService;
+    private static final int DEMO_MAX_NIGHTS = 14;
 
-    public ReservationController(ReservationService reservationService) {
+    private final ReservationService reservationService;
+    private final DemoProperties demoProperties;
+
+    public ReservationController(ReservationService reservationService, DemoProperties demoProperties) {
         this.reservationService = reservationService;
+        this.demoProperties = demoProperties;
     }
 
     @PostMapping
@@ -63,6 +69,12 @@ public class ReservationController {
     public ResponseEntity<ReservationResponse> create(
             @AuthenticationPrincipal User user,
             @Valid @RequestBody CreateReservationRequest request) {
+        // A stay that already started cannot be cancelled: in the shared demo a very long one
+        // would take the lodging away from every other visitor.
+        if (demoProperties.enabled()
+                && request.getCheckOut().isAfter(request.getCheckIn().plusDays(DEMO_MAX_NIGHTS))) {
+            throw new LocalizedIllegalArgumentException("error.demo.stay_too_long");
+        }
         ReservationResponse response = reservationService.createReservation(AuthenticatedActor.from(user), request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }

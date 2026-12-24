@@ -30,6 +30,7 @@ generated OpenAPI spec (`/v3/api-docs`); a test
 | GET | /api/auth/csrf | authenticated | none | none | `204`, `401` |
 | POST | /api/auth/refresh | public | none | AuthResponse | `200`, `401`, `429` |
 | POST | /api/auth/password | authenticated +CSRF | PasswordChangeRequest | none | `204`, `400`, `403` |
+| GET | /api/demo | public | none | DemoStatus: `{"enabled": false}`, or both shared accounts in the public demo | `200` |
 | POST | /api/categories | admin +CSRF | CategoryDTO | CategoryDTO | `201`, `400`, `403`, `409` |
 | GET | /api/categories | public | none | `List<CategoryDTO>` | `200` |
 | GET | /api/categories/{id} | public | path | CategoryDTO | `200`, `404` |
