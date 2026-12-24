@@ -31,6 +31,28 @@ function renderProductCard(props = {}, { authValue } = {}) {
 	});
 }
 
+describe("ProductCard - demo covers", () => {
+	const master =
+		"/canonical-lodging-images/lodging-001-hotel-buenos-aires-centro/masters/lodging-001-scene-01-fachada-acceso-urbano-v001.jpg";
+
+	it("uses the matching WebP cover for a demo card", () => {
+		renderProductCard({ lodging: { ...lodgingFixture, imageUrls: [master] } });
+		expect(screen.getByRole("img").getAttribute("src")).toMatch(
+			/lodging-001-scene-01-fachada-acceso-urbano-v001\.webp$/,
+		);
+	});
+
+	it.each([
+		`https://example.org${master}`,
+		master.replace("v001", "v999"),
+		"/uploads/photo.jpg",
+		"/mock-images/hotel/1.jpg",
+	])("preserves images without a matching cover: %s", (src) => {
+		renderProductCard({ lodging: { ...lodgingFixture, imageUrls: [src] } });
+		expect(screen.getByRole("img")).toHaveAttribute("src", src);
+	});
+});
+
 describe("ProductCard - rendering lodging data", () => {
 	it("shows the nightly rate in Argentine pesos", () => {
 		renderProductCard({

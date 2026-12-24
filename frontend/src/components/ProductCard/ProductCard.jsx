@@ -7,6 +7,21 @@ import { formatPesos } from "../../utils/formatPesos";
 import LodgingImage from "../LodgingImage";
 import "./ProductCard.css";
 
+const covers = import.meta.glob("../../assets/card-covers/*/*.webp", {
+	eager: true,
+	query: "?url",
+	import: "default",
+});
+
+function cardImage(src) {
+	const match = src?.match(
+		/^\/canonical-lodging-images\/([^/]+)\/masters\/([^/]+)\.jpg$/,
+	);
+	if (!match) return src;
+	const [, directory, name] = match;
+	return covers[`../../assets/card-covers/${directory}/${name}.webp`] ?? src;
+}
+
 export default function ProductCard({
 	lodging,
 	stay,
@@ -56,7 +71,7 @@ export default function ProductCard({
 			<article className="hotel-card">
 				<div className="hotel-card-img-wrapper">
 					<LodgingImage
-						src={lodging.imageUrls?.[0]}
+						src={cardImage(lodging.imageUrls?.[0])}
 						alt={lodging.name}
 						width="400"
 						height="300"
