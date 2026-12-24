@@ -116,6 +116,24 @@ Pantallas principales:
 
 Los guards [`src/components/RequireAuth.jsx`](src/components/RequireAuth.jsx) y [`src/components/RequireAdmin.jsx`](src/components/RequireAdmin.jsx) protegen los recorridos que requieren sesión o rol. Mientras la sesión se resuelve, ambos muestran `RouteLoadingFallback` (`RequireAuth.jsx:9`, `RequireAdmin.jsx:9`). Una visita anónima a cualquier recorrido protegido va a `/login` con la ruta de origen en `from` y un mensaje para la persona usuaria (`RequireAuth.jsx:11-23`, `RequireAdmin.jsx:11-23`); quien inicia sesión sin rol `ADMIN` es enviado a `/unauthorized` (`RequireAdmin.jsx:25`).
 
+### Sesión y resultados inciertos
+
+La sesión vive en cookies que comparten todas las pestañas, y una respuesta puede perderse después de que el servidor guardó el cambio. Estas reglas evitan mostrar datos de otra cuenta o repetir una reserva.
+
+**Un cambio de sesión a la vez.** [`sessionTransitions.js`](src/services/sessionTransitions.js) pone en cola ingresos, registros y cierres, en el orden de los clics. Cada cambio aumenta una generación: si una respuesta privada pertenece a una generación anterior, se descarta. Solo se interrumpe un cierre cuando no había una sesión confirmada.
+
+**Las demás pestañas se enteran.** [`sessionChannel.js`](src/services/sessionChannel.js) avisa que la sesión cambió, sin enviar datos de la cuenta. Las otras pestañas ocultan lo privado y se recargan. Si el navegador no admite el canal, la aplicación funciona igual, sin ese aviso.
+
+**Solo un 4xx prueba un rechazo.** Una respuesta perdida, tardía, ilegible o 5xx tiene resultado incierto ([`uncertainResult.js`](src/utils/uncertainResult.js)). En ese caso no se reenvía a ciegas:
+
+| Acción                 | Qué se comprueba                              |
+| ---------------------- | --------------------------------------------- |
+| Ingresar o registrarse | Quién está conectado, con `/auth/me`          |
+| Reservar               | Si la reserva aparece en la lista del huésped |
+| Cancelar               | El estado actual de la reserva en la lista    |
+
+**Límites conocidos.** Al recargar la página se olvida que una reserva o cancelación había quedado incierta; el estado real se ve en «Mis reservas». Si se pierde la respuesta de un ingreso, las otras pestañas no reciben el aviso.
+
 ## Testing y cobertura
 
 Vitest está configurado en [`vite.config.js`](vite.config.js) con entorno `jsdom`, globals, CSS deshabilitado para los tests y setup en [`src/test/setup.js`](src/test/setup.js). Además limpia y restablece los mocks entre tests (`clearMocks` y `restoreMocks`, `vite.config.js:13-14`), aplica un `testTimeout` de 10000 ms (`vite.config.js:15`) y en CI impide tests marcados como `only` con `forbidOnly` (`vite.config.js:16`). Los tests se mantienen junto al código, usando nombres `*.test.js` y `*.test.jsx`.
