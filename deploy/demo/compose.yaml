@@ -1,0 +1,161 @@
+# Public portfolio demo. Runs the published images with the production
+# profile; only the one-off "seed" container uses the dev profile.
+# See README.md in this directory.
+name: tuhospedaje-demo
+
+# The server also runs other projects: limits on processor, processes and logs.
+x-shared: &shared
+  pids_limit: 256
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    driver: json-file
+    options: {max-size: 10m, max-file: "3"}
+
+services:
+  db:
+    <<: *shared
+    cpus: 0.5
+    image: mariadb:10.11
+    # Small server: the demo data set fits in memory many times over.
+    command: ["--innodb-buffer-pool-size=64M", "--performance-schema=OFF"]
+    environment:
+      MARIADB_ROOT_PASSWORD: ${DEMO_DB_ROOT_PASSWORD:?run init.sh first}
+    volumes:
+      - db-data:/var/lib/mysql
+    networks: [data]
+    restart: unless-stopped
+    mem_limit: 256m
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          MYSQL_PWD="$$MARIADB_ROOT_PASSWORD" mariadb-admin ping
+          -h localhost -u root --silent
+      interval: 5s
+      timeout: 5s
+      retries: 24
+      start_period: 10s
+
+  accounts:
+    image: mariadb:10.11
+    profiles: [reset]
+    restart: "no"
+    networks: [data]
+    volumes:
+      - ../../ops/mariadb/provision-accounts.sh:/provision-accounts.sh:ro
+    environment:
+      PROD_DB_NAME: &db-name tuhospedaje_dev_demo
+      PROD_DB_ROOT_PASSWORD: ${DEMO_DB_ROOT_PASSWORD}
+      DB_RUNTIME_USERNAME: &runtime-user demo_app
+      DB_RUNTIME_PASSWORD: ${DEMO_DB_RUNTIME_PASSWORD:?run init.sh first}
+      DB_MIGRATION_USERNAME: &migration-user demo_migrations
+      DB_MIGRATION_PASSWORD: ${DEMO_DB_MIGRATION_PASSWORD:?run init.sh first}
+    entrypoint: ["/bin/bash", "/provision-accounts.sh"]
+
+  # The seed is only accepted with "dev" as the sole profile and a database
+  # whose name says so. It never receives traffic: reset.sh removes it as
+  # soon as the data is loaded.
+  seed:
+    <<: *shared
+    cpus: 1.0
+    image: &backend-image ${BACKEND_IMAGE:?BACKEND_IMAGE is required}
+    profiles: [reset]
+    restart: "no"
+    networks: [data]
+    mem_limit: 640m
+    environment:
+      JAVA_TOOL_OPTIONS: &java-options -Xmx256m -XX:MaxMetaspaceSize=192m
+      SPRING_PROFILES_ACTIVE: dev
+      SPRING_DATASOURCE_URL: &db-url jdbc:mariadb://db:3306/tuhospedaje_dev_demo
+      DB_USERNAME: *migration-user
+      DB_PASSWORD: ${DEMO_DB_MIGRATION_PASSWORD}
+      SPRING_FLYWAY_LOCATIONS: classpath:db/migration,classpath:db/dev
+      SPRING_JPA_SHOW_SQL: "false"
+      DEV_ADMIN_PASSWORD_HASH: ${DEMO_ADMIN_PASSWORD_HASH:?run init.sh first}
+      DEV_GUEST_PASSWORD_HASH: ${DEMO_GUEST_PASSWORD_HASH:?run init.sh first}
+      JWT_SECRET: &jwt-secret ${DEMO_JWT_SECRET:?run init.sh first}
+      SESSION_ACTIVE_KEY_ID: &session-key-id demo
+      SESSION_REFRESH_KEY: &session-key ${DEMO_SESSION_KEY:?run init.sh first}
+
+  backend:
+    <<: *shared
+    cpus: 1.0
+    image: *backend-image
+    networks: [app, data]
+    restart: unless-stopped
+    mem_limit: 640m
+    environment:
+      JAVA_TOOL_OPTIONS: *java-options
+      SPRING_PROFILES_ACTIVE: prod
+      SPRING_DATASOURCE_URL: *db-url
+      DB_USERNAME: *runtime-user
+      DB_PASSWORD: ${DEMO_DB_RUNTIME_PASSWORD}
+      SPRING_FLYWAY_URL: *db-url
+      SPRING_FLYWAY_USER: *migration-user
+      SPRING_FLYWAY_PASSWORD: ${DEMO_DB_MIGRATION_PASSWORD}
+      # The production profile does not know the applied seed migrations. The
+      # ones after its last migration count as "future", not as "missing".
+      SPRING_FLYWAY_IGNORE_MIGRATION_PATTERNS: "*:missing,*:future"
+      JWT_SECRET: *jwt-secret
+      SESSION_ACTIVE_KEY_ID: *session-key-id
+      SESSION_REFRESH_KEY: *session-key
+      CORS_ALLOWED_ORIGINS: &origin ${DEMO_ORIGIN:?DEMO_ORIGIN is required}
+      TUHOSPEDAJE_WELCOME_PUBLIC_BASE_URL: *origin
+      # Everyone signs in with the same two public accounts, so a limit per
+      # account would let one visitor lock out the rest. The one per address
+      # stays.
+      APP_AUTH_RATELIMIT_LOGINPEREMAILPERMINUTE: "100000"
+      APP_DEMO_ENABLED: "true"
+      APP_DEMO_GUEST_PASSWORD: ${DEMO_GUEST_PASSWORD:?run init.sh first}
+      APP_DEMO_ADMIN_PASSWORD: ${DEMO_ADMIN_PASSWORD:?run init.sh first}
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          curl -fsS http://localhost:8080/actuator/health/readiness
+          || exit 1
+      interval: 5s
+      timeout: 5s
+      retries: 36
+      start_period: 30s
+
+  # The service name is its alias on the shared "web" network, so it must be
+  # unique there.
+  tuhospedaje-demo:
+    <<: *shared
+    cpus: 0.25
+    image: ${FRONTEND_IMAGE:?FRONTEND_IMAGE is required}
+    networks: [app, web]
+    restart: unless-stopped
+    mem_limit: 64m
+    volumes:
+      - type: bind
+        source: ../../assets/canonical-lodging-images
+        target: /usr/share/nginx/html/canonical-lodging-images
+        read_only: true
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          wget -qO- http://127.0.0.1:8080/nginx-health > /dev/null
+          || exit 1
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+networks:
+  app:
+    internal: true
+  data:
+    internal: true
+  web:
+    external: true
+
+volumes:
+  db-data:

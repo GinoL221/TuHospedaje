@@ -70,6 +70,8 @@ async function mockProductDetail(page, baseURL) {
       if (url.pathname === '/api/auth/me') {
         status = 401;
         data = { error: 'Anonymous test session' };
+      } else if (url.pathname === '/api/demo') {
+        data = { enabled: false };
       } else if (url.pathname === `/api/lodgings/${LODGING_ID}`) {
         data = {
           id: LODGING_ID,

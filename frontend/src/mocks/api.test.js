@@ -149,6 +149,13 @@ describe("mock API (modo dev:mock)", () => {
 		expect(call("GET", "/lodgings/9999").status).toBe(404);
 	});
 
+	it("no es la demo pública", () => {
+		expect(call("GET", "/demo")).toEqual({
+			status: 200,
+			body: { enabled: false },
+		});
+	});
+
 	it("trata al visitante como anónimo: auth/me y refresh dan 401", () => {
 		expect(call("GET", "/auth/me").status).toBe(401);
 		expect(call("POST", "/auth/refresh").status).toBe(401);

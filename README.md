@@ -393,6 +393,8 @@ docker compose --env-file deploy/prod.env \
 
 No uses `down -v` en producción. El backup, la restauración y la retención se operan con el [runbook de MariaDB](ops/mariadb/README.md); este README no declara que exista evidencia de una ejecución productiva.
 
+Para publicar una demo con datos de ejemplo, cuentas compartidas y panel de solo lectura, usá el stack de [deploy/demo](deploy/demo/README.md).
+
 ## Desarrollo sin Compose: configuración y migraciones
 
 - El backend usa [`backend/.env.example`](backend/.env.example) como plantilla de configuración local.

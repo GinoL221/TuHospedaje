@@ -16,6 +16,8 @@ frontend/.env.local
 .env
 .env.*
 !.env.example
+/deploy/demo/demo.env
+/deploy/demo/.reset.lock
 deploy/*.env
 !deploy/*.env.example
 

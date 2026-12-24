@@ -48,6 +48,19 @@ La comprobación de CSRF corre antes que la autorización. Por eso un POST anón
 
 En las rutas protegidas por método (`@PreAuthorize`), la autorización de rol se declara únicamente en el método del controlador (sin duplicar reglas de rol por URL en `SecurityConfig`). Como Spring MVC resuelve y valida los argumentos del controlador (`@Valid @RequestBody`) antes de ejecutar el interceptor de `@PreAuthorize`, un usuario autenticado sin el rol requerido que envíe un cuerpo inválido recibe 400 en lugar de 403.
 
+## 403 del modo demo
+
+Con `APP_DEMO_ENABLED=true`, `DemoModeFilter` responde 403 a toda petición que modifique datos y no esté en su lista de permitidas. Usa el mismo formato `{error, status}`, sin `code`.
+
+| Ruta | Clave | Mensaje en español |
+| --- | --- | --- |
+| `/api/auth/**` | `error.demo.disabled` | `Esta acción está desactivada en la demo.` |
+| Cualquier otra | `error.demo.read_only` | `En la demo, el panel es de solo lectura.` |
+
+Los cambios permitidos tienen un tope de 20 por minuto y por dirección: el siguiente responde 429 con `Retry-After`. Reservar más de 14 noches responde 400 con `error.demo.stay_too_long`.
+
+Con el modo apagado, que es el valor por defecto, nada de esto interviene. La [guía de la demo](../../deploy/demo/README.md) detalla qué puede hacer cada cuenta.
+
 ## Cómo lo consume el frontend
 
 `frontend/src/services/api.js`:

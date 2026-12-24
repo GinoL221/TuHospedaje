@@ -10,6 +10,7 @@ import {
 	fireEvent,
 } from "../../test/test-utils";
 import BookingPage from "./BookingPage";
+import { forgetDemo } from "../../hooks/useDemo";
 import { get } from "../../services/api";
 import {
 	createReservation as post,
@@ -247,6 +248,24 @@ describe("BookingPage - root lodging failure recovery", () => {
 		expect(
 			await screen.findByRole("button", { name: "Reintentar alojamiento" }),
 		).toHaveFocus();
+	});
+});
+
+describe("BookingPage - public demo", () => {
+	afterEach(forgetDemo);
+
+	it("warns that other visitors see the phone and the notes", async () => {
+		forgetDemo();
+		mockGetDefaults();
+		const defaults = get.getMockImplementation();
+		get.mockImplementation((endpoint) =>
+			endpoint === "/demo"
+				? Promise.resolve({ enabled: true, guest: {}, admin: {} })
+				: defaults(endpoint),
+		);
+		renderBookingPage();
+
+		expect(await screen.findByText(/Usá datos inventados/)).toBeInTheDocument();
 	});
 });
 

@@ -33,6 +33,7 @@ public class SecurityConfig {
     private final RefreshRateLimitFilter refreshRateLimitFilter;
     private final CorsProperties corsProperties;
     private final SecurityErrorHandler securityErrorHandler;
+    private final DemoModeFilter demoModeFilter;
 
     @Bean
     public CsrfTokenRepository csrfTokenRepository() {
@@ -83,6 +84,7 @@ public class SecurityConfig {
                         // Unlike /api/auth/refresh, this call has an established session and stays
                         // CSRF-protected — it is NOT in the ignoringRequestMatchers list above.
                         .requestMatchers("/api/auth/password").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/demo").permitAll()
                         .requestMatchers("/swagger-ui/**", "/v3/api-docs/**", "/webjars/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/canonical-lodging-images/**").permitAll()
                         .requestMatchers(HttpMethod.HEAD, "/canonical-lodging-images/**").permitAll()
@@ -132,6 +134,7 @@ public class SecurityConfig {
                         .accessDeniedHandler(securityErrorHandler)
                 )
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .addFilterBefore(demoModeFilter, UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(authRateLimitFilter, UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(refreshRateLimitFilter, UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)

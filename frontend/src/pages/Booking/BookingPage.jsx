@@ -5,6 +5,7 @@ import {
 	createReservation,
 	getMyReservations,
 } from "../../services/reservationService";
+import useDemo from "../../hooks/useDemo";
 import { useAuth } from "../../hooks/useAuth";
 import useAvailability from "../../hooks/useAvailability";
 import BookingDateFields from "./BookingDateFields";
@@ -51,6 +52,7 @@ export default function BookingPage() {
 	const [checkIn, setCheckIn] = useState(initialCheckIn);
 	const [checkOut, setCheckOut] = useState(initialCheckOut);
 	const [guestPhone, setGuestPhone] = useState("");
+	const demo = useDemo();
 	const phoneEditedRef = useRef(false);
 	const [phonePrefillFailed, setPhonePrefillFailed] = useState(false);
 	const [notes, setNotes] = useState("");
@@ -357,6 +359,12 @@ export default function BookingPage() {
 				>
 					<header className="booking-form-header">
 						<h2 id="booking-form-title">Datos de la reserva</h2>
+						{demo && (
+							<p>
+								Es una demo: los demás visitantes ven el teléfono y las notas.
+								Usá datos inventados.
+							</p>
+						)}
 					</header>
 
 					<GuestDetails

@@ -4,6 +4,7 @@ import { Eye, EyeOff } from "lucide-react";
 import { useAuth } from "../hooks/useAuth";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import useRecoveredSignIn from "../hooks/useRecoveredSignIn";
+import useDemo from "../hooks/useDemo";
 import PublicSessionNotice from "../components/PublicSessionNotice";
 import { mayHaveSignedIn } from "../utils/uncertainResult";
 import "../App.css";
@@ -14,6 +15,7 @@ const NAME_PATTERN = /^\p{L}[\p{L}\p{M}]*(?:[ '’-]\p{L}[\p{L}\p{M}]*)*$/u;
 export default function RegisterPage() {
 	useDocumentTitle("Crear cuenta");
 	const { register } = useAuth();
+	const demo = useDemo();
 	const navigate = useNavigate();
 	const location = useLocation();
 
@@ -148,6 +150,22 @@ export default function RegisterPage() {
 			setLoading(false);
 		}
 	};
+
+	if (demo) {
+		return (
+			<main className="login-container">
+				<div className="register-box">
+					<h2>Crear cuenta</h2>
+					<p>En la demo no se crean cuentas nuevas.</p>
+					<p>
+						<Link to="/login" state={location.state}>
+							Entrar con la cuenta demo
+						</Link>
+					</p>
+				</div>
+			</main>
+		);
+	}
 
 	return (
 		<main className="login-container">
