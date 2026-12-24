@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { getLodging } from "../../services/lodgingService";
 import {
 	createReservation,
@@ -12,9 +12,25 @@ import BookingSummary from "./BookingSummary";
 import GuestDetails from "./GuestDetails";
 import { formatLocalDate, parseLocalDate } from "../../utils/dateRange";
 import { formatPesos } from "../../utils/formatPesos";
+import { isUncertainResult } from "../../utils/uncertainResult";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 
 import "./BookingPage.css";
+
+const UNCONFIRMED_BOOKING =
+	"No pudimos confirmar el resultado de tu reserva. Revisá Mis reservas antes de volver a intentar.";
+
+// Two confirmed reservations of one lodging cannot overlap, so the same dates
+// identify the attempt. Fails when the list cannot be read.
+async function findSavedReservation({ lodgingId, checkIn, checkOut }) {
+	return (await getMyReservations()).find(
+		(item) =>
+			item.status === "CONFIRMED" &&
+			item.lodgingId === lodgingId &&
+			item.checkIn === checkIn &&
+			item.checkOut === checkOut,
+	);
+}
 
 export default function BookingPage() {
 	const { lodgingId } = useParams();
@@ -43,6 +59,8 @@ export default function BookingPage() {
 	const phoneInputRef = useRef(null);
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState("");
+	// Last attempt whose result is unknown: it is looked up before another one.
+	const uncertainAttemptRef = useRef(null);
 	const {
 		status: availabilityStatus,
 		occupiedRanges,
@@ -158,6 +176,23 @@ export default function BookingPage() {
 		return Math.round((checkOut - checkIn) / (1000 * 60 * 60 * 24));
 	}
 
+	function showConfirmation(reservation) {
+		navigate("/booking/confirmation", { state: { reservation, lodging } });
+	}
+
+	// True when it already told the guest what happened.
+	async function resolveUncertainAttempt() {
+		if (!uncertainAttemptRef.current) return false;
+		try {
+			const saved = await findSavedReservation(uncertainAttemptRef.current);
+			if (!saved) return false;
+			showConfirmation(saved);
+		} catch {
+			setError(UNCONFIRMED_BOOKING);
+		}
+		return true;
+	}
+
 	async function handleSubmit(event) {
 		event.preventDefault();
 		setError("");
@@ -185,6 +220,9 @@ export default function BookingPage() {
 		try {
 			setLoading(true);
 
+			if (await resolveUncertainAttempt()) return;
+			uncertainAttemptRef.current = null;
+
 			// Client-side preflight is a UX improvement only; it never replaces
 			// the backend's locked overlap check below.
 			const preflight = await loadAvailability({ checkIn, checkOut });
@@ -202,27 +240,30 @@ export default function BookingPage() {
 			}
 
 			const normalizedNotes = notes.trim();
-			const reservation = await createReservation({
+			const request = {
 				lodgingId: Number(lodgingId),
 				checkIn: formatDate(checkIn),
 				checkOut: formatDate(checkOut),
 				guestPhone,
 				...(normalizedNotes ? { notes: normalizedNotes } : {}),
-			});
-
-			navigate("/booking/confirmation", {
-				state: {
-					reservation,
-					lodging,
-				},
-			});
-		} catch (err) {
-			if (err.staleResponse) {
-				setError(
-					"No pudimos confirmar el resultado de tu reserva. Revisá Mis reservas antes de volver a intentar.",
-				);
+			};
+			let reservation;
+			try {
+				reservation = await createReservation(request);
+			} catch (err) {
+				if (err.staleResponse) {
+					setError(UNCONFIRMED_BOOKING);
+					return;
+				}
+				if (!isUncertainResult(err)) throw err;
+			}
+			if (reservation) {
+				showConfirmation(reservation);
 				return;
 			}
+			uncertainAttemptRef.current = request;
+			if (!(await resolveUncertainAttempt())) setError(UNCONFIRMED_BOOKING);
+		} catch (err) {
 			// Refresh availability in case the backend rejected an overlap.
 			setError(err.message);
 			retryAvailability();
@@ -380,6 +421,11 @@ export default function BookingPage() {
 						>
 							{error}
 						</p>
+					)}
+					{error === UNCONFIRMED_BOOKING && (
+						<Link to="/my-reservations" className="booking-check-link">
+							Ver mis reservas
+						</Link>
 					)}
 
 					<div className="booking-form-actions">

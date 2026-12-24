@@ -12,6 +12,7 @@ import {
 } from "../../utils/reservationPresentation";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import { formatPesos } from "../../utils/formatPesos";
+import { isUncertainResult } from "../../utils/uncertainResult";
 import "./MyReservationsPage.css";
 
 const BUSINESS_TIME_ZONE = "America/Argentina/Buenos_Aires";
@@ -62,14 +63,6 @@ const UNCERTAIN_MESSAGES = new Set([
 	UNCONFIRMED_CANCELLATION,
 	STILL_CONFIRMED,
 ]);
-
-// Only a 4xx proves that the server refused. After a lost, late, unreadable or
-// 5xx answer the reservation may already be cancelled.
-function isUncertainResult(error) {
-	if (error.staleResponse) return true;
-	if (error.status === undefined) return Boolean(error.cause);
-	return error.status < 400 || error.status >= 500;
-}
 
 // Cancellations whose result no page has shown yet. They outlive the page, so a
 // guest who leaves and returns still sees them. Only the owner's list reads them.

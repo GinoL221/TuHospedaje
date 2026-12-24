@@ -590,6 +590,20 @@
   overflow-wrap: anywhere;
 }
 
+.booking-check-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--secondary);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.booking-check-link:focus-visible {
+  outline: 3px solid var(--action-primary-focus);
+  outline-offset: 2px;
+}
+
 .booking-form-actions {
   display: flex;
   flex-direction: column;
