@@ -119,7 +119,7 @@ describe("Header - authenticated user", () => {
 
 		expect(
 			screen.getByRole("link", {
-				name: "Encuentra tu lugar ideal al mejor precio",
+				name: "Encontrá tu próxima estadía",
 			}),
 		).toHaveAttribute("href", "/");
 	});

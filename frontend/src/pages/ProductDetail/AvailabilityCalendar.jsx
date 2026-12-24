@@ -44,7 +44,7 @@ function DateRangeInputs({
 						role="combobox"
 						aria-label={label}
 						value={drafts[field] ?? formatDate(date)}
-						placeholder={`Elegí el ${label.toLowerCase()}`}
+						placeholder="dd/mm/aaaa"
 						inputMode="numeric"
 						disabled={disabled}
 						required

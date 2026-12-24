@@ -583,6 +583,7 @@
 }
 
 .product-detail .product-datepicker-popper .react-datepicker__current-month {
+  text-transform: capitalize;
   min-height: 44px;
   padding-inline: 44px;
   color: var(--bg);
