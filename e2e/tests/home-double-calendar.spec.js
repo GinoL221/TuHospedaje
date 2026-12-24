@@ -66,6 +66,8 @@ async function mockHome(page, baseURL) {
         body: '{}',
       });
       return;
+    } else if (url.pathname === '/api/demo') {
+      data = { enabled: false };
     } else if (url.pathname === '/api/categories') {
       data = [];
     } else if (url.pathname === '/api/lodgings/cities') {
