@@ -2,11 +2,11 @@
 
 Cambios posteriores a **v1.1.3**, la versión de la entrega final (2026-12-16). La historia anterior está en la [bitácora del proyecto](docs/markdown/bitacora-del-proyecto.md).
 
-## Sin publicar
+## 1.2.0 (2026-12-24)
 
 ### Demo pública
 
-- Modo demo con cuentas compartidas, registro cerrado y panel de administración de solo lectura, y un [stack para publicarla](deploy/demo/README.md) con reinicio nocturno.
+- Modo demo con cuentas compartidas, registro cerrado y panel de administración de solo lectura, y un [stack para publicarla](deploy/demo/README.md) con reinicio nocturno ([#545]).
 
 ### Para quien reserva
 
@@ -82,3 +82,4 @@ El [README del frontend](frontend/README.md#sesión-y-resultados-inciertos) expl
 [#541]: https://github.com/GinoL221/TuHospedaje/pull/541
 [#542]: https://github.com/GinoL221/TuHospedaje/pull/542
 [#543]: https://github.com/GinoL221/TuHospedaje/pull/543
+[#545]: https://github.com/GinoL221/TuHospedaje/pull/545
