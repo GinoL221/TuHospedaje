@@ -5,6 +5,8 @@ import { parseLocalDate } from "../utils/dateRange";
 import { useAuth } from "../hooks/useAuth";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import useRecoveredSignIn from "../hooks/useRecoveredSignIn";
+import DemoAccess from "../components/DemoAccess";
+import useDemo from "../hooks/useDemo";
 import PublicSessionNotice from "../components/PublicSessionNotice";
 import { mayHaveSignedIn } from "../utils/uncertainResult";
 
@@ -34,6 +36,7 @@ function StaySummary({ name, dates }) {
 export default function LoginPage() {
 	useDocumentTitle("Iniciar sesión");
 	const { login } = useAuth();
+	const demo = useDemo();
 	const navigate = useNavigate();
 
 	const [form, setForm] = useState({
@@ -95,12 +98,28 @@ export default function LoginPage() {
 			from,
 			fromState ? { replace: true, state: fromState } : { replace: true },
 		);
-	const watchSignIn = useRecoveredSignIn(goToDestination);
+	const proceedRef = useRef(goToDestination);
+	const watchSignIn = useRecoveredSignIn(() => proceedRef.current());
 
-	const handleSubmit = async (e) => {
-		e.preventDefault();
+	const signIn = async ({ email, password }, proceed) => {
 		setError("");
 		watchSignIn(null);
+		proceedRef.current = proceed;
+		try {
+			setLoading(true);
+			await login(email, password);
+			proceed();
+		} catch (err) {
+			if (mayHaveSignedIn(err)) watchSignIn(email);
+			setError(err.message);
+		} finally {
+			setLoading(false);
+		}
+	};
+
+	const handleSubmit = (e) => {
+		e.preventDefault();
+		setError("");
 
 		const errors = validate();
 		setFieldErrors(errors);
@@ -113,16 +132,7 @@ export default function LoginPage() {
 			return;
 		}
 
-		try {
-			setLoading(true);
-			await login(form.email, form.password);
-			goToDestination();
-		} catch (err) {
-			if (mayHaveSignedIn(err)) watchSignIn(form.email);
-			setError(err.message);
-		} finally {
-			setLoading(false);
-		}
+		signIn({ email: form.email, password: form.password }, goToDestination);
 	};
 
 	return (
@@ -144,6 +154,20 @@ export default function LoginPage() {
 					</p>
 				)}
 				<PublicSessionNotice message="No pudimos comprobar tu sesión." />
+				{demo && (
+					<DemoAccess
+						demo={demo}
+						disabled={loading}
+						onEnter={(account, path) =>
+							signIn(
+								account,
+								path
+									? () => navigate(path, { replace: true })
+									: goToDestination,
+							)
+						}
+					/>
+				)}
 				<form onSubmit={handleSubmit} noValidate>
 					<label htmlFor="login-email">Email</label>
 					<input
@@ -214,12 +238,14 @@ export default function LoginPage() {
 						{loading ? "Iniciando sesión..." : "Iniciar sesión"}
 					</button>
 				</form>
-				<p>
-					¿No tenés cuenta?{" "}
-					<Link to="/register" state={registerState}>
-						Crear cuenta
-					</Link>
-				</p>
+				{!demo && (
+					<p>
+						¿No tenés cuenta?{" "}
+						<Link to="/register" state={registerState}>
+							Crear cuenta
+						</Link>
+					</p>
+				)}
 			</div>
 		</main>
 	);

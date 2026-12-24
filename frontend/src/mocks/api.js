@@ -58,6 +58,7 @@ const page = (list, n, size) => ({
 
 export function mockApi(method, pathname, params, now = new Date()) {
 	const path = pathname.replace(/^\/api/, "");
+	if (method === "GET" && path === "/demo") return ok({ enabled: false });
 	if (path === "/auth/me" || path === "/auth/refresh")
 		return fail(401, "Visitante sin sesión (modo mock).");
 	if (method !== "GET") return unsupported();

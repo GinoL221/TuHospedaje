@@ -60,7 +60,7 @@ const AUTH_BOOTSTRAP_ENDPOINTS = new Set([
 // refreshable session exists.
 const SILENT_REFRESH_ENDPOINTS = new Set(["/auth/me"]);
 
-// Only anonymous catalog reads are safe to return across a session boundary.
+// Only anonymous reads are safe to return across a session boundary.
 function isPublicRead(method, endpoint) {
 	if (method !== "GET") return false;
 	const path = endpoint.split("?")[0];
@@ -68,6 +68,7 @@ function isPublicRead(method, endpoint) {
 		/^\/(categories|features|policies)(?:\/\d+)?$/.test(path) ||
 		/^\/lodgings(?:\/(?:search|cities|recommendations|random))?$/.test(path) ||
 		/^\/lodgings\/\d+(?:\/availability)?$/.test(path) ||
+		path === "/demo" ||
 		/^\/ratings\/lodging\/\d+$/.test(path)
 	);
 }

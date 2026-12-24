@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Menu, X } from "lucide-react";
 import { useAuth } from "../../hooks/useAuth";
+import useDemo from "../../hooks/useDemo";
 import UserProfileModal from "../UserProfileModal/UserProfileModal";
 import UserAvatar from "../UserAvatar";
 
@@ -9,6 +10,7 @@ import logo from "../../assets/images/TuHospedaje_Isologotipo.png";
 
 export default function Header() {
 	const { user, sessionStatus, logout, logoutError } = useAuth();
+	const demo = useDemo();
 	const [menuOpen, setMenuOpen] = useState(false);
 	const [profileModalOpen, setProfileModalOpen] = useState(false);
 	const headerRef = useRef(null);
@@ -191,13 +193,15 @@ export default function Header() {
 							<Link to="/login" onClick={() => setMenuOpen(false)}>
 								Iniciar sesión
 							</Link>
-							<Link
-								to="/register"
-								className="btn-secondary header-register-cta"
-								onClick={() => setMenuOpen(false)}
-							>
-								Crear cuenta
-							</Link>
+							{!demo && (
+								<Link
+									to="/register"
+									className="btn-secondary header-register-cta"
+									onClick={() => setMenuOpen(false)}
+								>
+									Crear cuenta
+								</Link>
+							)}
 						</>
 					)}
 				</div>
