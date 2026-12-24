@@ -44,7 +44,6 @@ Thumbs.db
 TuHospedaje.postman_collection.json
 
 # AI assistant config/indexes (local, not part of the project)
-/AGENTS.md
 /.pi-lens.json
 mcp.json
 /mcp.example.json
