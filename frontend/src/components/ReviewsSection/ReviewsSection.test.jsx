@@ -75,6 +75,16 @@ function makeGetMock({
 }
 
 describe("ReviewsSection - reviews listing", () => {
+	it("uses the singular for one review", async () => {
+		get.mockResolvedValue({ ...ratingsFixture, average: 5, count: 1 });
+		render(<ReviewsSection lodgingId="1" user={null} />);
+
+		expect(await screen.findByText("(1 reseña)")).toBeInTheDocument();
+		expect(
+			screen.getByRole("img", { name: /de 5 estrellas; 1 reseña$/ }),
+		).toBeInTheDocument();
+	});
+
 	it("renders the average score, review count and each review item", async () => {
 		get.mockResolvedValue(ratingsFixture);
 		render(<ReviewsSection lodgingId="1" user={null} />);

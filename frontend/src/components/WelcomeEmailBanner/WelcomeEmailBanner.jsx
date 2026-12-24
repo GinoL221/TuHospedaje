@@ -26,7 +26,8 @@ export default function WelcomeEmailBanner({ user, onDismiss }) {
 				);
 			}
 		} catch (err) {
-			if (err.status === 429) {
+			// The cooldown answers without a body; other limits explain themselves.
+			if (err.status === 429 && !err.hasServerMessage) {
 				setStatus("cooldown");
 				setMessage(
 					"Ya solicitaste un reenvío recientemente. Por favor esperá unos minutos antes de volver a intentar.",

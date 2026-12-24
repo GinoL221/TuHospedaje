@@ -98,6 +98,14 @@ describe("ProductCard - rendering lodging data", () => {
 		).toHaveLength(4);
 	});
 
+	it("uses the singular for one rating", () => {
+		renderProductCard({
+			lodging: { ...lodgingFixture, averageRating: 5, ratingCount: 1 },
+		});
+
+		expect(screen.getByText("5.0 (1 opinión)")).toBeInTheDocument();
+	});
+
 	it("keeps the existing numeric summary without the opt-in", () => {
 		renderProductCard({ lodging: { ...lodgingFixture, ratingCount: 0 } });
 
