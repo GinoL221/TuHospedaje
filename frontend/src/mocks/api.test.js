@@ -150,7 +150,10 @@ describe("mock API (modo dev:mock)", () => {
 	});
 
 	it("no es la demo pública", () => {
-		expect(call("GET", "/demo").status).toBe(200);
+		expect(call("GET", "/demo")).toEqual({
+			status: 200,
+			body: { enabled: false },
+		});
 	});
 
 	it("trata al visitante como anónimo: auth/me y refresh dan 401", () => {

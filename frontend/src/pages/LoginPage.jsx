@@ -120,6 +120,7 @@ export default function LoginPage() {
 	const handleSubmit = (e) => {
 		e.preventDefault();
 		setError("");
+		watchSignIn(null);
 
 		const errors = validate();
 		setFieldErrors(errors);

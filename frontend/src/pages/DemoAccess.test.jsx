@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import Header from "../components/Header/Header";
@@ -106,6 +106,32 @@ describe("public demo", () => {
 		await user.click(button);
 
 		expect(await screen.findByText("at /administración")).toBeInTheDocument();
+	});
+
+	it("forgets a lost sign-in once the form is submitted again", async () => {
+		const user = open("/login");
+		const button = await screen.findByRole("button", {
+			name: "Entrar como huésped",
+		});
+		let confirmSession;
+		fetch.mockImplementation((url) => {
+			const path = String(url);
+			if (path.endsWith("/login")) return Promise.resolve(json({}, 503));
+			if (path.endsWith("/me"))
+				return new Promise((resolve) => {
+					confirmSession = () => resolve(json({ email: DEMO.guest.email }));
+				});
+			return Promise.resolve(json({}));
+		});
+		await user.click(button);
+		await waitFor(() => expect(confirmSession).toBeDefined());
+		await user.click(screen.getByRole("button", { name: "Iniciar sesión" }));
+		expect(
+			await screen.findByText("El email es obligatorio"),
+		).toBeInTheDocument();
+		await act(async () => confirmSession());
+
+		expect(screen.getByText("El email es obligatorio")).toBeInTheDocument();
 	});
 
 	it("explains that the account is shared and offers no registration", async () => {

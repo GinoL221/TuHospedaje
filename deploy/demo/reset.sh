@@ -38,7 +38,7 @@ load_data() {
 # nginx looks the API up as "backend" and is also on the shared "web" network: another
 # container with that name there could receive the demo traffic.
 for container in $(docker network inspect web --format '{{range $id, $_ := .Containers}}{{$id}} {{end}}'); do
-  if docker inspect "$container" --format '{{range (index .NetworkSettings.Networks "web").Aliases}}{{println .}}{{end}}' | grep -qx backend; then
+  if docker inspect "$container" --format '{{range (index .NetworkSettings.Networks "web").DNSNames}}{{println .}}{{end}}' | grep -qx backend; then
     echo "Another container is called \"backend\" on the web network: $(docker inspect "$container" --format '{{.Name}}')" >&2
     exit 1
   fi

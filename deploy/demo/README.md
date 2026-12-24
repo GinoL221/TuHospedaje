@@ -7,7 +7,7 @@ Stack para publicar una demo de TuHospedaje detrás de un proxy HTTPS existente.
 | Cuenta | Permitido | Bloqueado |
 | --- | --- | --- |
 | Huésped | Buscar, guardar favoritos, reservar, cancelar y opinar sobre una estadía terminada | Reenviar el correo de bienvenida y cambiar la contraseña |
-| Administrador | Ver todo el panel | Guardar cualquier cambio |
+| Administrador | Ver todo el panel, y lo mismo que el huésped con sus propias reservas | Guardar cualquier cambio del panel |
 
 Para que un visitante no le arruine la demo al resto:
 
@@ -21,7 +21,7 @@ Las dos contraseñas son públicas: la página de ingreso las usa para entrar co
 
 ## Requisitos
 
-- Docker con Compose y una red externa `web` compartida con el proxy.
+- Docker 25 o posterior con Compose y una red externa `web` compartida con el proxy.
 - Alrededor de 900 MB de memoria libre. Durante el reinicio no corren dos backends a la vez.
 - Una copia del repositorio: el stack usa las fotos de `assets/` y un script de `ops/`.
 - Que ningún otro contenedor de la red `web` se llame `backend`. `reset.sh` lo comprueba y se detiene si encuentra uno.
