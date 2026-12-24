@@ -219,7 +219,7 @@ class DatabaseMigrationIntegrationTest {
             JdbcTemplate probeJdbcTemplate = context.getBean(JdbcTemplate.class);
             assertThat(context.getEnvironment().getActiveProfiles()).containsExactly("dev");
 assertThat(probeJdbcTemplate.queryForObject(
-                    "SELECT COUNT(*) FROM flyway_schema_history", Integer.class)).isEqualTo(18);
+                    "SELECT COUNT(*) FROM flyway_schema_history", Integer.class)).isEqualTo(19);
             assertThat(probeJdbcTemplate.queryForObject("SELECT COUNT(*) FROM categories", Integer.class)).isEqualTo(6);
             assertThat(probeJdbcTemplate.queryForObject("SELECT COUNT(*) FROM features", Integer.class)).isEqualTo(8);
             assertThat(probeJdbcTemplate.queryForObject("SELECT COUNT(*) FROM policies", Integer.class)).isEqualTo(6);
@@ -299,11 +299,11 @@ assertThat(probeJdbcTemplate.queryForObject(
             assertThat(template.queryForObject("SELECT COUNT(*) FROM reservations", Integer.class)).isEqualTo(1);
             assertThat(template.queryForObject("SELECT COUNT(*) FROM ratings", Integer.class)).isZero();
             assertThat(template.queryForList(
-                    "SELECT CONCAT(version, ':', checksum) FROM flyway_schema_history WHERE version IS NOT NULL AND version NOT IN ('13.9002', '13.9003', '13.9004') ORDER BY installed_rank",
+                    "SELECT CONCAT(version, ':', checksum) FROM flyway_schema_history WHERE version IS NOT NULL AND version NOT IN ('13.9002', '13.9003', '13.9004', '13.9005') ORDER BY installed_rank",
                     String.class)).isEqualTo(appliedChecksums);
             assertThat(template.queryForObject(
-                    "SELECT COUNT(*) FROM flyway_schema_history WHERE version IN ('13.9002', '13.9003', '13.9004') AND success = 1",
-                    Integer.class)).isEqualTo(3);
+                    "SELECT COUNT(*) FROM flyway_schema_history WHERE version IN ('13.9002', '13.9003', '13.9004', '13.9005') AND success = 1",
+                    Integer.class)).isEqualTo(4);
         } finally {
             dropProbeDatabase(probe);
         }
@@ -322,7 +322,7 @@ assertThat(probeJdbcTemplate.queryForObject(
                     "SELECT CONCAT_WS('|', id, lodging_id, score, comment, created_at) FROM ratings ORDER BY id", String.class);
             assertThat(before).hasSize(4);
 
-            configuredDevSeedFlyway(probe, validDevAdminPasswordHash()).migrate();
+            migrateDevSeedTo(probe, "13.9004");
 
             assertThat(template.queryForList(
                     "SELECT CONCAT_WS('|', id, lodging_id, check_in, check_out, total_price, created_at) FROM reservations ORDER BY id LIMIT 4",
@@ -382,7 +382,7 @@ assertThat(probeJdbcTemplate.queryForObject(
             List<Map<String, Object>> ratings = template.queryForList("SELECT * FROM ratings ORDER BY id");
             List<String> history = template.queryForList("SELECT CONCAT(version, ':', checksum) FROM flyway_schema_history WHERE version IS NOT NULL ORDER BY installed_rank", String.class);
 
-            configuredDevSeedFlyway(probe, validDevAdminPasswordHash()).migrate();
+            migrateDevSeedTo(probe, "13.9004");
 
             List<Map<String, Object>> after = template.queryForList("SELECT * FROM lodgings ORDER BY id");
             assertThat(after).hasSize(39);
@@ -397,6 +397,46 @@ assertThat(probeJdbcTemplate.queryForObject(
             assertThat(template.queryForList("SELECT * FROM ratings ORDER BY id")).isEqualTo(ratings);
             assertThat(template.queryForList("SELECT CONCAT(version, ':', checksum) FROM flyway_schema_history WHERE version IS NOT NULL AND version <> '13.9004' ORDER BY installed_rank", String.class)).isEqualTo(history);
             assertThat(template.queryForObject("SELECT COUNT(*) FROM flyway_schema_history WHERE version = '13.9004' AND success = 1", Integer.class)).isEqualTo(1);
+        } finally {
+            dropProbeDatabase(probe);
+        }
+    }
+
+    @Test
+    void rescalesOnlySeededTotalsLeftAtTheOldNightlyPrice() {
+        ProbeDatabase probe = createProbeDatabase("dev_demo_totals_probe");
+        try {
+            migrateDevSeedTo(probe, "13.9004");
+            JdbcTemplate template = jdbcTemplateFor(probe);
+            String mismatched = "SELECT COUNT(*) FROM reservations r JOIN lodgings l ON l.id = r.lodging_id"
+                    + " WHERE r.total_price <> DATEDIFF(r.check_out, r.check_in) * l.price_per_night";
+            assertThat(template.queryForObject(mismatched, Integer.class)).isEqualTo(7);
+            Long lastSeeded = template.queryForObject("SELECT MAX(id) FROM reservations", Long.class);
+            // Same guest and lodging, neither one computed from the old price.
+            template.update("""
+                    INSERT INTO reservations (check_in, check_out, total_price, lodging_id, user_id, version,
+                                              guest_email, guest_name, guest_phone, status)
+                    SELECT DATE '2030-01-10', DATE '2030-01-12', t.total, 1, u.id, 0,
+                           u.email, 'Huésped Demo', '+5491100000000', 'CONFIRMED'
+                    FROM users u
+                    JOIN (SELECT 300000.00 AS total UNION ALL SELECT 999.00) t
+                    WHERE u.email = 'huesped@tuhospedaje.com'
+                    """);
+            // An old-price total that does not belong to the seed.
+            template.update("""
+                    INSERT INTO reservations (check_in, check_out, total_price, lodging_id, user_id, version,
+                                              guest_email, guest_name, guest_phone, status)
+                    SELECT DATE '2030-02-10', DATE '2030-02-12', 300.00, 1, id, 0,
+                           email, 'Someone else', '+5400000000', 'CONFIRMED'
+                    FROM users WHERE email = 'admin@tuhospedaje.com'
+                    """);
+            String others = "SELECT * FROM reservations WHERE id > " + lastSeeded + " ORDER BY id";
+            List<Map<String, Object>> untouched = template.queryForList(others);
+
+            configuredDevSeedFlyway(probe, validDevAdminPasswordHash()).migrate();
+
+            assertThat(template.queryForObject(mismatched + " AND r.id <= " + lastSeeded, Integer.class)).isZero();
+            assertThat(template.queryForList(others)).isEqualTo(untouched);
         } finally {
             dropProbeDatabase(probe);
         }
