@@ -5,3 +5,8 @@ export function isUncertainResult(error) {
 	if (error.status === undefined) return Boolean(error.cause);
 	return error.status < 400 || error.status >= 500;
 }
+
+// The sign-in reported an error, but the session may belong to that account.
+export function mayHaveSignedIn(error) {
+	return Boolean(error.sessionChanged) || isUncertainResult(error);
+}

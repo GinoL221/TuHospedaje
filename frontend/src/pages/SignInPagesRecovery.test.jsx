@@ -55,6 +55,15 @@ async function signIn(user) {
 	await user.click(screen.getByRole("button", { name: "Iniciar sesión" }));
 }
 
+async function signUp(user) {
+	await user.type(screen.getByLabelText("Nombre"), "Ana");
+	await user.type(screen.getByLabelText("Apellido"), "Prueba");
+	await user.type(screen.getByLabelText("Email"), "ana@x.com");
+	await user.type(screen.getByLabelText("Contraseña"), "Secret1");
+	await user.type(screen.getByLabelText("Confirmar contraseña"), "Secret1");
+	await user.click(screen.getByRole("button", { name: "Crear cuenta" }));
+}
+
 beforeEach(() => {
 	cookies = null;
 	failures = {};
@@ -94,12 +103,7 @@ describe("sign-in pages after an uncertain result", () => {
 	it("continues as a new account once the registration turns out to be valid", async () => {
 		const user = await open("/register");
 		failures = { csrf: { after: lost } };
-		await user.type(screen.getByLabelText("Nombre"), "Ana");
-		await user.type(screen.getByLabelText("Apellido"), "Prueba");
-		await user.type(screen.getByLabelText("Email"), "ana@x.com");
-		await user.type(screen.getByLabelText("Contraseña"), "Secret1");
-		await user.type(screen.getByLabelText("Confirmar contraseña"), "Secret1");
-		await user.click(screen.getByRole("button", { name: "Crear cuenta" }));
+		await signUp(user);
 
 		expect(
 			await screen.findByText("/favorites registered"),
@@ -130,6 +134,32 @@ describe("sign-in pages after an uncertain result", () => {
 		expect(await screen.findByRole("alert")).toHaveTextContent("No");
 		expect(screen.queryByText(/signed in/)).not.toBeInTheDocument();
 	});
+
+	// The check that recovers the session is unrelated to the refused attempt.
+	it.each([
+		["wrong password", "/login", "login", 401],
+		["duplicate email", "/register", "register", 409],
+	])(
+		"stays on the page after a %s even if the session is found later",
+		async (_, path, step, status) => {
+			cookies = "ana@x.com";
+			failures = { me: { before: lost } };
+			const user = await open(path);
+			const retry = await screen.findByRole("button", { name: "Reintentar" });
+			failures = {
+				[step]: { before: () => json({ error: "Rechazado" }, status) },
+			};
+			await (step === "login" ? signIn(user) : signUp(user));
+			expect(await screen.findByText("Rechazado")).toBeInTheDocument();
+
+			await user.click(retry);
+			await waitFor(() => expect(retry).not.toBeInTheDocument());
+			expect(screen.getByText("Rechazado")).toBeInTheDocument();
+			expect(
+				screen.queryByText(/signed in|registered/),
+			).not.toBeInTheDocument();
+		},
+	);
 
 	it.each(["/login", "/register"])(
 		"offers to check the session again on %s",

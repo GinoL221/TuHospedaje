@@ -11,7 +11,7 @@ import { onSessionChangeInOtherTab } from "../services/sessionChannel";
 import { abandonSession } from "../services/sessionTransitions";
 import { loginMessage } from "../utils/loginRedirect";
 import { reloadPage } from "../utils/reloadPage";
-import { isUncertainResult } from "../utils/uncertainResult";
+import { mayHaveSignedIn } from "../utils/uncertainResult";
 
 const protectedPaths = [
 	"/booking/:lodgingId",
@@ -226,10 +226,7 @@ export function AuthProvider({ children }) {
 		} catch (error) {
 			// The cookies may already belong to the new account: stop showing the
 			// previous one and ask the server who is signed in.
-			if (
-				mounted.current &&
-				(error.sessionChanged || isUncertainResult(error))
-			) {
+			if (mounted.current && mayHaveSignedIn(error)) {
 				discardSessionChecks();
 				publish(null, "unavailable");
 				unresolved.current = true;

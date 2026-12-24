@@ -6,6 +6,7 @@ import { useAuth } from "../hooks/useAuth";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import useRecoveredSignIn from "../hooks/useRecoveredSignIn";
 import PublicSessionNotice from "../components/PublicSessionNotice";
+import { mayHaveSignedIn } from "../utils/uncertainResult";
 
 import "../App.css";
 import "../assets/css/auth.css";
@@ -117,7 +118,7 @@ export default function LoginPage() {
 			await login(form.email, form.password);
 			goToDestination();
 		} catch (err) {
-			watchSignIn(form.email);
+			if (mayHaveSignedIn(err)) watchSignIn(form.email);
 			setError(err.message);
 		} finally {
 			setLoading(false);
