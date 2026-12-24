@@ -7,6 +7,7 @@ export default function ConfirmDialog({
 	message,
 	onConfirm,
 	onCancel,
+	pendingLabel,
 	testId = "confirm-delete",
 }) {
 	const [pending, setPending] = useState(false);
@@ -55,6 +56,11 @@ export default function ConfirmDialog({
 			<p id={messageId} className="confirm-message">
 				{message}
 			</p>
+			{pendingLabel && (
+				<p role="status" className="confirm-status">
+					{pending ? pendingLabel : ""}
+				</p>
+			)}
 			<div className="modal-actions">
 				<button
 					type="button"

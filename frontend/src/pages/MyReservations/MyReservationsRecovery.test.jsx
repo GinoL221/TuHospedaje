@@ -330,3 +330,109 @@ describe("MyReservationsPage - one request at a time", () => {
 		).toBeInTheDocument();
 	});
 });
+
+describe("MyReservationsPage - empty answers", () => {
+	const empty = async () => new Response("");
+
+	it("offers a retry when the list arrives empty of content", async () => {
+		const user = userEvent.setup();
+		stubHttp({ lists: [empty, empty, async () => json([reservation])] });
+		customRender(<MyReservationsPage />);
+
+		await user.click(await screen.findByRole("button", { name: "Reintentar" }));
+		expect(screen.getByRole("alert")).toHaveTextContent(
+			"No pudimos procesar la respuesta del servidor.",
+		);
+		expect(
+			screen.queryByText("No tenés reservas todavía."),
+		).not.toBeInTheDocument();
+		await user.click(screen.getByRole("button", { name: "Reintentar" }));
+
+		expect(await screen.findByText("Cabaña del Lago")).toBeInTheDocument();
+		expect(requests.list).toBe(3);
+	});
+
+	it("checks the real state when the cancellation answer has no content", async () => {
+		const user = userEvent.setup();
+		stubHttp({
+			lists: [async () => json([reservation]), async () => json([cancelled])],
+			cancellations: [empty],
+		});
+		customRender(<MyReservationsPage />);
+		await cancelFirstReservation(user);
+
+		expect(await screen.findByText("Cancelada")).toBeInTheDocument();
+		expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+		expect(requests).toEqual({ list: 2, cancel: 1 });
+	});
+});
+
+describe("MyReservationsPage - leaving while a cancellation is pending", () => {
+	// Cancels, leaves before the answer and returns the way to settle the request.
+	async function leaveWhileCancelling(lists) {
+		const user = userEvent.setup();
+		let settle;
+		stubHttp({
+			lists: [async () => json([reservation, other]), ...lists],
+			cancellations: [() => new Promise((resolve) => (settle = resolve))],
+		});
+		const { unmount } = customRender(<MyReservationsPage />);
+		await cancelFirstReservation(user);
+		expect(screen.getByRole("status")).toHaveTextContent("Cancelando…");
+		unmount();
+		return (answer) => act(async () => settle(answer));
+	}
+
+	it("still shows the cancellation in progress and then its result", async () => {
+		const settle = await leaveWhileCancelling([
+			async () => json([reservation, other]),
+		]);
+		customRender(<MyReservationsPage />);
+
+		expect(
+			await screen.findByRole("button", { name: "Cancelando..." }),
+		).toBeDisabled();
+		expect(
+			screen.getByRole("button", { name: "Cancelar reserva" }),
+		).toBeEnabled();
+
+		await settle(json(cancelled));
+		expect(await screen.findByText("Cancelada")).toBeInTheDocument();
+		expect(
+			screen.queryByRole("button", { name: "Cancelando..." }),
+		).not.toBeInTheDocument();
+		expect(requests).toEqual({ list: 2, cancel: 1 });
+	});
+
+	it("reports a cancellation that failed while the guest was away", async () => {
+		const settle = await leaveWhileCancelling([
+			async () => json([reservation, other]),
+			async () => json([reservation, other]),
+		]);
+		await settle(json({}, 503));
+		// Nobody is looking at the page, so nothing is checked yet.
+		expect(requests).toEqual({ list: 1, cancel: 1 });
+		customRender(<MyReservationsPage />);
+
+		expect(await screen.findByText(STILL_CONFIRMED)).toBeInTheDocument();
+		expect(requests).toEqual({ list: 3, cancel: 1 });
+	});
+
+	it("does not show the result to an account that does not own the reservation", async () => {
+		const settle = await leaveWhileCancelling([
+			async () => json([other]),
+			async () => json([cancelled]),
+		]);
+		await settle(json(cancelled));
+		const { unmount } = customRender(<MyReservationsPage />);
+
+		expect(await screen.findByText("Casa del Bosque")).toBeInTheDocument();
+		expect(screen.queryByText("Cabaña del Lago")).not.toBeInTheDocument();
+		expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+		expect(requests).toEqual({ list: 2, cancel: 1 });
+		unmount();
+
+		customRender(<MyReservationsPage />);
+		expect(await screen.findByText("Cancelada")).toBeInTheDocument();
+	});
+});

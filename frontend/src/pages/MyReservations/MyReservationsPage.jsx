@@ -71,6 +71,17 @@ function isUncertainResult(error) {
 	return error.status < 400 || error.status >= 500;
 }
 
+// Cancellations whose result no page has shown yet. They outlive the page, so a
+// guest who leaves and returns still sees them. Only the owner's list reads them.
+const pendingCancellations = new Map();
+
+async function loadReservations() {
+	const list = await getMyReservations();
+	if (!Array.isArray(list))
+		throw new Error("No pudimos procesar la respuesta del servidor.");
+	return list;
+}
+
 export default function MyReservationsPage() {
 	useDocumentTitle("Mis reservas");
 	const [reservations, setReservations] = useState([]);
@@ -84,20 +95,21 @@ export default function MyReservationsPage() {
 	const [cancelTarget, setCancelTarget] = useState(null);
 	// Latest check per reservation: an older answer must not replace its result.
 	const latestCheckRef = useRef({});
+	const mountedRef = useRef(false);
 
-	useEffect(() => {
-		getMyReservations()
-			.then(setReservations)
-			.catch((err) => setError(err.message))
-			.finally(() => setLoading(false));
-	}, []);
+	function showReservations(list) {
+		setReservations(list);
+		for (const { id } of list) {
+			if (pendingCancellations.has(id)) followCancellation(id);
+		}
+	}
 
 	// The button stays mounted while it works, so keyboard focus is not lost.
 	async function retryLoad() {
 		if (retrying) return;
 		setRetrying(true);
 		try {
-			setReservations(await getMyReservations());
+			showReservations(await loadReservations());
 			setError("");
 			titleRef.current?.focus();
 		} catch (err) {
@@ -117,7 +129,7 @@ export default function MyReservationsPage() {
 		showCancellationError(id, CHECKING_CANCELLATION);
 		let latest;
 		try {
-			latest = (await getMyReservations()).find((item) => item.id === id);
+			latest = (await loadReservations()).find((item) => item.id === id);
 		} catch {
 			// The result stays unknown; the guest can check again.
 		}
@@ -139,35 +151,59 @@ export default function MyReservationsPage() {
 		setCancelTarget(reservation);
 	}
 
+	async function followCancellation(id) {
+		if (pendingIdsRef.current.has(id)) return;
+		pendingIdsRef.current.add(id);
+		setPendingIds(new Set(pendingIdsRef.current));
+		showCancellationError(id, "");
+		latestCheckRef.current[id] = null;
+		let cancelled;
+		let failure;
+		try {
+			cancelled = await pendingCancellations.get(id);
+		} catch (err) {
+			failure = err;
+		}
+		// The guest left: the result waits for the next visit.
+		if (!mountedRef.current) return;
+		pendingCancellations.delete(id);
+		pendingIdsRef.current.delete(id);
+		setPendingIds(new Set(pendingIdsRef.current));
+		if (cancelled) {
+			setReservations((current) =>
+				current.map((item) => (item.id === id ? cancelled : item)),
+			);
+		} else if (failure && !isUncertainResult(failure)) {
+			showCancellationError(
+				id,
+				failure.message || "No se pudo cancelar. Intentá nuevamente.",
+			);
+		} else {
+			// Not awaited: the dialog stays locked until this handler settles.
+			checkCancellation(id);
+		}
+	}
+
 	async function confirmCancelReservation() {
 		const reservation = cancelTarget;
 		if (!reservation || pendingIdsRef.current.has(reservation.id)) return;
 
-		pendingIdsRef.current.add(reservation.id);
-		setPendingIds(new Set(pendingIdsRef.current));
-		showCancellationError(reservation.id, "");
-		latestCheckRef.current[reservation.id] = null;
-		let uncertain = false;
-		try {
-			const cancelled = await cancelReservation(reservation.id);
-			setReservations((current) =>
-				current.map((item) => (item.id === reservation.id ? cancelled : item)),
-			);
-		} catch (err) {
-			uncertain = isUncertainResult(err);
-			if (!uncertain)
-				showCancellationError(
-					reservation.id,
-					err.message || "No se pudo cancelar. Intentá nuevamente.",
-				);
-		} finally {
-			pendingIdsRef.current.delete(reservation.id);
-			setPendingIds(new Set(pendingIdsRef.current));
-			setCancelTarget(null);
-		}
-		// Not awaited: the dialog stays locked until this handler settles.
-		if (uncertain) checkCancellation(reservation.id);
+		pendingCancellations.set(reservation.id, cancelReservation(reservation.id));
+		await followCancellation(reservation.id);
+		setCancelTarget(null);
 	}
+
+	useEffect(() => {
+		mountedRef.current = true;
+		loadReservations()
+			.then(showReservations)
+			.catch((err) => setError(err.message))
+			.finally(() => setLoading(false));
+		return () => {
+			mountedRef.current = false;
+		};
+		// eslint-disable-next-line react-hooks/exhaustive-deps -- loads once per visit
+	}, []);
 
 	if (loading) {
 		return (
@@ -323,6 +359,7 @@ export default function MyReservationsPage() {
 			<ConfirmDialog
 				show={cancelTarget !== null}
 				message="¿Querés cancelar esta reserva?"
+				pendingLabel="Cancelando…"
 				onConfirm={confirmCancelReservation}
 				onCancel={() => setCancelTarget(null)}
 				testId="confirm-cancel-reservation"
