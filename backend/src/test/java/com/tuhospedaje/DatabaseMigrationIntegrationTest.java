@@ -219,11 +219,11 @@ class DatabaseMigrationIntegrationTest {
             JdbcTemplate probeJdbcTemplate = context.getBean(JdbcTemplate.class);
             assertThat(context.getEnvironment().getActiveProfiles()).containsExactly("dev");
 assertThat(probeJdbcTemplate.queryForObject(
-                    "SELECT COUNT(*) FROM flyway_schema_history", Integer.class)).isEqualTo(19);
+                    "SELECT COUNT(*) FROM flyway_schema_history", Integer.class)).isEqualTo(20);
             assertThat(probeJdbcTemplate.queryForObject("SELECT COUNT(*) FROM categories", Integer.class)).isEqualTo(6);
             assertThat(probeJdbcTemplate.queryForObject("SELECT COUNT(*) FROM features", Integer.class)).isEqualTo(8);
             assertThat(probeJdbcTemplate.queryForObject("SELECT COUNT(*) FROM policies", Integer.class)).isEqualTo(6);
-            assertThat(probeJdbcTemplate.queryForObject("SELECT COUNT(*) FROM users", Integer.class)).isEqualTo(2);
+            assertThat(probeJdbcTemplate.queryForObject("SELECT COUNT(*) FROM users", Integer.class)).isEqualTo(5);
             assertThat(probeJdbcTemplate.queryForObject("SELECT COUNT(*) FROM lodgings", Integer.class)).isEqualTo(38);
             assertThat(probeJdbcTemplate.queryForObject("SELECT COUNT(*) FROM lodging_images", Integer.class)).isEqualTo(190);
             assertThat(probeJdbcTemplate.queryForObject("SELECT COUNT(*) FROM lodging_features", Integer.class)).isEqualTo(154);
@@ -253,6 +253,7 @@ assertThat(probeJdbcTemplate.queryForObject(
                     .isTrue();
             assertCanonicalSeedManifest(probeJdbcTemplate);
             assertDemoStaysForRatingAndCalendar(probeJdbcTemplate);
+            assertTwoReviewsPerLodgingFromFinishedStays(probeJdbcTemplate);
             }
         } finally {
             dropProbeDatabase(probe);
@@ -299,11 +300,11 @@ assertThat(probeJdbcTemplate.queryForObject(
             assertThat(template.queryForObject("SELECT COUNT(*) FROM reservations", Integer.class)).isEqualTo(1);
             assertThat(template.queryForObject("SELECT COUNT(*) FROM ratings", Integer.class)).isZero();
             assertThat(template.queryForList(
-                    "SELECT CONCAT(version, ':', checksum) FROM flyway_schema_history WHERE version IS NOT NULL AND version NOT IN ('13.9002', '13.9003', '13.9004', '13.9005') ORDER BY installed_rank",
+                    "SELECT CONCAT(version, ':', checksum) FROM flyway_schema_history WHERE version IS NOT NULL AND version NOT IN ('13.9002', '13.9003', '13.9004', '13.9005', '13.9006') ORDER BY installed_rank",
                     String.class)).isEqualTo(appliedChecksums);
             assertThat(template.queryForObject(
-                    "SELECT COUNT(*) FROM flyway_schema_history WHERE version IN ('13.9002', '13.9003', '13.9004', '13.9005') AND success = 1",
-                    Integer.class)).isEqualTo(4);
+                    "SELECT COUNT(*) FROM flyway_schema_history WHERE version IN ('13.9002', '13.9003', '13.9004', '13.9005', '13.9006') AND success = 1",
+                    Integer.class)).isEqualTo(5);
         } finally {
             dropProbeDatabase(probe);
         }
@@ -357,6 +358,30 @@ assertThat(probeJdbcTemplate.queryForObject(
             assertThat(template.queryForObject("SELECT COUNT(*) FROM ratings", Integer.class)).isEqualTo(2);
             assertThat(template.queryForObject(
                     "SELECT COUNT(*) FROM flyway_schema_history WHERE version = '13.9003' AND success = 1",
+                    Integer.class)).isEqualTo(1);
+        } finally {
+            dropProbeDatabase(probe);
+        }
+    }
+
+    @Test
+    void skipsAdditionalReviewersWhenTheDemoHasExtraActivity() {
+        ProbeDatabase probe = createProbeDatabase("dev_demo_more_reviews_skip_probe");
+        try {
+            migrateDevSeedTo(probe, "13.9005");
+            JdbcTemplate template = jdbcTemplateFor(probe);
+            template.update("""
+                    INSERT INTO ratings (score, comment, created_at, lodging_id, user_id)
+                    SELECT 4, 'Mine', NOW(), 3, id FROM users WHERE email = 'huesped@tuhospedaje.com'
+                    """);
+
+            configuredDevSeedFlyway(probe, validDevAdminPasswordHash()).migrate();
+
+            assertThat(template.queryForObject("SELECT COUNT(*) FROM users", Integer.class)).isEqualTo(2);
+            assertThat(template.queryForObject("SELECT COUNT(*) FROM reservations", Integer.class)).isEqualTo(7);
+            assertThat(template.queryForObject("SELECT COUNT(*) FROM ratings", Integer.class)).isEqualTo(6);
+            assertThat(template.queryForObject(
+                    "SELECT COUNT(*) FROM flyway_schema_history WHERE version = '13.9006' AND success = 1",
                     Integer.class)).isEqualTo(1);
         } finally {
             dropProbeDatabase(probe);
@@ -519,7 +544,6 @@ assertThat(probeJdbcTemplate.queryForObject(
 
     private void assertDemoStaysForRatingAndCalendar(JdbcTemplate template) {
         String guest = "(SELECT id FROM users WHERE email = 'huesped@tuhospedaje.com')";
-        assertThat(template.queryForObject("SELECT COUNT(*) FROM reservations", Integer.class)).isEqualTo(7);
         assertThat(template.queryForObject(
                 "SELECT COUNT(*) FROM reservations WHERE user_id = " + guest + " AND status = 'CONFIRMED' AND notes IS NULL",
                 Integer.class)).isEqualTo(7);
@@ -541,7 +565,6 @@ assertThat(probeJdbcTemplate.queryForObject(
                 "Hotel Internacional|4|Muy buen servicio y pileta climatizada, volveríamos.",
                 "Cabaña Los Arrayanes|3|Buena ubicación, pero la limpieza podría mejorar.",
                 "Cabaña El Mirador|2|La vista es hermosa, pero la calefacción no funcionaba bien.");
-        assertThat(template.queryForObject("SELECT COUNT(*) FROM ratings", Integer.class)).isEqualTo(5);
         assertThat(template.queryForList(
                 "SELECT l.name FROM reservations r JOIN lodgings l ON l.id = r.lodging_id"
                         + " WHERE r.status = 'CONFIRMED' AND r.check_in > CURDATE() + INTERVAL 2 DAY",
@@ -1221,6 +1244,31 @@ assertThat(probeJdbcTemplate.queryForObject(
                     .as(table)
                     .isZero();
         }
+    }
+
+    private void assertTwoReviewsPerLodgingFromFinishedStays(JdbcTemplate template) {
+        assertThat(template.queryForList(
+                "SELECT COUNT(g.id) FROM lodgings l LEFT JOIN ratings g ON g.lodging_id = l.id GROUP BY l.id",
+                Integer.class)).as("reviews per lodging").hasSize(38).containsOnly(2);
+        assertThat(template.queryForObject("SELECT COUNT(*) FROM reservations", Integer.class)).isEqualTo(78);
+        assertThat(template.queryForObject("""
+                SELECT COUNT(*) FROM ratings g WHERE NOT EXISTS (
+                    SELECT 1 FROM reservations r
+                    WHERE r.user_id = g.user_id AND r.lodging_id = g.lodging_id
+                      AND r.status = 'CONFIRMED' AND r.check_out < CURDATE() - INTERVAL 2 DAY)
+                """, Integer.class)).as("reviews without a finished stay").isZero();
+        assertThat(template.queryForObject("""
+                SELECT COUNT(*) FROM reservations a JOIN reservations b ON a.id < b.id
+                 AND a.check_in < b.check_out AND b.check_in < a.check_out
+                 AND (a.lodging_id = b.lodging_id OR a.user_id = b.user_id)
+                """, Integer.class)).as("overlapping stays of a lodging or a guest").isZero();
+        assertThat(template.queryForObject("""
+                SELECT COUNT(*) FROM reservations r JOIN lodgings l ON l.id = r.lodging_id
+                WHERE r.total_price <> DATEDIFF(r.check_out, r.check_in) * l.price_per_night
+                """, Integer.class)).as("totals that do not match the nightly price").isZero();
+        assertThat(template.queryForList(
+                "SELECT CONCAT(role, '|', password) FROM users WHERE email LIKE '%@example.com'", String.class))
+                .as("reviewers nobody can sign in as").containsExactly("USER|!", "USER|!", "USER|!");
     }
 
     private void assertCanonicalSeedManifest(JdbcTemplate template) {

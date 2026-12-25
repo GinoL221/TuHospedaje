@@ -2,6 +2,11 @@
 
 Cambios posteriores a **v1.1.3**, la versión de la entrega final (2026-12-16). La historia anterior está en la [bitácora del proyecto](docs/markdown/bitacora-del-proyecto.md).
 
+## Sin versión todavía
+
+- Todos los alojamientos de la demo tienen al menos dos reseñas, de tres huéspedes ficticios.
+- Las tarjetas de la demo cargan miniaturas WebP: las 38 portadas pasan de 12,4 MB a 2,1 MB ([#547]).
+
 ## 1.2.0 (2026-12-24)
 
 ### Demo pública
@@ -83,3 +88,4 @@ El [README del frontend](frontend/README.md#sesión-y-resultados-inciertos) expl
 [#542]: https://github.com/GinoL221/TuHospedaje/pull/542
 [#543]: https://github.com/GinoL221/TuHospedaje/pull/543
 [#545]: https://github.com/GinoL221/TuHospedaje/pull/545
+[#547]: https://github.com/GinoL221/TuHospedaje/pull/547
