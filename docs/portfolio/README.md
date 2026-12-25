@@ -28,7 +28,7 @@ La cuenta de huésped tiene siete reservas. Para probar una reseña nueva, busc�
 
 ![Historial del huésped con las fechas y el total de cada reserva](screenshots/history.jpg)
 
-En **Hotel Buenos Aires Centro** ya hay una opinión publicada. Es un ejemplo distinto del alojamiento que quedó pendiente de valorar.
+En **Hotel Buenos Aires Centro** esa cuenta ya publicó su opinión. Es un ejemplo distinto del alojamiento que quedó pendiente de valorar.
 
 ![Puntuación y comentario de una estadía finalizada](screenshots/reviews.jpg)
 

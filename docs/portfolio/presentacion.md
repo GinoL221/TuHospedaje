@@ -29,7 +29,7 @@ El navegador da una respuesta inmediata, pero un cliente puede llamar directamen
 
 ### ¿Cómo se prueba una reseña sin esperar al final de un viaje?
 
-El sistema no permite crear reservas retroactivas desde la web. La demo resuelve ese problema con estadías terminadas en una base de desarrollo. Hay cinco reseñas publicadas y una estadía que cumple los requisitos para escribir otra. La regla de negocio es la misma que en el resto de los entornos.
+El sistema no permite crear reservas retroactivas desde la web. La demo resuelve ese problema con estadías terminadas en una base de desarrollo. Cada alojamiento tiene dos reseñas de ejemplo, y la cuenta de huésped tiene una estadía que cumple los requisitos para escribir otra. La regla de negocio es la misma que en el resto de los entornos.
 
 **Dónde mirar:** [reglas de valoración](../../backend/src/main/java/com/tuhospedaje/service/impl/RatingServiceImpl.java) y [pruebas de migraciones](../../backend/src/test/java/com/tuhospedaje/DatabaseMigrationIntegrationTest.java).
 

@@ -26,11 +26,13 @@ services:
     restart: unless-stopped
     mem_limit: 256m
     healthcheck:
+      # Over TCP: while a new database initializes, a temporary server
+      # without its password already answers on the socket.
       test:
         - CMD-SHELL
         - >-
           MYSQL_PWD="$$MARIADB_ROOT_PASSWORD" mariadb-admin ping
-          -h localhost -u root --silent
+          -h 127.0.0.1 -u root --silent
       interval: 5s
       timeout: 5s
       retries: 24
