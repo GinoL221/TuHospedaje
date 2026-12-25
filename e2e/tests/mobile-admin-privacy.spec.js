@@ -22,6 +22,9 @@ test.describe('Mobile shell — Admin unavailable state', () => {
       await loginPage.open('/login');
       await loginPage.login(email, password);
       await page.waitForURL('/');
+      // Leaving while Home still loads its modules cancels them, and WebKit
+      // sometimes breaks on that navigation.
+      await expect(page.getByRole('heading', { name: 'Recomendaciones' })).toBeVisible();
 
       await page.goto('/administración');
       const status = page.locator('.admin-mobile-block[role="status"]');

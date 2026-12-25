@@ -45,6 +45,9 @@ async function registerOrdinaryUser(page, registerPage) {
   });
   expect((await registerResponse).status()).toBe(201);
   await page.waitForURL('/');
+  // Leaving while Home still loads its modules cancels them, and WebKit
+  // sometimes breaks on that navigation.
+  await expect(page.getByRole('heading', { name: 'Recomendaciones' })).toBeVisible();
 }
 
 async function exerciseFavorites(page) {
