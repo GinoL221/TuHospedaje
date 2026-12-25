@@ -23,7 +23,7 @@ const http = require('node:http');
 const fs = require('node:fs');
 const html = \`<!doctype html><form><input name="email"><input name="password" type="password"><button type="submit">Login</button></form><script>
 const form = document.querySelector('form');
-form.onsubmit = async e => { e.preventDefault(); const submittedPassword = form.password.value; const r = await fetch('/api/auth/login', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({password:submittedPassword})}); if(r.ok) { history.replaceState(null,'','/'); document.body.innerHTML='<nav>Admin</nav><button>Cerrar sesión</button>'; } else { setTimeout(() => { form.password.value = submittedPassword; }, 50); } };
+form.onsubmit = async e => { e.preventDefault(); const submittedPassword = form.password.value; const r = await fetch('/api/auth/login', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({password:submittedPassword})}); if(r.ok) { history.replaceState(null,'','/'); document.body.innerHTML='<nav>Admin</nav><h2>Recomendaciones</h2><button>Cerrar sesión</button>'; } else { setTimeout(() => { form.password.value = submittedPassword; }, 50); } };
 </script>\`;
 http.createServer((req,res) => {
  let data=''; req.on('data', d => data += d); req.on('end', () => {
