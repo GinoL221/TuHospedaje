@@ -175,6 +175,28 @@ describe("ProductDetail - rendering lodging detail", () => {
 		expect(getLodging).toHaveBeenNthCalledWith(2, "1");
 	});
 
+	it("styles the lodging load error with the page alert", async () => {
+		const style = document.createElement("style");
+		style.textContent = readFileSync(
+			resolve(__dirname, "ProductDetail.css"),
+			"utf8",
+		);
+		document.head.append(style);
+		getLodging.mockRejectedValueOnce(new Error("down"));
+		getAvailability.mockResolvedValue({});
+		get.mockResolvedValue(null);
+		renderProductDetail();
+
+		const alert = await screen.findByRole("alert");
+		const { display, padding } = window.getComputedStyle(alert);
+		style.remove();
+
+		expect({ display, padding }).toEqual({
+			display: "grid",
+			padding: "12px 16px",
+		});
+	});
+
 	it("clears a lodging load error and reloads when the lodging id changes", async () => {
 		const nextLodging = deferred();
 		getLodging.mockImplementation((id) =>

@@ -66,7 +66,7 @@ export default function ProductDetail() {
 
 	if (!lodging)
 		return (
-			<main className="page-container">
+			<main className="page-container product-detail-state">
 				<PublicSessionNotice />
 				{lodgingError ? (
 					<div
