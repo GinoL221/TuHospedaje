@@ -41,7 +41,7 @@ El 401 indica que la petición no tiene una autenticación válida: falta el tok
 | --- | --- |
 | Petición sin autenticación válida a cualquier ruta protegida, con token CSRF válido si el método modifica datos | 401 |
 | Petición sin autenticación válida a `/actuator/**` (salvo `/actuator/health/readiness`), que está cerrado para todos | 403 |
-| Error que el servidor despacha a `/error` sin pasar por un controlador, como una URL mal formada | 403 |
+| Error que el servidor despacha a `/error` sin pasar por un controlador, como una URL que rechaza el firewall de Spring Security (`//` o `;` en la ruta) | 403 |
 | Usuario autenticado sin el rol requerido (`@PreAuthorize`) | 403 |
 | Petición que modifica datos (POST, PUT, PATCH, DELETE) sin token CSRF válido, aunque la petición no esté autenticada | 403, con un mensaje propio (`Tu token de seguridad falta o venció…`) |
 
