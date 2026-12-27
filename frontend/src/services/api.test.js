@@ -678,6 +678,68 @@ describe("api service - refresh-and-retry does not rotate CSRF", () => {
 	});
 });
 
+describe("api service - session renewal on protected routes", () => {
+	/** Answers the protected request with `statuses` in order; refresh succeeds. */
+	function stubSession(statuses, onRefresh = () => {}) {
+		const fetchMock = vi.fn(async (url) => {
+			if (url.endsWith("/auth/refresh")) {
+				onRefresh();
+				return new Response("{}", { status: 200 });
+			}
+			const status = statuses.shift();
+			return new Response(status === 200 ? '{"data":1}' : "{}", { status });
+		});
+		vi.stubGlobal("fetch", fetchMock);
+		return fetchMock;
+	}
+
+	const sent = (fetchMock) =>
+		fetchMock.mock.calls.map(
+			([url, config]) => `${config.method} ${url.replace(/^.*\/api/, "")}`,
+		);
+
+	it.each(["/favorites", "/reservations/my"])(
+		"refreshes once and replays %s when it is the first request to answer 401",
+		async (endpoint) => {
+			const fetchMock = stubSession([401, 200]);
+
+			await expect(get(endpoint)).resolves.toEqual({ data: 1 });
+
+			expect(sent(fetchMock)).toEqual([
+				`GET ${endpoint}`,
+				"POST /auth/refresh",
+				`GET ${endpoint}`,
+			]);
+		},
+	);
+
+	it("replays a write exactly once with the same method and the current CSRF token", async () => {
+		document.cookie = "XSRF-TOKEN=csrf-before; path=/";
+		const fetchMock = stubSession([401, 200], () => {
+			document.cookie = "XSRF-TOKEN=csrf-current; path=/";
+		});
+
+		await expect(post("/favorites/7")).resolves.toEqual({ data: 1 });
+
+		expect(sent(fetchMock)).toEqual([
+			"POST /favorites/7",
+			"POST /auth/refresh",
+			"POST /favorites/7",
+		]);
+		expect(fetchMock.mock.calls[2][1].headers).toMatchObject({
+			"X-XSRF-TOKEN": "csrf-current",
+		});
+	});
+
+	it("propagates a 403 without trying to refresh the session", async () => {
+		const fetchMock = stubSession([403]);
+
+		await expect(get("/favorites")).rejects.toMatchObject({ status: 403 });
+
+		expect(sent(fetchMock)).toEqual(["GET /favorites"]);
+	});
+});
+
 describe("api service - request URL construction", () => {
 	it("builds the request URL from the real VITE_API_URL evaluated at module import time", async () => {
 		vi.resetModules();
