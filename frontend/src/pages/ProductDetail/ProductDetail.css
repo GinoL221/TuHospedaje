@@ -181,7 +181,7 @@
   color: var(--secondary);
   font-weight: 800;
 }
-.availability-status {
+.product-detail .availability-status {
   display: flex;
   align-items: flex-start;
   gap: 10px;
@@ -198,7 +198,7 @@
   background: rgba(42, 157, 143, 0.08);
   overflow-wrap: anywhere;
 }
-.availability-status::before {
+.product-detail .availability-status::before {
   flex: 0 0 8px;
   width: 8px;
   height: 8px;
@@ -207,13 +207,13 @@
   background: var(--accent);
   content: "";
 }
-.availability-status--available {
+.product-detail .availability-status--available {
   padding: 0;
   border: 0;
   background: transparent;
   color: var(--feedback-success-text, #166534);
 }
-.availability-status--available::before {
+.product-detail .availability-status--available::before {
   background: var(--feedback-success-text, #166534);
 }
 #product-date-format.availability-status {
@@ -228,7 +228,8 @@
 #product-date-format.availability-status::before {
   display: none;
 }
-.availability-alert {
+.product-detail .availability-alert,
+.product-detail-state .availability-alert {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
@@ -242,14 +243,16 @@
   color: var(--feedback-danger-text);
   background: var(--feedback-danger-bg);
 }
-.availability-alert p {
+.product-detail .availability-alert p,
+.product-detail-state .availability-alert p {
   min-width: 0;
   margin: 0;
   font-weight: 600;
   line-height: var(--type-body-line-height);
   overflow-wrap: anywhere;
 }
-.availability-alert button {
+.product-detail .availability-alert button,
+.product-detail-state .availability-alert button {
   box-sizing: border-box;
   min-width: 44px;
   min-height: 44px;
@@ -268,7 +271,8 @@
     background-color var(--transition),
     box-shadow var(--transition);
 }
-.availability-alert button:hover {
+.product-detail .availability-alert button:hover,
+.product-detail-state .availability-alert button:hover {
   background: var(--action-primary-hover-bg);
 }
 .date-pickers {

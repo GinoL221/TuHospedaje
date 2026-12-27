@@ -254,7 +254,7 @@
   outline-offset: 3px;
 }
 
-.error {
+.my-reservations .error {
   color: var(--reservation-danger);
   font-size: 0.9rem;
 }

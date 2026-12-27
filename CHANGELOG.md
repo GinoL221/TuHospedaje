@@ -6,6 +6,7 @@ Cambios posteriores a **v1.1.3**, la versión de la entrega final (2026-12-16). 
 
 - Todos los alojamientos de la demo tienen al menos dos reseñas, de tres huéspedes ficticios.
 - Las tarjetas de la demo cargan miniaturas WebP: las 38 portadas pasan de 12,4 MB a 2,1 MB ([#547]).
+- Los avisos de disponibilidad y los mensajes de error conservan su aspecto al volver de otra página.
 
 ## 1.2.0 (2026-12-24)
 

@@ -368,7 +368,7 @@
   margin: 0 0 16px;
 }
 
-.availability-status {
+.booking-page .availability-status {
   display: flex;
   align-items: flex-start;
   gap: 10px;
@@ -385,11 +385,11 @@
   overflow-wrap: anywhere;
 }
 
-.availability-status--ready {
+.booking-page .availability-status--ready {
   color: var(--feedback-success-text);
 }
 
-.availability-status::before {
+.booking-page .availability-status::before {
   flex: 0 0 8px;
   width: 8px;
   height: 8px;
@@ -399,15 +399,15 @@
   content: "";
 }
 
-.availability-status--ready::before {
+.booking-page .availability-status--ready::before {
   background: var(--feedback-success-text);
 }
 
-.availability-status--loading::before {
+.booking-page .availability-status--loading::before {
   background: var(--primary);
 }
 
-.availability-alert {
+.booking-page .availability-alert {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
@@ -421,7 +421,7 @@
   background: var(--feedback-danger-bg);
 }
 
-.availability-alert p {
+.booking-page .availability-alert p {
   min-width: 0;
   margin: 0;
   color: var(--feedback-danger-text);
@@ -431,7 +431,7 @@
   overflow-wrap: anywhere;
 }
 
-.availability-alert button {
+.booking-page .availability-alert button {
   box-sizing: border-box;
   min-width: 44px;
   min-height: 44px;
@@ -448,7 +448,7 @@
   transition: background-color var(--transition);
 }
 
-.availability-alert button:hover {
+.booking-page .availability-alert button:hover {
   background: var(--action-primary-hover-bg);
 }
 
@@ -575,7 +575,7 @@
   white-space: nowrap;
 }
 
-.error {
+.booking-page .error {
   box-sizing: border-box;
   min-width: 0;
   margin: 0;
@@ -732,11 +732,11 @@
     grid-column: 1;
   }
 
-  .availability-alert {
+  .booking-page .availability-alert {
     grid-template-columns: 1fr;
   }
 
-  .availability-alert button {
+  .booking-page .availability-alert button {
     width: 100%;
   }
 
@@ -760,7 +760,7 @@
   .booking-form input,
   .booking-form textarea,
   .booking-form button,
-  .availability-alert button {
+  .booking-page .availability-alert button {
     transition: none;
   }
 }
