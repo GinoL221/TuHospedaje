@@ -58,6 +58,7 @@ public class LodgingController {
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "Lodging created successfully"),
             @ApiResponse(responseCode = "400", description = "Invalid input data", content = @Content(schema = @Schema(implementation = ApiError.class))),
+            @ApiResponse(responseCode = "401", description = "Authentication required", content = @Content(schema = @Schema(implementation = ApiError.class))),
             @ApiResponse(responseCode = "403", description = "Access denied — ADMIN role required", content = @Content(schema = @Schema(implementation = ApiError.class))),
             @ApiResponse(responseCode = "409", description = "A lodging with that name or email already exists", content = @Content(schema = @Schema(implementation = ApiError.class))),
     })
@@ -73,6 +74,7 @@ public class LodgingController {
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Lodging updated successfully"),
             @ApiResponse(responseCode = "400", description = "Invalid input data", content = @Content(schema = @Schema(implementation = ApiError.class))),
+            @ApiResponse(responseCode = "401", description = "Authentication required", content = @Content(schema = @Schema(implementation = ApiError.class))),
             @ApiResponse(responseCode = "403", description = "Access denied — ADMIN role required", content = @Content(schema = @Schema(implementation = ApiError.class))),
             @ApiResponse(responseCode = "404", description = "Lodging not found", content = @Content(schema = @Schema(implementation = ApiError.class))),
             @ApiResponse(responseCode = "409", description = "A lodging with that name or email already exists", content = @Content(schema = @Schema(implementation = ApiError.class))),
@@ -132,6 +134,7 @@ public class LodgingController {
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Admin lodging page returned"),
             @ApiResponse(responseCode = "400", description = "Invalid pagination or sorting parameters", content = @Content(schema = @Schema(implementation = ApiError.class))),
+            @ApiResponse(responseCode = "401", description = "Authentication required", content = @Content(schema = @Schema(implementation = ApiError.class))),
             @ApiResponse(responseCode = "403", description = "Access denied — ADMIN role required", content = @Content(schema = @Schema(implementation = ApiError.class))),
     })
     public ResponseEntity<PageResponse<LodgingDTO>> adminPage(
@@ -162,6 +165,7 @@ public class LodgingController {
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Lodging deleted successfully", content = @Content),
             @ApiResponse(responseCode = "400", description = "The lodging still has reservations assigned", content = @Content(schema = @Schema(implementation = ApiError.class))),
+            @ApiResponse(responseCode = "401", description = "Authentication required", content = @Content(schema = @Schema(implementation = ApiError.class))),
             @ApiResponse(responseCode = "403", description = "Access denied — ADMIN role required", content = @Content(schema = @Schema(implementation = ApiError.class))),
             @ApiResponse(responseCode = "404", description = "Lodging not found", content = @Content(schema = @Schema(implementation = ApiError.class))),
     })

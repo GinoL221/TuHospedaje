@@ -43,6 +43,7 @@ public class FeatureController {
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "Feature created successfully"),
             @ApiResponse(responseCode = "400", description = "Invalid input data", content = @Content(schema = @Schema(implementation = ApiError.class))),
+            @ApiResponse(responseCode = "401", description = "Authentication required", content = @Content(schema = @Schema(implementation = ApiError.class))),
             @ApiResponse(responseCode = "403", description = "Access denied — ADMIN role required", content = @Content(schema = @Schema(implementation = ApiError.class))),
             @ApiResponse(responseCode = "409", description = "A feature with that name already exists", content = @Content(schema = @Schema(implementation = ApiError.class))),
     })
@@ -79,6 +80,7 @@ public class FeatureController {
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Feature updated successfully"),
             @ApiResponse(responseCode = "400", description = "Invalid input data", content = @Content(schema = @Schema(implementation = ApiError.class))),
+            @ApiResponse(responseCode = "401", description = "Authentication required", content = @Content(schema = @Schema(implementation = ApiError.class))),
             @ApiResponse(responseCode = "403", description = "Access denied — ADMIN role required", content = @Content(schema = @Schema(implementation = ApiError.class))),
             @ApiResponse(responseCode = "404", description = "Feature not found", content = @Content(schema = @Schema(implementation = ApiError.class))),
             @ApiResponse(responseCode = "409", description = "A feature with that name already exists", content = @Content(schema = @Schema(implementation = ApiError.class))),
@@ -95,6 +97,7 @@ public class FeatureController {
     @SecurityRequirement(name = "csrfToken")
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Feature deleted successfully", content = @Content),
+            @ApiResponse(responseCode = "401", description = "Authentication required", content = @Content(schema = @Schema(implementation = ApiError.class))),
             @ApiResponse(responseCode = "403", description = "Access denied — ADMIN role required", content = @Content(schema = @Schema(implementation = ApiError.class))),
             @ApiResponse(responseCode = "404", description = "Feature not found", content = @Content(schema = @Schema(implementation = ApiError.class))),
     })

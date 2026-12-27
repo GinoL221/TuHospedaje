@@ -282,12 +282,12 @@ class FeatureControllerIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
-    void shouldReturnForbiddenWhenCreatingFeatureWithoutToken() throws Exception {
+    void shouldReturnUnauthorizedWhenCreatingFeatureWithoutToken() throws Exception {
         FeatureDTO request = new FeatureDTO();
         request.setName("FT-Sin-Auth");
         request.setIcon("lock-icon");
 
-        // Keep CSRF valid even without auth, so the 403 is attributable to the missing
+        // Keep CSRF valid even without auth, so the 401 is attributable to the missing
         // token, not to a missing CSRF header (design's explicit ordering-trap warning).
         Cookie csrfCookie = obtainCsrfCookie(mockMvc);
         mockMvc.perform(post("/api/features")
@@ -295,7 +295,7 @@ class FeatureControllerIntegrationTest extends AbstractIntegrationTest {
                         .header("X-XSRF-TOKEN", csrfCookie.getValue())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
     }
 
     @Test

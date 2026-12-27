@@ -107,28 +107,25 @@ public class SecurityConfig {
                         .anyRequest().authenticated()
                 )
                 .exceptionHandling(exceptions -> exceptions
-                        // /api/reservations/** and /api/auth/me return 401 for unauthenticated
-                        // requests (Spec Requirement 7: /me must 401, not the generic 403).
-                        // All other protected endpoints return 403 to match test expectations.
+                        // 401 is what makes the client renew the session, so every protected route
+                        // answers it when the request has no valid authentication. An authenticated
+                        // caller without permission, and a rejected CSRF token, get 403 from the
+                        // accessDeniedHandler. Two paths keep 403 for anonymous callers:
+                        // - /actuator/** is closed to everyone, so signing in would not help.
+                        // - /error is where the container dispatches its own errors. The JWT filter
+                        //   does not run there, so every caller looks anonymous and a 401 would tell
+                        //   the client that a valid session is over.
                         // Every answer carries the same JSON body as GlobalExceptionHandler.
                         .defaultAuthenticationEntryPointFor(
-                                securityErrorHandler.entryPoint(HttpStatus.UNAUTHORIZED),
-                                PathPatternRequestMatcher.withDefaults().matcher("/api/reservations/**")
-                        )
-                        .defaultAuthenticationEntryPointFor(
-                                securityErrorHandler.entryPoint(HttpStatus.UNAUTHORIZED),
-                                PathPatternRequestMatcher.withDefaults().matcher("/api/auth/me")
-                        )
-                        .defaultAuthenticationEntryPointFor(
-                                securityErrorHandler.entryPoint(HttpStatus.UNAUTHORIZED),
-                                PathPatternRequestMatcher.withDefaults().matcher("/api/auth/welcome-email/resend")
-                        )
-                        .defaultAuthenticationEntryPointFor(
-                                securityErrorHandler.entryPoint(HttpStatus.UNAUTHORIZED),
-                                PathPatternRequestMatcher.withDefaults().matcher("/api/auth/csrf")
+                                securityErrorHandler.entryPoint(HttpStatus.FORBIDDEN),
+                                PathPatternRequestMatcher.withDefaults().matcher("/actuator/**")
                         )
                         .defaultAuthenticationEntryPointFor(
                                 securityErrorHandler.entryPoint(HttpStatus.FORBIDDEN),
+                                PathPatternRequestMatcher.withDefaults().matcher("/error")
+                        )
+                        .defaultAuthenticationEntryPointFor(
+                                securityErrorHandler.entryPoint(HttpStatus.UNAUTHORIZED),
                                 PathPatternRequestMatcher.withDefaults().matcher("/**")
                         )
                         .accessDeniedHandler(securityErrorHandler)

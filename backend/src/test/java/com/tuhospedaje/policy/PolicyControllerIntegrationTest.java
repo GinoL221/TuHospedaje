@@ -442,13 +442,13 @@ class PolicyControllerIntegrationTest {
     }
 
     @Test
-    void shouldReturnForbiddenWhenCreatingPolicyWithoutToken() throws Exception {
+    void shouldReturnUnauthorizedWhenCreatingPolicyWithoutToken() throws Exception {
         PolicyDTO request = new PolicyDTO();
         request.setName("PL-Sin-Auth");
         request.setDescription("Sin auth");
         request.setIcon("fa-solid fa-lock");
 
-        // Keep CSRF valid even without auth, so the 403 is attributable to the missing
+        // Keep CSRF valid even without auth, so the 401 is attributable to the missing
         // token, not to a missing CSRF header (design's explicit ordering-trap warning).
         Cookie csrfCookie = obtainCsrfCookie();
         mockMvc.perform(post("/api/policies")
@@ -456,7 +456,7 @@ class PolicyControllerIntegrationTest {
                         .header("X-XSRF-TOKEN", csrfCookie.getValue())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
     }
 
     @Test

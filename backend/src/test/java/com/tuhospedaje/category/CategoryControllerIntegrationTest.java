@@ -299,7 +299,7 @@ class CategoryControllerIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
-    void shouldReturnForbiddenWhenDeletingCategoryWithoutToken() throws Exception {
+    void shouldReturnUnauthorizedWhenDeletingCategoryWithoutToken() throws Exception {
         Category category = new Category();
         category.setName("Anon Delete");
         Category saved = categoryRepository.save(category);
@@ -308,7 +308,7 @@ class CategoryControllerIntegrationTest extends AbstractIntegrationTest {
         mockMvc.perform(delete("/api/categories/{id}", saved.getId())
                         .cookie(csrfCookie)
                         .header("X-XSRF-TOKEN", csrfCookie.getValue()))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
     }
 
     @Test

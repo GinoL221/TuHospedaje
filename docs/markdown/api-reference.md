@@ -16,7 +16,7 @@ caller is unauthenticated.
 
 ## Endpoint table
 
-One row per controller handler. The table has 50 rows, one for each handler in the
+One row per controller handler. The table has 51 rows, one for each handler in the
 generated OpenAPI spec (`/v3/api-docs`); a test
 (`ApiReferenceDocumentationIntegrationTest`) keeps this table in sync with the spec.
 
@@ -29,50 +29,50 @@ generated OpenAPI spec (`/v3/api-docs`); a test
 | POST | /api/auth/welcome-email/resend | authenticated +CSRF | none | `{"status": "pending"}` (200) or none (202) | `200`, `202`, `401`, `429` |
 | GET | /api/auth/csrf | authenticated | none | none | `204`, `401` |
 | POST | /api/auth/refresh | public | none | AuthResponse | `200`, `401`, `429` |
-| POST | /api/auth/password | authenticated +CSRF | PasswordChangeRequest | none | `204`, `400`, `403` |
+| POST | /api/auth/password | authenticated +CSRF | PasswordChangeRequest | none | `204`, `400`, `401`, `403` |
 | GET | /api/demo | public | none | DemoStatus: `{"enabled": false}`, or both shared accounts in the public demo | `200` |
-| POST | /api/categories | admin +CSRF | CategoryDTO | CategoryDTO | `201`, `400`, `403`, `409` |
+| POST | /api/categories | admin +CSRF | CategoryDTO | CategoryDTO | `201`, `400`, `401`, `403`, `409` |
 | GET | /api/categories | public | none | `List<CategoryDTO>` | `200` |
 | GET | /api/categories/{id} | public | path | CategoryDTO | `200`, `404` |
-| PUT | /api/categories/{id} | admin +CSRF | CategoryDTO | CategoryDTO | `200`, `400`, `403`, `404`, `409` |
-| DELETE | /api/categories/{id} | admin +CSRF | path | none | `204`, `400`, `403`, `404` |
-| POST | /api/favorites/{lodgingId} | authenticated +CSRF | path | none | `201`, `403`, `404` |
-| DELETE | /api/favorites/{lodgingId} | authenticated +CSRF | path | none | `204`, `403`, `404` |
-| GET | /api/favorites | authenticated | none | `List<LodgingDTO>` | `200`, `403` |
-| POST | /api/features | admin +CSRF | FeatureDTO | FeatureDTO | `201`, `400`, `403`, `409` |
+| PUT | /api/categories/{id} | admin +CSRF | CategoryDTO | CategoryDTO | `200`, `400`, `401`, `403`, `404`, `409` |
+| DELETE | /api/categories/{id} | admin +CSRF | path | none | `204`, `400`, `401`, `403`, `404` |
+| POST | /api/favorites/{lodgingId} | authenticated +CSRF | path | none | `201`, `401`, `403`, `404` |
+| DELETE | /api/favorites/{lodgingId} | authenticated +CSRF | path | none | `204`, `401`, `403`, `404` |
+| GET | /api/favorites | authenticated | none | `List<LodgingDTO>` | `200`, `401` |
+| POST | /api/features | admin +CSRF | FeatureDTO | FeatureDTO | `201`, `400`, `401`, `403`, `409` |
 | GET | /api/features | public | none | `List<FeatureDTO>` | `200` |
 | GET | /api/features/{id} | public | path | FeatureDTO | `200`, `404` |
-| PUT | /api/features/{id} | admin +CSRF | FeatureDTO | FeatureDTO | `200`, `400`, `403`, `404`, `409` |
-| DELETE | /api/features/{id} | admin +CSRF | path | none | `204`, `403`, `404` |
-| POST | /api/lodgings | admin +CSRF | LodgingDTO | LodgingDTO | `201`, `400`, `403`, `409` |
-| PUT | /api/lodgings/{id} | admin +CSRF | LodgingDTO | LodgingDTO | `200`, `400`, `403`, `404`, `409` |
+| PUT | /api/features/{id} | admin +CSRF | FeatureDTO | FeatureDTO | `200`, `400`, `401`, `403`, `404`, `409` |
+| DELETE | /api/features/{id} | admin +CSRF | path | none | `204`, `401`, `403`, `404` |
+| POST | /api/lodgings | admin +CSRF | LodgingDTO | LodgingDTO | `201`, `400`, `401`, `403`, `409` |
+| PUT | /api/lodgings/{id} | admin +CSRF | LodgingDTO | LodgingDTO | `200`, `400`, `401`, `403`, `404`, `409` |
 | GET | /api/lodgings | public | query | `List<LodgingDTO>` or paginated map (`lodgings`, `currentPage`, `totalItems`, `totalPages`) | `200`, `400` |
 | GET | /api/lodgings/recommendations | public | query | RecommendationPageResponse | `200`, `400` |
 | GET | /api/lodgings/random | public | none | `List<LodgingDTO>` | `200` |
-| GET | /api/lodgings/admin | admin | query | `PageResponse<LodgingDTO>` | `200`, `400`, `403` |
+| GET | /api/lodgings/admin | admin | query | `PageResponse<LodgingDTO>` | `200`, `400`, `401`, `403` |
 | GET | /api/lodgings/{id} | public | path | LodgingDTO | `200`, `404` |
-| DELETE | /api/lodgings/{id} | admin +CSRF | path | none | `204`, `400`, `403`, `404` |
+| DELETE | /api/lodgings/{id} | admin +CSRF | path | none | `204`, `400`, `401`, `403`, `404` |
 | GET | /api/lodgings/search | public | query | LodgingSearchResponse | `200`, `400` |
 | GET | /api/lodgings/cities | public | query | `List<String>` | `200` |
 | GET | /api/lodgings/{id}/availability | public | query | AvailabilityResponse | `200`, `404` |
 | GET | /api/policies | public | none | `List<PolicyDTO>` | `200` |
 | GET | /api/policies/{id} | public | path | PolicyDTO | `200`, `404` |
-| POST | /api/policies | admin +CSRF | PolicyDTO | PolicyDTO | `201`, `400`, `403`, `409` |
-| PUT | /api/policies/{id} | admin +CSRF | PolicyDTO | PolicyDTO | `200`, `400`, `403`, `404`, `409` |
-| DELETE | /api/policies/{id} | admin +CSRF | path | none | `204`, `403`, `404` |
-| POST | /api/ratings | authenticated +CSRF | RatingRequest | RatingDTO | `201`, `400`, `403`, `404` |
+| POST | /api/policies | admin +CSRF | PolicyDTO | PolicyDTO | `201`, `400`, `401`, `403`, `409` |
+| PUT | /api/policies/{id} | admin +CSRF | PolicyDTO | PolicyDTO | `200`, `400`, `401`, `403`, `404`, `409` |
+| DELETE | /api/policies/{id} | admin +CSRF | path | none | `204`, `401`, `403`, `404` |
+| POST | /api/ratings | authenticated +CSRF | RatingRequest | RatingDTO | `201`, `400`, `401`, `403`, `404` |
 | GET | /api/ratings/lodging/{lodgingId} | public | path | Map | `200` |
-| GET | /api/ratings/lodging/{lodgingId}/eligibility | authenticated | path | RatingEligibilityDTO | `200`, `403` |
+| GET | /api/ratings/lodging/{lodgingId}/eligibility | authenticated | path | RatingEligibilityDTO | `200`, `401` |
 | POST | /api/reservations | authenticated +CSRF | CreateReservationRequest | ReservationResponse | `201`, `400`, `401`, `404`, `409` |
 | GET | /api/reservations/{id} | authenticated | path | ReservationResponse | `200`, `401`, `404` |
 | PATCH | /api/reservations/{id}/cancel | authenticated +CSRF | path | ReservationResponse | `200`, `400`, `401`, `404`, `409` |
 | GET | /api/reservations/my | authenticated | none | `List<ReservationResponse>` | `200`, `401` |
 | GET | /api/reservations/admin | admin | query | `PageResponse<ReservationResponse>` | `200`, `400`, `401`, `403` |
-| POST | /api/upload | admin +CSRF | multipart | UploadResult | `200`, `400`, `403`, `413`, `500` |
-| GET | /api/users | admin | none | `List<UserDTO>` | `200`, `403` |
-| PUT | /api/users/{id}/role | admin +CSRF | RoleRequest | UserDTO | `200`, `400`, `403`, `404`, `409` |
-| PATCH | /api/users/{id}/enabled | admin +CSRF | UserStatusRequest | UserDTO | `200`, `403`, `404`, `409` |
-| GET | /api/admin/stats | admin | none | AdminStatsResponse | `200`, `403` |
+| POST | /api/upload | admin +CSRF | multipart | UploadResult | `200`, `400`, `401`, `403`, `413`, `500` |
+| GET | /api/users | admin | none | `List<UserDTO>` | `200`, `401`, `403` |
+| PUT | /api/users/{id}/role | admin +CSRF | RoleRequest | UserDTO | `200`, `400`, `401`, `403`, `404`, `409` |
+| PATCH | /api/users/{id}/enabled | admin +CSRF | UserStatusRequest | UserDTO | `200`, `401`, `403`, `404`, `409` |
+| GET | /api/admin/stats | admin | none | AdminStatsResponse | `200`, `401`, `403` |
 
 ## Controller notes
 
@@ -151,6 +151,10 @@ section only adds what that file does not cover:
   `GET /api/lodgings/recommendations` and `GET /api/reservations/admin` covers the
   pagination and filter constraints (`@Min` / `@Max` / `@Pattern` on query parameters →
   `ConstraintViolationException`), not just body validation.
+- `401` on a protected route means the request has no valid authentication: the access
+  token is missing, expired, malformed or revoked, or the user is disabled. The client
+  renews the session with `POST /api/auth/refresh` and retries once. `403` means the
+  caller is authenticated without the required role, or that CSRF was rejected.
 - `403` with a missing or invalid CSRF header: the security filter chain answers `403`
   before any controller runs (`SecurityErrorHandler`, message `error.csrf_invalid`).
   CSRF checks run before role authorization, so an anonymous POST without a CSRF token

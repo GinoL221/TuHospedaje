@@ -182,7 +182,7 @@ class LodgingCategoryIntegrationTest extends AbstractIntegrationTest {
         request.put("name", "NoAuth");
         request.put("description", "Write denied");
 
-        // Keep CSRF valid even without auth, so the 403 is attributable to the missing
+        // Keep CSRF valid even without auth, so the 401 is attributable to the missing
         // token, not to a missing CSRF header (design's explicit ordering-trap warning).
         Cookie csrfCookie = obtainCsrfCookie(mockMvc);
         mockMvc.perform(post("/api/categories")
@@ -190,7 +190,7 @@ class LodgingCategoryIntegrationTest extends AbstractIntegrationTest {
                         .header("X-XSRF-TOKEN", csrfCookie.getValue())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
     }
 
     private Map<String, Object> buildLodgingRequest(String name, String email, Long categoryId) {

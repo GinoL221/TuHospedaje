@@ -35,14 +35,19 @@ Dos reglas de negocio siguen en 400 y solo cambiaron a mensajes localizados: eli
 
 ## 401 y 403 de seguridad
 
-El código de estado depende de la ruta y no cambió al agregar el cuerpo.
+El 401 indica que la petición no tiene una autenticación válida: falta el token de acceso, venció, es inválido o fue revocado, o el usuario está deshabilitado. El frontend intenta renovar la sesión solo ante un 401, nunca ante un 403.
 
 | Situación | Estado |
 | --- | --- |
-| Petición sin autenticar a `/api/reservations/**`, `/api/auth/me`, `/api/auth/welcome-email/resend` o `/api/auth/csrf`, con token CSRF válido si el método modifica datos | 401 |
-| Petición sin autenticar a cualquier otra ruta protegida | 403 |
+| Petición sin autenticación válida a cualquier ruta protegida, con token CSRF válido si el método modifica datos | 401 |
+| Petición sin autenticación válida a `/actuator/**` (salvo `/actuator/health/readiness`), que está cerrado para todos | 403 |
+| Error que el servidor despacha a `/error` sin pasar por un controlador, como una URL mal formada | 403 |
 | Usuario autenticado sin el rol requerido (`@PreAuthorize`) | 403 |
-| Petición que modifica datos (POST, PUT, PATCH, DELETE) sin token CSRF válido, incluso a una ruta de 401 | 403, con un mensaje propio (`Tu token de seguridad falta o venció…`) |
+| Petición que modifica datos (POST, PUT, PATCH, DELETE) sin token CSRF válido, aunque la petición no esté autenticada | 403, con un mensaje propio (`Tu token de seguridad falta o venció…`) |
+
+`/error` conserva el 403 porque ese despacho interno corre sin el filtro JWT: todo usuario parece anónimo y un 401 cerraría en el navegador una sesión válida.
+
+Los 401 que genera Spring Security no incluyen el encabezado `WWW-Authenticate` que pide RFC 9110, sección 15.5.2. La sesión viaja en cookies y no hay un esquema de autenticación HTTP registrado para ese caso.
 
 La comprobación de CSRF corre antes que la autorización. Por eso un POST anónimo a `/api/reservations` sin token responde 403 y, con token válido, 401.
 

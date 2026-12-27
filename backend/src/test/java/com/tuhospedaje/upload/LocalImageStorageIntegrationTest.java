@@ -80,14 +80,14 @@ class LocalImageStorageIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
-    void postWithoutAdminSession_returns403() throws Exception {
+    void postWithoutSession_returns401() throws Exception {
         jakarta.servlet.http.Cookie csrfCookie = obtainCsrfCookie(mockMvc);
 
         mockMvc.perform(multipart("/api/upload")
                         .file(validJpegPart())
                         .cookie(csrfCookie)
                         .header("X-XSRF-TOKEN", csrfCookie.getValue()))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
     }
 
     @Test

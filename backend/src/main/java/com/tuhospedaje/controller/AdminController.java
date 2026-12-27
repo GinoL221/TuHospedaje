@@ -36,6 +36,7 @@ public class AdminController {
     )
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Counts returned"),
+            @ApiResponse(responseCode = "401", description = "Authentication required", content = @Content(schema = @Schema(implementation = ApiError.class))),
             @ApiResponse(responseCode = "403", description = "Access denied — ADMIN role required", content = @Content(schema = @Schema(implementation = ApiError.class))),
     })
     public ResponseEntity<AdminStatsResponse> stats() {
