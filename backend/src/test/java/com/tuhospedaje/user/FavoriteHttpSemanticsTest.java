@@ -122,33 +122,32 @@ class FavoriteHttpSemanticsTest extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.length()").value(1));
     }
 
-    // POST /api/favorites unauthenticated — current behavior: Spring Security returns 403 (no WWW-Authenticate)
-    // Pinning current behavior; 401 vs 403 discrepancy noted in apply-progress.
+    // POST /api/favorites unauthenticated: 401, the status that lets the client renew the session
     @Test
-    void addFavorite_unauthenticated_returns403() throws Exception {
-        // Keep CSRF valid even without auth, so the 403 is attributable to the missing
+    void addFavorite_unauthenticated_returns401() throws Exception {
+        // Keep CSRF valid even without auth, so the 401 is attributable to the missing
         // token, not to a missing CSRF header (design's explicit ordering-trap warning).
         Cookie csrfCookie = obtainCsrfCookie(mockMvc);
         mockMvc.perform(post("/api/favorites/{lodgingId}", lodgingId)
                         .cookie(csrfCookie)
                         .header("X-XSRF-TOKEN", csrfCookie.getValue()))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
     }
 
-    // DELETE /api/favorites unauthenticated — current behavior: 403
+    // DELETE /api/favorites unauthenticated: 401
     @Test
-    void removeFavorite_unauthenticated_returns403() throws Exception {
+    void removeFavorite_unauthenticated_returns401() throws Exception {
         Cookie csrfCookie = obtainCsrfCookie(mockMvc);
         mockMvc.perform(delete("/api/favorites/{lodgingId}", lodgingId)
                         .cookie(csrfCookie)
                         .header("X-XSRF-TOKEN", csrfCookie.getValue()))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
     }
 
-    // GET /api/favorites unauthenticated — current behavior: 403
+    // GET /api/favorites unauthenticated: 401
     @Test
-    void getFavorites_unauthenticated_returns403() throws Exception {
+    void getFavorites_unauthenticated_returns401() throws Exception {
         mockMvc.perform(get("/api/favorites"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
     }
 }

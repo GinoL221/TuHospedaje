@@ -167,13 +167,13 @@ public class RatingControllerIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
-    void shouldReturnForbiddenWhenCreatingRatingWithoutToken() throws Exception {
+    void shouldReturnUnauthorizedWhenCreatingRatingWithoutToken() throws Exception {
         RatingRequest request = new RatingRequest();
         request.setLodgingId(testLodging.getId());
         request.setScore(5);
         request.setComment("Sin autenticación");
 
-        // Keep CSRF valid even without auth, so the 403 is attributable to the missing
+        // Keep CSRF valid even without auth, so the 401 is attributable to the missing
         // token, not to a missing CSRF header (same pattern as FeatureControllerIntegrationTest).
         Cookie csrfCookie = obtainCsrfCookie(mockMvc);
         mockMvc.perform(post("/api/ratings")
@@ -181,7 +181,7 @@ public class RatingControllerIntegrationTest extends AbstractIntegrationTest {
                         .header("X-XSRF-TOKEN", csrfCookie.getValue())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
     }
 
     @Test

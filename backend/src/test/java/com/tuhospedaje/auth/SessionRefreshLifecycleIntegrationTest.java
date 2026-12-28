@@ -164,6 +164,8 @@ class SessionRefreshLifecycleIntegrationTest extends AbstractIntegrationTest {
         // authenticating on the VERY NEXT request, and refresh is rejected too.
         mockMvc.perform(get("/api/auth/me").cookie(targetCookies.accessToken()))
                 .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/favorites").cookie(targetCookies.accessToken()))
+                .andExpect(status().isUnauthorized());
         mockMvc.perform(post("/api/auth/refresh").cookie(targetCookies.refreshToken()))
                 .andExpect(status().isUnauthorized());
 
@@ -191,6 +193,8 @@ class SessionRefreshLifecycleIntegrationTest extends AbstractIntegrationTest {
         // (session-revocation-lifecycle domain) — ALL refresh families for this user are
         // revoked (revokeAll, not just the caller's own family), and exactly one
         // PASSWORD_CHANGE event is persisted.
+        mockMvc.perform(get("/api/favorites").cookie(cookies.accessToken()))
+                .andExpect(status().isUnauthorized());
         mockMvc.perform(post("/api/auth/refresh").cookie(cookies.refreshToken()))
                 .andExpect(status().isUnauthorized());
         assertThat(sessionSecurityEventRepository.findAll().stream()

@@ -556,13 +556,13 @@ class LodgingControllerIntegrationTest extends AbstractIntegrationTest {
 
 
     @Test
-    void shouldReturnForbiddenWhenCreatingLodgingWithoutAuth() throws Exception {
+    void shouldReturnUnauthorizedWhenCreatingLodgingWithoutAuth() throws Exception {
         Map<String, Object> request = Map.of(
                 "name", "Sin Auth",
                 "email", "noauth@test.com"
         );
 
-        // Keep CSRF valid even without auth, so the 403 is attributable to the missing
+        // Keep CSRF valid even without auth, so the 401 is attributable to the missing
         // token, not to a missing CSRF header (design's explicit ordering-trap warning).
         Cookie csrfCookie = obtainCsrfCookie(mockMvc);
         mockMvc.perform(post("/api/lodgings")
@@ -570,7 +570,7 @@ class LodgingControllerIntegrationTest extends AbstractIntegrationTest {
                         .header("X-XSRF-TOKEN", csrfCookie.getValue())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
     }
 
     @Test
@@ -1019,8 +1019,8 @@ class LodgingControllerIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
-    void shouldReturnForbiddenWhenUpdatingLodgingWithoutAuth() throws Exception {
-        // Keep CSRF valid even without auth, so the 403 is attributable to the missing
+    void shouldReturnUnauthorizedWhenUpdatingLodgingWithoutAuth() throws Exception {
+        // Keep CSRF valid even without auth, so the 401 is attributable to the missing
         // token, not to a missing CSRF header (design's explicit ordering-trap warning).
         Cookie csrfCookie = obtainCsrfCookie(mockMvc);
         mockMvc.perform(put("/api/lodgings/{id}", 1L)
@@ -1028,16 +1028,16 @@ class LodgingControllerIntegrationTest extends AbstractIntegrationTest {
                         .header("X-XSRF-TOKEN", csrfCookie.getValue())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of("name", "Hack"))))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
     }
 
     @Test
-    void shouldReturnForbiddenWhenDeletingLodgingWithoutAuth() throws Exception {
+    void shouldReturnUnauthorizedWhenDeletingLodgingWithoutAuth() throws Exception {
         Cookie csrfCookie = obtainCsrfCookie(mockMvc);
         mockMvc.perform(delete("/api/lodgings/{id}", 1L)
                         .cookie(csrfCookie)
                         .header("X-XSRF-TOKEN", csrfCookie.getValue()))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
     }
 
     @Test

@@ -38,14 +38,14 @@ class JwtAuthenticationFilterIntegrationTest extends AbstractIntegrationTest {
     private String secretKey;
 
     @Test
-    void shouldReturnForbiddenInsteadOfServerErrorWhenTokenIsMalformed() throws Exception {
+    void shouldReturnUnauthorizedInsteadOfServerErrorWhenTokenIsMalformed() throws Exception {
         mockMvc.perform(get("/api/users")
                         .cookie(accessCookie("not-a-valid-jwt-token")))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
     }
 
     @Test
-    void shouldReturnForbiddenInsteadOfServerErrorWhenTokenIsExpired() throws Exception {
+    void shouldReturnUnauthorizedInsteadOfServerErrorWhenTokenIsExpired() throws Exception {
         String expiredToken = Jwts.builder()
                 .subject("expired-user@test.com")
                 .issuedAt(new Date(System.currentTimeMillis() - 100_000))
@@ -55,11 +55,11 @@ class JwtAuthenticationFilterIntegrationTest extends AbstractIntegrationTest {
 
         mockMvc.perform(get("/api/users")
                         .cookie(accessCookie(expiredToken)))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
     }
 
     @Test
-    void shouldReturnForbiddenInsteadOfServerErrorWhenTokenHasInvalidSignature() throws Exception {
+    void shouldReturnUnauthorizedInsteadOfServerErrorWhenTokenHasInvalidSignature() throws Exception {
         SecretKey wrongKey = Jwts.SIG.HS256.key().build();
         String badlySignedToken = Jwts.builder()
                 .subject("someone@test.com")
@@ -70,7 +70,7 @@ class JwtAuthenticationFilterIntegrationTest extends AbstractIntegrationTest {
 
         mockMvc.perform(get("/api/users")
                         .cookie(accessCookie(badlySignedToken)))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
     }
 
     @Test
@@ -90,14 +90,14 @@ class JwtAuthenticationFilterIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
-    void shouldReturnForbiddenInsteadOfServerErrorWhenCookieTokenIsMalformed() throws Exception {
+    void shouldReturnUnauthorizedInsteadOfServerErrorWhenCookieTokenIsMalformed() throws Exception {
         mockMvc.perform(get("/api/users")
                         .cookie(new jakarta.servlet.http.Cookie("ACCESS_TOKEN", "not-a-valid-jwt-token")))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
     }
 
     @Test
-    void shouldReturnForbiddenInsteadOfServerErrorWhenCookieTokenIsExpired() throws Exception {
+    void shouldReturnUnauthorizedInsteadOfServerErrorWhenCookieTokenIsExpired() throws Exception {
         String expiredToken = Jwts.builder()
                 .subject("expired-user@test.com")
                 .issuedAt(new Date(System.currentTimeMillis() - 100_000))
@@ -107,11 +107,11 @@ class JwtAuthenticationFilterIntegrationTest extends AbstractIntegrationTest {
 
         mockMvc.perform(get("/api/users")
                         .cookie(new jakarta.servlet.http.Cookie("ACCESS_TOKEN", expiredToken)))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
     }
 
     @Test
-    void shouldReturnForbiddenInsteadOfServerErrorWhenCookieTokenHasInvalidSignature() throws Exception {
+    void shouldReturnUnauthorizedInsteadOfServerErrorWhenCookieTokenHasInvalidSignature() throws Exception {
         SecretKey wrongKey = Jwts.SIG.HS256.key().build();
         String badlySignedToken = Jwts.builder()
                 .subject("someone@test.com")
@@ -122,7 +122,7 @@ class JwtAuthenticationFilterIntegrationTest extends AbstractIntegrationTest {
 
         mockMvc.perform(get("/api/users")
                         .cookie(new jakarta.servlet.http.Cookie("ACCESS_TOKEN", badlySignedToken)))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
     }
 
     @Test
@@ -137,7 +137,7 @@ class JwtAuthenticationFilterIntegrationTest extends AbstractIntegrationTest {
         String cookieToken = jwtService.generateToken(cookieAdmin);
 
         // Header carries a token for a user that does not exist — if the filter ever
-        // read the header first, this would 403 (unknown user). The cookie token is for
+        // read the header first, this would 401 (unknown user). The cookie token is for
         // a real, persisted ADMIN, so authentication must succeed.
         SecretKey wrongKey = Jwts.SIG.HS256.key().build();
         String unrelatedHeaderToken = Jwts.builder()

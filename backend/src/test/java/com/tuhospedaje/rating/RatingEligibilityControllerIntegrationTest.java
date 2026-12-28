@@ -132,7 +132,7 @@ class RatingEligibilityControllerIntegrationTest extends AbstractIntegrationTest
     @Test
     void anonymousRequest_isDenied() throws Exception {
         mockMvc.perform(get("/api/ratings/lodging/{lodgingId}/eligibility", lodging.getId()))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
     }
 
     @Test

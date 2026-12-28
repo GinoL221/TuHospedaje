@@ -139,17 +139,11 @@ class AdminStatsControllerIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(status().isForbidden());
     }
 
-    /**
-     * 403, not 401: SecurityConfig deliberately answers unauthenticated requests with 403
-     * everywhere except the four paths a spec requirement pins to 401
-     * ({@code /api/reservations/**}, {@code /api/auth/me}, {@code /api/auth/csrf},
-     * {@code /api/auth/welcome-email/resend}). This endpoint follows the house rule rather
-     * than extending that exception list.
-     */
+    /** 401 so an expired session can renew; 403 is only for authenticated non-admins. */
     @Test
     void stats_areDeniedForAnonymousCallers() throws Exception {
         mockMvc.perform(get("/api/admin/stats"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
     }
 
     private void seedCategories(int count) {

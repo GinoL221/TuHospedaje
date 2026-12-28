@@ -25,9 +25,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * 401 and 403 produced by Spring Security must use the same JSON shape as the errors
  * produced by {@link GlobalExceptionHandler}: {@code {"error": "...", "status": N}}.
  *
- * <p>The status codes themselves are part of the existing contract and must not move:
- * some routes answer 401 for an anonymous caller and every other protected route
- * answers 403. Only the body is new.
+ * <p>401 means the request has no valid authentication, which is what makes the client
+ * renew the session. 403 means the caller is known but not allowed, or that the CSRF
+ * token is missing or invalid.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -70,8 +70,8 @@ class SecurityErrorBodyIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
-    void anonymousCallOnA401RouteReturnsJsonBody() throws Exception {
-        for (String path : new String[] {"/api/auth/me", "/api/reservations/me"}) {
+    void anonymousCallOnAProtectedRouteReturnsJson401() throws Exception {
+        for (String path : new String[] {"/api/auth/me", "/api/reservations/me", "/api/users", "/api/favorites"}) {
             mockMvc.perform(get(path).header("Accept-Language", "es"))
                     .andExpect(status().isUnauthorized())
                     .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
@@ -81,8 +81,8 @@ class SecurityErrorBodyIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
-    void anonymousCallOnAnyOtherProtectedRouteReturnsJson403() throws Exception {
-        mockMvc.perform(get("/api/users").header("Accept-Language", "es"))
+    void anonymousCallOnAClosedRouteKeepsJson403() throws Exception {
+        mockMvc.perform(get("/actuator/beans").header("Accept-Language", "es"))
                 .andExpect(status().isForbidden())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.status").value(403))
@@ -139,9 +139,9 @@ class SecurityErrorBodyIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
-    void anonymousUnsafeCallOnA401RouteWithoutCsrfAnswers403BeforeAuthentication() throws Exception {
+    void anonymousUnsafeCallWithoutCsrfAnswers403BeforeAuthentication() throws Exception {
         // CsrfFilter runs before authorization, so this route answers 403 here and 401 once a
-        // valid token is present. Both are existing behavior; only the body is new.
+        // valid token is present.
         mockMvc.perform(post("/api/reservations")
                         .header("Accept-Language", "es")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -186,7 +186,9 @@ class SecurityErrorBodyIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     void forbiddenMessageIsAlsoTranslatedToEnglish() throws Exception {
-        mockMvc.perform(get("/api/users").header("Accept-Language", "en"))
+        mockMvc.perform(get("/api/users")
+                        .cookie(accessCookie(regularUserToken))
+                        .header("Accept-Language", "en"))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.error").value(ACCESS_DENIED_EN));
     }

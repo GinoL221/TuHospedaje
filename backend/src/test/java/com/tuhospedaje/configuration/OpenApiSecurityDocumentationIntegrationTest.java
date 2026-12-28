@@ -46,32 +46,32 @@ class OpenApiSecurityDocumentationIntegrationTest extends AbstractIntegrationTes
     private JsonMapper jsonMapper;
 
     @Test
-    @DisplayName("OpenAPI reflects 403 (and no 401) on endpoints protected by default entry point")
-    void openApiReflectsForbiddenOnDefaultProtectedEndpoints() throws Exception {
+    @DisplayName("OpenAPI reflects 401 (no valid session) and 403 (role or CSRF) on protected endpoints")
+    void openApiReflectsUnauthorizedAndForbiddenOnProtectedEndpoints() throws Exception {
         mockMvc.perform(get("/v3/api-docs"))
                 .andExpect(status().isOk())
                 // /api/users (GET)
                 .andExpect(jsonPath("$.paths['/api/users'].get.responses", hasKey("403")))
-                .andExpect(jsonPath("$.paths['/api/users'].get.responses", not(hasKey("401"))))
+                .andExpect(jsonPath("$.paths['/api/users'].get.responses", hasKey("401")))
                 // /api/users/{id}/role (PUT)
                 .andExpect(jsonPath("$.paths['/api/users/{id}/role'].put.responses", hasKey("403")))
-                .andExpect(jsonPath("$.paths['/api/users/{id}/role'].put.responses", not(hasKey("401"))))
+                .andExpect(jsonPath("$.paths['/api/users/{id}/role'].put.responses", hasKey("401")))
                 // /api/users/{id}/enabled (PATCH)
                 .andExpect(jsonPath("$.paths['/api/users/{id}/enabled'].patch.responses", hasKey("403")))
-                .andExpect(jsonPath("$.paths['/api/users/{id}/enabled'].patch.responses", not(hasKey("401"))))
+                .andExpect(jsonPath("$.paths['/api/users/{id}/enabled'].patch.responses", hasKey("401")))
                 // /api/ratings (POST)
                 .andExpect(jsonPath("$.paths['/api/ratings'].post.responses", hasKey("403")))
-                .andExpect(jsonPath("$.paths['/api/ratings'].post.responses", not(hasKey("401"))))
+                .andExpect(jsonPath("$.paths['/api/ratings'].post.responses", hasKey("401")))
                 // /api/ratings/lodging/{lodgingId}/eligibility (GET)
-                .andExpect(jsonPath("$.paths['/api/ratings/lodging/{lodgingId}/eligibility'].get.responses", hasKey("403")))
-                .andExpect(jsonPath("$.paths['/api/ratings/lodging/{lodgingId}/eligibility'].get.responses", not(hasKey("401"))))
+                .andExpect(jsonPath("$.paths['/api/ratings/lodging/{lodgingId}/eligibility'].get.responses", not(hasKey("403"))))
+                .andExpect(jsonPath("$.paths['/api/ratings/lodging/{lodgingId}/eligibility'].get.responses", hasKey("401")))
                 // /api/auth/password (POST)
                 .andExpect(jsonPath("$.paths['/api/auth/password'].post.responses", hasKey("403")))
-                .andExpect(jsonPath("$.paths['/api/auth/password'].post.responses", not(hasKey("401"))));
+                .andExpect(jsonPath("$.paths['/api/auth/password'].post.responses", hasKey("401")));
     }
 
     @Test
-    @DisplayName("OpenAPI reflects 401 on endpoints configured with UNAUTHORIZED entry point")
+    @DisplayName("OpenAPI reflects 401 on session and reservation endpoints")
     void openApiReflectsUnauthorizedOnExplicitEndpoints() throws Exception {
         mockMvc.perform(get("/v3/api-docs"))
                 .andExpect(status().isOk())
