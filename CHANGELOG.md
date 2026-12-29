@@ -4,9 +4,10 @@ Cambios posteriores a **v1.1.3**, la versión de la entrega final (2026-12-16). 
 
 ## Sin versión todavía
 
-- Todos los alojamientos de la demo tienen al menos dos reseñas, de tres huéspedes ficticios.
+- Las rutas protegidas devuelven `401` sin sesión válida para que la aplicación renueve tokens vencidos en lugar de responder `403` ([#552]).
+- Los avisos de disponibilidad y los mensajes de error conservan su aspecto al volver de otra página ([#551]).
+- Todos los alojamientos de la demo tienen al menos dos reseñas, de tres huéspedes ficticios ([#548]).
 - Las tarjetas de la demo cargan miniaturas WebP: las 38 portadas pasan de 12,4 MB a 2,1 MB ([#547]).
-- Los avisos de disponibilidad y los mensajes de error conservan su aspecto al volver de otra página.
 
 ## 1.2.0 (2026-12-24)
 
@@ -90,3 +91,6 @@ El [README del frontend](frontend/README.md#sesión-y-resultados-inciertos) expl
 [#543]: https://github.com/GinoL221/TuHospedaje/pull/543
 [#545]: https://github.com/GinoL221/TuHospedaje/pull/545
 [#547]: https://github.com/GinoL221/TuHospedaje/pull/547
+[#548]: https://github.com/GinoL221/TuHospedaje/pull/548
+[#551]: https://github.com/GinoL221/TuHospedaje/pull/551
+[#552]: https://github.com/GinoL221/TuHospedaje/pull/552

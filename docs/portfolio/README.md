@@ -1,6 +1,6 @@
 # TuHospedaje en ocho pantallas
 
-[Cómo levantar la demo](../../README.md#demo-local-inicio-rápido) · [Decisiones técnicas y presentación](presentacion.md)
+[Probar la demo online](https://tuhospedaje.ginolencina.com.ar) · [Cómo levantarla en local](../../README.md#demo-local-inicio-rápido) · [Decisiones técnicas y presentación](presentacion.md)
 
 Las capturas provienen de la aplicación conectada a MariaDB con los datos de desarrollo: cinco fotos por alojamiento y tarifas ilustrativas en pesos argentinos (ARS). Las fechas se calculan al cargar los datos y pueden diferir de las capturas.
 
@@ -34,7 +34,7 @@ En **Hotel Buenos Aires Centro** esa cuenta ya publicó su opinión. Es un ejemp
 
 ## 4. Administrar el catálogo
 
-La cuenta de administración accede desde escritorio a los totales del catálogo y a las reservas recientes. El panel está fuera del recorrido móvil del huésped.
+La cuenta de administración accede desde escritorio a los totales del catálogo y a las reservas recientes. El panel está fuera del recorrido móvil del huésped. En la demo pública online el panel funciona en modo de solo lectura y los datos se restablecen cada noche.
 
 ![Panel de administración con métricas y actividad reciente](screenshots/admin.jpg)
 

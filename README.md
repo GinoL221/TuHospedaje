@@ -2,7 +2,7 @@
 
 TuHospedaje es una plataforma web para descubrir y reservar alojamientos turísticos. Permite explorar por ciudad y fechas, consultar disponibilidad, guardar favoritos, reservar y administrar el catálogo. La demo incluye 38 alojamientos con 190 fotografías JPEG versionadas en el repositorio.
 
-[Probar la demo](#demo-local-inicio-rápido) · [Recorrido en imágenes](docs/portfolio/README.md) · [Arquitectura](#arquitectura) · [Pruebas](#pruebas)
+[Probar la demo online](https://tuhospedaje.ginolencina.com.ar) · [Demo local](#demo-local-inicio-rápido) · [Recorrido en imágenes](docs/portfolio/README.md) · [Arquitectura](#arquitectura) · [Pruebas](#pruebas)
 
 ![Buscador de TuHospedaje con destino, fechas y categorías](docs/portfolio/screenshots/home.jpg)
 
@@ -14,6 +14,8 @@ TuHospedaje es una plataforma web para descubrir y reservar alojamientos turíst
 | Detalle con galería, políticas, reseñas y reserva | Gestión de reservas y usuarios, con dashboard |
 | Favoritos, historial de reservas y reseñas de estadías finalizadas | Carga de fotos con validación de contenido |
 | Interfaz adaptada a desktop, tablet y móvil | Panel disponible solo en escritorio |
+
+**Demo pública online:** podés recorrerla en [tuhospedaje.ginolencina.com.ar](https://tuhospedaje.ginolencina.com.ar) con ingreso en un clic para **huésped** y **administración**. Para mantenerla usable entre visitantes, las cuentas son compartidas, las estadías tienen tope de 14 noches (20 cambios/min por IP), el panel de administración es de **solo lectura**, el registro de cuentas y la carga de fotos están desactivados, no se envían correos y los datos se restablecen cada noche (ver [stack de la demo pública](deploy/demo/README.md)).
 
 **Para ver el flujo completo**, usá la cuenta de huésped de la demo. En **Mis reservas** hay una estadía terminada en *Departamento Palermo Soho*. Abrí el alojamiento para escribir una reseña. En *Hostel Córdoba Backpackers* podés consultar las fechas ocupadas de una reserva futura. No hace falta modificar el reloj ni la base de datos.
 
@@ -382,7 +384,7 @@ Este repositorio documenta y configura estos controles. Que estén escritos aqu�
 | Entrega real de correo | Outbox y SMTP configurables con `TUHOSPEDAJE_EMAIL_OUTBOX_ENABLED` y `MAIL_SMTP_ENABLED` | No comprobado: sin SMTP real no hay evidencia de recepción |
 | Backups externos | Scripts y runbook en [ops/mariadb](ops/mariadb/README.md) y [ops/uploads](ops/uploads/README.md) | No comprobado: no hay ejecución productiva registrada |
 | Imágenes canónicas | La demo monta por defecto las 190 copias optimizadas del repositorio; el montaje de los originales externos es opcional | No comprobado: no hay publicación productiva de los JPEG canónicos |
-| Imágenes de contenedor | Build, escaneo Trivy y publicación en GHCR desde CI | Comprobado en CI del workflow; el despliegue en un host propio no se registra para v1.1.3 |
+| Imágenes de contenedor | Build, escaneo Trivy y publicación en GHCR desde CI | Comprobado en CI del workflow; desplegadas en la demo pública ([tuhospedaje.ginolencina.com.ar](https://tuhospedaje.ginolencina.com.ar)) con el stack de `deploy/demo`, sin evidencia de un entorno productivo completo |
 
 El volumen `tuhospedaje-prod-db` persiste entre recreaciones. Para una detención normal:
 
