@@ -2,9 +2,9 @@
 
 ## Para el portfolio
 
-TuHospedaje es una aplicación de reservas de alojamientos turísticos. El huésped busca por ciudad y fechas, compara opciones, consulta la disponibilidad y puede opinar después de la estadía. El administrador gestiona el catálogo y las reservas desde un panel de escritorio. El proyecto incluye una demo local con datos reproducibles y pruebas de los recorridos en navegador.
+TuHospedaje es una aplicación de reservas de alojamientos turísticos. El huésped busca por ciudad y fechas, compara opciones, consulta la disponibilidad y puede opinar después de la estadía. El administrador gestiona el catálogo y las reservas desde un panel de escritorio. Cuenta con una [demo pública online](https://tuhospedaje.ginolencina.com.ar) con ingreso en un clic (recorrido completo de huésped, panel de administración de solo lectura, registro cerrado y reinicio nocturno), además de una demo local con datos reproducibles y pruebas de los recorridos en navegador.
 
-[Recorrido visual](README.md) · [Código y puesta en marcha](../../README.md) · [Referencia de la API](../markdown/api-reference.md)
+[Demo online](https://tuhospedaje.ginolencina.com.ar) · [Recorrido visual](README.md) · [Código y puesta en marcha](../../README.md) · [Referencia de la API](../markdown/api-reference.md)
 
 ## Para el CV
 
