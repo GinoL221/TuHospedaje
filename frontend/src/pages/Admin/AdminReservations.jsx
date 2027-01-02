@@ -164,7 +164,7 @@ export default function AdminReservations() {
 			</search>
 
 			{error ? (
-				<div className="empty-state" role="alert">
+				<div className="admin-load-error" role="alert">
 					<p>{error}</p>
 					<button type="button" onClick={retryFetch}>
 						Reintentar

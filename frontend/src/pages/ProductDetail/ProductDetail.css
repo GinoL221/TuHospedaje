@@ -110,6 +110,10 @@
   z-index: 10;
 }
 
+.detail-aside-booking:has(.product-datepicker-popper) {
+  z-index: calc(var(--layer-floating) + 10);
+}
+
 .product-detail .description {
   margin-top: 0;
   padding: 0 0 28px;

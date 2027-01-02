@@ -92,7 +92,7 @@ describe("public shell contract", () => {
 		);
 	});
 
-	it("raises desktop datepicker poppers above the header and floating button layers", () => {
+	it("raises desktop datepicker poppers above the header and floating button layers without parent stacking traps", () => {
 		const homeCss = read("src/pages/Home/Home.css");
 		const productCss = read("src/pages/ProductDetail/ProductDetail.css");
 		const bookingCss = read("src/pages/Booking/BookingPage.css");
@@ -103,7 +103,18 @@ describe("public shell contract", () => {
 		expect(
 			rule(productCss, ".product-detail .product-datepicker-popper"),
 		).toMatch(/z-index:\s*calc\(var\(--layer-floating\) \+ 10\)/);
+		expect(
+			rule(productCss, ".detail-aside-booking:has(.product-datepicker-popper)"),
+		).toMatch(/z-index:\s*calc\(var\(--layer-floating\) \+ 10\)/);
 		expect(rule(bookingCss, ".booking-form .react-datepicker-popper")).toMatch(
+			/z-index:\s*calc\(var\(--layer-floating\) \+ 10\)/,
+		);
+		const elevatedBookingForm = rule(
+			bookingCss,
+			".booking-form:has(.react-datepicker-popper)",
+		);
+		expect(elevatedBookingForm).toMatch(/position:\s*relative/);
+		expect(elevatedBookingForm).toMatch(
 			/z-index:\s*calc\(var\(--layer-floating\) \+ 10\)/,
 		);
 	});

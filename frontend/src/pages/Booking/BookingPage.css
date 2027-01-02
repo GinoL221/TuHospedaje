@@ -41,6 +41,11 @@
   box-shadow: var(--shadow-sm);
 }
 
+.booking-form:has(.react-datepicker-popper) {
+  position: relative;
+  z-index: calc(var(--layer-floating) + 10);
+}
+
 /* --- LODGING SUMMARY --- */
 /* The summary sits on the page canvas; the form is the only card. */
 .booking-summary {

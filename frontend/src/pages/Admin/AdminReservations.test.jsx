@@ -206,9 +206,9 @@ describe("AdminReservations - listing", () => {
 		const user = userEvent.setup();
 		renderAdminReservations();
 
-		expect(await screen.findByRole("alert")).toHaveTextContent(
-			"No se pudieron cargar las reservas.",
-		);
+		const alert = await screen.findByRole("alert");
+		expect(alert).toHaveClass("admin-load-error");
+		expect(alert).toHaveTextContent("No se pudieron cargar las reservas.");
 		expect(
 			screen.queryByText("No hay reservas registradas."),
 		).not.toBeInTheDocument();
