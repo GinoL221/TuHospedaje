@@ -48,7 +48,9 @@ export default function WelcomeEmailBanner({ user, onDismiss }) {
 				<div className="welcome-banner-title">
 					<Mail className="welcome-banner-icon" size={24} />
 					<div>
-						<h3>¡Te damos la bienvenida a TuHospedaje, {user.firstName}!</h3>
+						<p className="welcome-banner-heading">
+							¡Te damos la bienvenida a TuHospedaje, {user.firstName}!
+						</p>
 						<p>
 							Te enviamos un correo de bienvenida a{" "}
 							<strong>{user.email}</strong> para confirmar tu registro.

@@ -6,10 +6,13 @@ export default function Unauthorized() {
 	useDocumentTitle("Acceso no autorizado");
 	return (
 		<main className="page-container">
-			<div className="empty-state">
+			<section className="status-page">
+				<h1>Acceso no autorizado</h1>
 				<p>No tenés permisos para acceder a esta página.</p>
-				<Link to="/">Volver al inicio</Link>
-			</div>
+				<Link to="/" className="status-page-cta">
+					Volver al inicio
+				</Link>
+			</section>
 		</main>
 	);
 }

@@ -11,11 +11,12 @@ describe("WelcomeEmailBanner", () => {
 		vi.restoreAllMocks();
 	});
 
-	it("renders welcome text and resend action", () => {
+	it("renders welcome text without a heading role and exposes resend action", () => {
 		render(<WelcomeEmailBanner user={user} />);
 		expect(
 			screen.getByText(/¡Te damos la bienvenida a TuHospedaje, Ana!/i),
 		).toBeInTheDocument();
+		expect(screen.queryByRole("heading")).not.toBeInTheDocument();
 		expect(screen.getByText(/ana@example.test/i)).toBeInTheDocument();
 		expect(
 			screen.getByRole("button", { name: /Reenviar correo de bienvenida/i }),

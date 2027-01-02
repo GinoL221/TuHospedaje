@@ -87,28 +87,23 @@ describe("ProductCard - rendering lodging data", () => {
 			"positive count with zero average",
 			{ ...lodgingFixture, averageRating: 0, ratingCount: 3 },
 			"0.0 (3 opiniones)",
-			0,
 		],
 		[
 			"positive average with zero count",
 			{ ...lodgingFixture, averageRating: 4, ratingCount: 0 },
 			"4.0 (0 opiniones)",
-			4,
 		],
-	])(
-		"does not claim no reviews for %s",
-		(_description, lodging, summary, fullStars) => {
-			renderProductCard({ lodging, showUnratedMessage: true });
+	])("does not claim no reviews for %s", (_description, lodging, summary) => {
+		renderProductCard({ lodging, showUnratedMessage: true });
 
-			expect(screen.queryByText("Sin reseñas")).not.toBeInTheDocument();
-			expect(screen.getByText(summary)).toBeInTheDocument();
-			expect(
-				document.querySelectorAll(".card-rating-overlay .ov-star-full"),
-			).toHaveLength(fullStars);
-		},
-	);
+		expect(screen.queryByText("Sin reseñas")).not.toBeInTheDocument();
+		expect(screen.getByText(summary)).toBeInTheDocument();
+		expect(
+			document.querySelector(".card-rating-overlay"),
+		).not.toBeInTheDocument();
+	});
 
-	it("keeps the numeric summary for positive ratings when opted in", () => {
+	it("keeps the numeric summary for positive ratings without duplicate star overlay", () => {
 		renderProductCard({
 			showUnratedMessage: true,
 			lodging: { ...lodgingFixture, averageRating: 4.5, ratingCount: 12 },
@@ -116,8 +111,22 @@ describe("ProductCard - rendering lodging data", () => {
 
 		expect(screen.getByText("4.5 (12 opiniones)")).toBeInTheDocument();
 		expect(
-			document.querySelectorAll(".card-rating-overlay .ov-star-full"),
-		).toHaveLength(4);
+			document.querySelector(".card-rating-overlay"),
+		).not.toBeInTheDocument();
+	});
+
+	it("renders h3 by default and h2 when headingLevel is h2", () => {
+		const { rerender } = renderProductCard();
+
+		expect(
+			screen.getByRole("heading", { name: "Cabaña del Lago", level: 3 }),
+		).toBeInTheDocument();
+
+		rerender(<ProductCard lodging={lodgingFixture} headingLevel="h2" />);
+
+		expect(
+			screen.getByRole("heading", { name: "Cabaña del Lago", level: 2 }),
+		).toBeInTheDocument();
 	});
 
 	it("uses the singular for one rating", () => {

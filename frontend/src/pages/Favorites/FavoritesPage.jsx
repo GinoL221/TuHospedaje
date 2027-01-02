@@ -102,6 +102,7 @@ export default function FavoritesPage() {
 								lodging={lodging}
 								showFavoriteButton={false}
 								showUnratedMessage
+								headingLevel="h2"
 							/>
 							<button
 								className="btn-remove-fav"

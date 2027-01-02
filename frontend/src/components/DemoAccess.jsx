@@ -3,7 +3,7 @@ import "./DemoAccess.css";
 export default function DemoAccess({ demo, disabled, onEnter }) {
 	return (
 		<section className="demo-access" aria-labelledby="demo-access-title">
-			<h3 id="demo-access-title">Probá la demo</h3>
+			<h2 id="demo-access-title">Probá la demo</h2>
 			<p>
 				Son cuentas compartidas: lo que cargues lo ven los demás visitantes y se
 				borra cada noche. No ingreses datos personales reales.
