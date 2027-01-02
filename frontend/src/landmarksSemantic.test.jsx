@@ -33,7 +33,7 @@ describe("Semantic landmarks across views", () => {
 		});
 	});
 
-	it("LoginPage renders a single main landmark", () => {
+	it("LoginPage renders a single main landmark and an h1 heading", () => {
 		render(
 			<MemoryRouter>
 				<AuthContext.Provider value={{ login: vi.fn() }}>
@@ -42,9 +42,12 @@ describe("Semantic landmarks across views", () => {
 			</MemoryRouter>,
 		);
 		expect(screen.getByRole("main")).toBeInTheDocument();
+		expect(
+			screen.getByRole("heading", { name: "Iniciar sesión", level: 1 }),
+		).toBeInTheDocument();
 	});
 
-	it("RegisterPage renders a single main landmark", () => {
+	it("RegisterPage renders a single main landmark and an h1 heading", () => {
 		render(
 			<MemoryRouter>
 				<AuthContext.Provider value={{ register: vi.fn() }}>
@@ -53,6 +56,9 @@ describe("Semantic landmarks across views", () => {
 			</MemoryRouter>,
 		);
 		expect(screen.getByRole("main")).toBeInTheDocument();
+		expect(
+			screen.getByRole("heading", { name: "Crear cuenta", level: 1 }),
+		).toBeInTheDocument();
 	});
 
 	it("NotFound renders a single main landmark", () => {
@@ -99,7 +105,7 @@ describe("Semantic landmarks across views", () => {
 		expect(screen.getByRole("main")).toBeInTheDocument();
 	});
 
-	it("Admin desktop shell renders a single main landmark and aside navigation", () => {
+	it("Admin desktop shell renders a single main landmark, h1 heading, aside navigation, and aria-current", () => {
 		render(
 			<MemoryRouter>
 				<AuthContext.Provider
@@ -110,7 +116,45 @@ describe("Semantic landmarks across views", () => {
 			</MemoryRouter>,
 		);
 		expect(screen.getByRole("main")).toHaveClass("admin-content");
+		expect(
+			screen.getByRole("heading", {
+				name: "Panel de Administración",
+				level: 1,
+			}),
+		).toBeInTheDocument();
 		expect(screen.getByRole("complementary")).toHaveClass("admin-sidebar");
 		expect(screen.getByRole("navigation")).toHaveClass("admin-nav");
+		expect(screen.getByTestId("admin-nav-dashboard")).toHaveAttribute(
+			"aria-current",
+			"page",
+		);
+		expect(screen.getByTestId("admin-nav-lodgings")).not.toHaveAttribute(
+			"aria-current",
+		);
+	});
+
+	it("Admin mobile block renders inside a main landmark with an h1 heading", () => {
+		window.ontouchstart = null;
+		Object.defineProperty(window, "innerWidth", {
+			writable: true,
+			configurable: true,
+			value: 390,
+		});
+		render(
+			<MemoryRouter>
+				<AuthContext.Provider
+					value={{ user: { firstName: "Admin" }, logout: vi.fn() }}
+				>
+					<Admin />
+				</AuthContext.Provider>
+			</MemoryRouter>,
+		);
+		expect(screen.getByRole("main")).toHaveClass("admin-mobile-block");
+		expect(
+			screen.getByRole("heading", {
+				name: "Panel no disponible en móvil",
+				level: 1,
+			}),
+		).toBeInTheDocument();
 	});
 });

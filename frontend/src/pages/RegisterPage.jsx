@@ -155,7 +155,7 @@ export default function RegisterPage() {
 		return (
 			<main className="login-container">
 				<div className="register-box">
-					<h2>Crear cuenta</h2>
+					<h1>Crear cuenta</h1>
 					<p>En la demo no se crean cuentas nuevas.</p>
 					<p>
 						<Link to="/login" state={location.state}>
@@ -170,7 +170,7 @@ export default function RegisterPage() {
 	return (
 		<main className="login-container">
 			<div className="register-box">
-				<h2>Crear cuenta</h2>
+				<h1>Crear cuenta</h1>
 				{error && (
 					<p className="error" role="alert">
 						{error}

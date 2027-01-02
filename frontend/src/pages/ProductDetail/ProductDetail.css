@@ -44,7 +44,11 @@
   font-weight: 600;
   font-size: 0.9rem;
   box-shadow: var(--shadow-sm);
-  transition: all var(--transition);
+  transition:
+    background-color var(--transition),
+    border-color var(--transition),
+    color var(--transition),
+    box-shadow var(--transition);
 }
 
 .back-arrow:hover {
@@ -76,7 +80,7 @@
 }
 
 .detail-location {
-  color: var(--text-muted);
+  color: var(--content-muted);
   font-size: 1rem;
   font-weight: 500;
   line-height: var(--type-label-line-height);
@@ -171,7 +175,7 @@
 .price-display {
   font-size: 1.1rem;
   background: transparent;
-  color: var(--text-muted);
+  color: var(--content-muted);
   padding: 0 0 16px;
   margin: 0 0 20px;
   border-bottom: 1px solid rgba(0, 0, 0, 0.08);
@@ -179,7 +183,7 @@
 .price-display strong {
   font-size: 1.8rem;
   color: var(--secondary);
-  font-weight: 800;
+  font-weight: 700;
 }
 .product-detail .availability-status {
   display: flex;
@@ -222,7 +226,7 @@
   padding: 4px 0 0;
   margin: 6px 0 10px;
   font-size: 0.8rem;
-  color: var(--text-muted);
+  color: var(--content-muted);
   line-height: 1.4;
 }
 #product-date-format.availability-status::before {
@@ -469,7 +473,7 @@
   margin: 0;
   font-size: 0.85rem;
   line-height: 1.5;
-  color: var(--text-muted);
+  color: var(--content-muted);
   /* Let the browser move the break so a lone word never ends the last line. */
   text-wrap: pretty;
 }
@@ -493,7 +497,11 @@
   font-weight: 700;
   text-decoration: none;
   box-shadow: var(--shadow-sm);
-  transition: all var(--transition);
+  transition:
+    background-color var(--transition),
+    border-color var(--transition),
+    color var(--transition),
+    box-shadow var(--transition);
 }
 .login-prompt a:hover {
   background-color: var(--action-primary-hover-bg, #1e3742);
@@ -519,7 +527,11 @@
   margin-right: 8px;
   flex-shrink: 0;
   box-shadow: var(--shadow-sm);
-  transition: all var(--transition);
+  transition:
+    background-color var(--transition),
+    border-color var(--transition),
+    color var(--transition),
+    box-shadow var(--transition);
 }
 .btn-share:hover {
   background: var(--secondary);

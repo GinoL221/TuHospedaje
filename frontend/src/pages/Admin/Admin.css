@@ -25,7 +25,7 @@
 }
 .admin-sidebar-brand-text {
   font-size: 1.1rem;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--surface-on-dark-text);
   letter-spacing: 0.01em;
 }
@@ -55,7 +55,12 @@
   font-weight: 500;
   cursor: pointer;
   text-align: left;
-  transition: all 150ms ease;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    box-shadow 150ms ease,
+    transform 150ms ease;
   font-family: inherit;
 }
 .admin-nav-item:hover {
@@ -92,6 +97,7 @@
   box-shadow: none;
 }
 .admin-topbar-title {
+  margin: 0;
   font-size: var(--type-label-size);
   font-weight: 600;
   color: var(--secondary);
@@ -124,7 +130,12 @@
   font-size: 0.85rem;
   font-weight: 600;
   font-family: inherit;
-  transition: all 150ms ease;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    box-shadow 150ms ease,
+    transform 150ms ease;
 }
 .admin-btn-logout:hover {
   background: color-mix(in srgb, var(--secondary) 8%, transparent);
@@ -271,7 +282,12 @@
   gap: 8px;
   box-shadow: var(--shadow-sm);
   cursor: pointer;
-  transition: all 150ms ease;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    box-shadow 150ms ease,
+    transform 150ms ease;
 }
 .stat-card:hover {
   transform: translateY(-3px);
@@ -283,7 +299,7 @@
 }
 .stat-count {
   font-size: 2rem;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--secondary);
   line-height: 1;
 }
@@ -312,7 +328,12 @@
   font-weight: 700;
   font-size: 0.95rem;
   font-family: inherit;
-  transition: all 150ms ease;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    box-shadow 150ms ease,
+    transform 150ms ease;
 }
 .btn-fab:hover {
   background: var(--action-primary-hover-bg);
@@ -384,7 +405,12 @@
   font-weight: 600;
   font-size: 0.8rem;
   font-family: inherit;
-  transition: all 150ms ease;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    box-shadow 150ms ease,
+    transform 150ms ease;
 }
 .btn-delete:hover {
   background: var(--feedback-danger-text);
@@ -405,7 +431,12 @@
   font-size: 0.8rem;
   font-family: inherit;
   margin-right: 6px;
-  transition: all 150ms ease;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    box-shadow 150ms ease,
+    transform 150ms ease;
 }
 .btn-edit:hover {
   background: var(--secondary);
@@ -426,7 +457,12 @@
   font-weight: 600;
   font-size: 0.8rem;
   font-family: inherit;
-  transition: all 150ms ease;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    box-shadow 150ms ease,
+    transform 150ms ease;
 }
 .btn-promote:hover {
   background: var(--feedback-success-text);
@@ -447,7 +483,12 @@
   font-weight: 600;
   font-size: 0.8rem;
   font-family: inherit;
-  transition: all 150ms ease;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    box-shadow 150ms ease,
+    transform 150ms ease;
 }
 .btn-demote:hover {
   background: var(--feedback-danger-text);
@@ -770,7 +811,10 @@ textarea.input-error {
   color: var(--text);
   cursor: pointer;
   user-select: none;
-  transition: all 150ms ease-in-out;
+  transition:
+    background-color 150ms ease-in-out,
+    border-color 150ms ease-in-out,
+    color 150ms ease-in-out;
 }
 .feature-checkbox:hover {
   background: rgba(0, 0, 0, 0.02);
@@ -872,6 +916,26 @@ textarea.input-error {
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-nav-item,
+  .admin-btn-logout,
+  .stat-card,
+  .btn-fab,
+  .btn-delete,
+  .btn-edit,
+  .btn-promote,
+  .btn-demote,
+  .feature-checkbox,
+  .admin-table-controls button {
+    transition: none;
+  }
+  .input-error,
+  input.input-error,
+  textarea.input-error {
+    animation: none;
+  }
 }
 
 /* ── RESPONSIVE NARROW DESKTOP ───────────────────────────────── */

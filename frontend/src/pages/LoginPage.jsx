@@ -139,7 +139,7 @@ export default function LoginPage() {
 	return (
 		<main className="login-container">
 			<div className="login-box">
-				<h2>Iniciar sesión</h2>
+				<h1>Iniciar sesión</h1>
 				{lodgingName && <StaySummary name={lodgingName} dates={fromState} />}
 				{message && (
 					<p

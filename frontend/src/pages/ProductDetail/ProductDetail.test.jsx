@@ -1603,11 +1603,14 @@ describe("ProductDetail - Features detail", () => {
 		expect(screen.getByText("WiFi")).toBeInTheDocument();
 		expect(screen.getByText("Estacionamiento")).toBeInTheDocument();
 		expect(
-			screen.getByRole("img", { name: "Ícono de WiFi" }),
-		).toBeInTheDocument();
+			screen.queryByRole("img", { name: "Ícono de WiFi" }),
+		).not.toBeInTheDocument();
 		expect(
-			screen.getByRole("img", { name: "Ícono de Estacionamiento" }),
-		).toBeInTheDocument();
+			screen.queryByRole("img", { name: "Ícono de Estacionamiento" }),
+		).not.toBeInTheDocument();
+		expect(
+			document.querySelectorAll('.feature-item > span[aria-hidden="true"]'),
+		).toHaveLength(2);
 	});
 
 	it("does not render the features section when the lodging has none", async () => {

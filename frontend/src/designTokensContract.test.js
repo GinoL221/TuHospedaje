@@ -1,4 +1,16 @@
+import { readdirSync } from "node:fs";
+import { join } from "node:path";
 import { readCss, rule } from "./test/cssContractUtils";
+
+function listCssFiles(dir) {
+	const results = [];
+	for (const entry of readdirSync(dir, { withFileTypes: true })) {
+		const full = join(dir, entry.name);
+		if (entry.isDirectory()) results.push(...listCssFiles(full));
+		else if (entry.name.endsWith(".css")) results.push(full);
+	}
+	return results;
+}
 
 describe("Design tokens consistency contract (Manual de Identidad v2.1)", () => {
 	it("UserProfileModal uses secondary, accent and feedback tokens instead of hardcoded hex", () => {
@@ -61,6 +73,47 @@ describe("Design tokens consistency contract (Manual de Identidad v2.1)", () => 
 		);
 		expect(pageContainer).toMatch(
 			/--reservation-danger:\s*var\(--feedback-danger-text\)/,
+		);
+	});
+
+	it("has no undefined CSS custom properties, transition: all, or extra-heavy weights across src/**/*.css", () => {
+		const cssFiles = listCssFiles("src");
+		const defined = new Set(["--share-brand"]);
+		for (const file of cssFiles) {
+			const content = readCss(file);
+			for (const match of content.matchAll(/(--[a-zA-Z0-9_-]+)\s*:/g)) {
+				defined.add(match[1]);
+			}
+		}
+
+		const undefinedUsages = [];
+		const transitionAllHits = [];
+		const heavyWeightHits = [];
+
+		for (const file of cssFiles) {
+			const content = readCss(file);
+			for (const match of content.matchAll(/var\(\s*(--[a-zA-Z0-9_-]+)/g)) {
+				if (!defined.has(match[1])) {
+					undefinedUsages.push(`${file}: ${match[1]}`);
+				}
+			}
+			if (/transition\s*:\s*all\b/.test(content)) {
+				transitionAllHits.push(file);
+			}
+			if (/font-weight\s*:\s*(800|900)\b/.test(content)) {
+				heavyWeightHits.push(file);
+			}
+		}
+
+		expect(undefinedUsages).toEqual([]);
+		expect(transitionAllHits).toEqual([]);
+		expect(heavyWeightHits).toEqual([]);
+	});
+
+	it("disables Admin.css shake motion under prefers-reduced-motion", () => {
+		const css = readCss("src/pages/Admin/Admin.css");
+		expect(css).toMatch(
+			/@media\s*\(prefers-reduced-motion:\s*reduce\)[\s\S]*animation:\s*none/s,
 		);
 	});
 });

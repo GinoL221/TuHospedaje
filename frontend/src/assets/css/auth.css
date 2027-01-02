@@ -72,8 +72,8 @@
   max-width: 90vw;
 }
 
-.login-box h2,
-.register-box h2 {
+.login-box h1,
+.register-box h1 {
   text-align: center;
   margin: 0 0 25px;
   color: var(--secondary);
