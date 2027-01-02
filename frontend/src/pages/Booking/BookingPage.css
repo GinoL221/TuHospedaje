@@ -465,7 +465,7 @@
 }
 
 .booking-form .react-datepicker-popper {
-  z-index: 10;
+  z-index: calc(var(--layer-floating) + 10);
   width: min(328px, calc(100vw - 24px));
   max-width: calc(100vw - 24px);
 }

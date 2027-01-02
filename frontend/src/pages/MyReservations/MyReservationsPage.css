@@ -149,7 +149,7 @@
 }
 
 .reservation-total strong {
-  color: var(--primary);
+  color: var(--secondary);
   font-size: 1rem;
 }
 

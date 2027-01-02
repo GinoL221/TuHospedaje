@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import DatePicker, { registerLocale } from "react-datepicker";
 import { es } from "date-fns/locale/es";
 import "react-datepicker/dist/react-datepicker.css";
@@ -44,6 +44,34 @@ export default function SearchDatePicker({
 	onMountedOpen,
 }) {
 	const pickerRef = useRef(null);
+	const escapeCloseRef = useRef(false);
+	const restoreFramesRef = useRef({ outer: null, inner: null });
+	const [suppressOpenOnFocus, setSuppressOpenOnFocus] = useState(false);
+
+	function cancelPendingFocusRestore() {
+		if (restoreFramesRef.current.outer !== null) {
+			cancelAnimationFrame(restoreFramesRef.current.outer);
+			restoreFramesRef.current.outer = null;
+		}
+		if (restoreFramesRef.current.inner !== null) {
+			cancelAnimationFrame(restoreFramesRef.current.inner);
+			restoreFramesRef.current.inner = null;
+		}
+	}
+
+	useEffect(
+		() => () => {
+			if (restoreFramesRef.current.outer !== null) {
+				cancelAnimationFrame(restoreFramesRef.current.outer);
+				restoreFramesRef.current.outer = null;
+			}
+			if (restoreFramesRef.current.inner !== null) {
+				cancelAnimationFrame(restoreFramesRef.current.inner);
+				restoreFramesRef.current.inner = null;
+			}
+		},
+		[],
+	);
 
 	useEffect(() => {
 		if (!openOnMount) return;
@@ -52,11 +80,48 @@ export default function SearchDatePicker({
 		onMountedOpen?.();
 	}, [openOnMount, onMountedOpen]);
 
+	function scheduleFocusRestore() {
+		escapeCloseRef.current = false;
+		cancelPendingFocusRestore();
+		setSuppressOpenOnFocus(true);
+
+		// Wait two animation frames so focus is restored strictly after
+		// react-datepicker's single-rAF deferBlur() finishes (WebKit runs
+		// setTimeout(0) before rAF, letting deferBlur() blur back to body).
+		restoreFramesRef.current.outer = requestAnimationFrame(() => {
+			restoreFramesRef.current.outer = null;
+			restoreFramesRef.current.inner = requestAnimationFrame(() => {
+				restoreFramesRef.current.inner = null;
+				const input = containerRef.current?.querySelector("input");
+				if (input && document.activeElement !== input) {
+					input.focus({ preventScroll: true });
+				}
+				setSuppressOpenOnFocus(false);
+			});
+		});
+	}
+
+	function handleDatePickerKeyDown(event) {
+		if (event.key === "Escape") {
+			escapeCloseRef.current = true;
+		}
+	}
+
+	function handleCalendarOpen() {
+		escapeCloseRef.current = false;
+		cancelPendingFocusRestore();
+		setSuppressOpenOnFocus(false);
+	}
+
+	function handleCalendarClose() {
+		if (!escapeCloseRef.current) return;
+		scheduleFocusRestore();
+	}
+
 	function closePicker() {
-		containerRef.current
-			?.querySelector("input")
-			?.focus({ preventScroll: true });
+		escapeCloseRef.current = true;
 		pickerRef.current?.setOpen?.(false, true);
+		scheduleFocusRestore();
 	}
 
 	function handleDayEscape(event) {
@@ -81,6 +146,10 @@ export default function SearchDatePicker({
 				name={name}
 				selected={selected}
 				onChange={onChange}
+				onKeyDown={handleDatePickerKeyDown}
+				onCalendarOpen={handleCalendarOpen}
+				onCalendarClose={handleCalendarClose}
+				preventOpenOnFocus={suppressOpenOnFocus}
 				selectsStart={selectsStart}
 				selectsEnd={selectsEnd}
 				popperProps={{ strategy: "fixed" }}

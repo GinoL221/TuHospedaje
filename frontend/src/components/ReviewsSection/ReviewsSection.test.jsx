@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { contrast, rule } from "../../test/cssContractUtils";
 import {
 	render,
 	screen,
@@ -431,5 +432,23 @@ describe("ReviewsSection - container queries contract", () => {
 			/@container\s+[\w-]*\s*\(max-width:\s*480px\)\s*\{[\s\S]*?\.ratings-alert,[\s\S]*?\.eligibility-alert[\s\S]*?\.review-date/,
 		);
 		expect(css).not.toMatch(/@media\s*\(max-width:\s*480px\)/);
+	});
+});
+
+describe("ReviewsSection - star contrast contract", () => {
+	it("defines --star-filled as #c2410c meeting WCAG AA contrast on page and raised surfaces", () => {
+		const css = readFileSync(
+			"src/components/ReviewsSection/ReviewsSection.css",
+			"utf8",
+		);
+		const sectionRule = rule(css, ".ratings-section");
+		const filledRule = rule(css, ".star-filled");
+		const selectorFilledRule = rule(css, ".star-selector button.star-filled");
+
+		expect(sectionRule).toMatch(/--star-filled:\s*#c2410c/i);
+		expect(filledRule).toMatch(/color:\s*var\(--star-filled\)/);
+		expect(selectorFilledRule).toMatch(/color:\s*var\(--star-filled\)/);
+		expect(contrast("#c2410c", "#F4F4F9")).toBeGreaterThanOrEqual(4.5);
+		expect(contrast("#c2410c", "#FFFFFF")).toBeGreaterThanOrEqual(4.5);
 	});
 });

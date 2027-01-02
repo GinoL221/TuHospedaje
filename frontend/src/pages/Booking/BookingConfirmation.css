@@ -100,7 +100,8 @@
 }
 
 .confirmation-total .confirmation-row-value {
-  color: var(--primary);
+  color: var(--secondary);
+  font-weight: 700;
   font-size: 1.15rem;
 }
 

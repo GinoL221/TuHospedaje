@@ -9,6 +9,7 @@
 
 html {
   scroll-padding-top: var(--site-scroll-clearance);
+  scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
 }
 
 .site-header {
@@ -128,8 +129,12 @@ html {
 }
 
 .site-header .nav-links .header-profile-btn {
+  box-sizing: border-box;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
   padding: 0;
   background: none;
   border: none;
@@ -221,7 +226,7 @@ html {
 /* MAIN */
 main {
   flex: 1 0 auto;
-  padding: 24px 20px 48px;
+  padding: 24px 20px 88px;
   padding-top: var(--site-scroll-clearance);
   background-color: var(--bg);
   display: flex;
@@ -275,10 +280,16 @@ footer .page-container {
 .footer-right {
   flex-wrap: wrap;
   justify-content: flex-end;
+  gap: 4px;
 }
 
 .footer-right a {
+  box-sizing: border-box;
   display: inline-flex;
+  min-width: 44px;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
 }
 
 .footer-right img {
@@ -371,7 +382,7 @@ footer .page-container {
   }
 
   main {
-    padding: 16px 16px 40px;
+    padding: 16px 16px 88px;
     padding-top: var(--site-scroll-clearance);
     gap: 28px;
   }

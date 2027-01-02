@@ -125,6 +125,7 @@ export default function Header() {
 							{user.role === "ADMIN" ? (
 								<Link
 									to="/admin"
+									className="header-profile-btn"
 									aria-label="Administración"
 									onClick={() => setMenuOpen(false)}
 								>

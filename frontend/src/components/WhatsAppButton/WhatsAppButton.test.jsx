@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import { readCss, rule, contrast } from "../../test/cssContractUtils";
 import WhatsAppButton from "./WhatsAppButton";
 
 const HANDOFF_URL =
@@ -139,5 +140,21 @@ describe("WhatsAppButton - fixed lower-right placement", () => {
 		} finally {
 			vi.useRealTimers();
 		}
+	});
+});
+
+describe("WhatsAppButton - contrast and focus-visible contract", () => {
+	it("uses #127a43 background with WCAG AA contrast and a visible focus ring", () => {
+		const css = readCss("src/components/WhatsAppButton/WhatsAppButton.css");
+		const buttonRule = rule(css, ".whatsapp-button");
+		const focusRule = rule(css, ".whatsapp-button:focus-visible");
+
+		expect(buttonRule).toMatch(/background:\s*#127a43/i);
+		expect(contrast("#FFFFFF", "#127a43")).toBeGreaterThanOrEqual(4.5);
+		expect(contrast("#F4F4F9", "#127a43")).toBeGreaterThanOrEqual(4.5);
+		expect(focusRule).toMatch(
+			/outline:\s*3px solid var\(--action-primary-focus\)/,
+		);
+		expect(focusRule).toMatch(/outline-offset:\s*2px/);
 	});
 });

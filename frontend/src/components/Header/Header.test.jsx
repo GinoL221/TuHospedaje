@@ -153,6 +153,7 @@ describe("Header - authenticated user", () => {
 		await user.click(screen.getByRole("button", { name: "Abrir menú" }));
 		const avatarLink = screen.getByRole("link", { name: "Administración" });
 		expect(avatarLink).toHaveAttribute("href", "/admin");
+		expect(avatarLink).toHaveClass("header-profile-btn");
 		expect(avatarLink).toContainElement(
 			screen.getByRole("img", { name: "Test" }),
 		);

@@ -18,10 +18,15 @@
   justify-content: center;
   border: none;
   border-radius: 50%;
-  background: #25d366;
+  background: #127a43;
   box-shadow: 0 8px 20px rgb(0 0 0 / 20%);
   cursor: pointer;
   flex-shrink: 0;
+}
+
+.whatsapp-button:focus-visible {
+  outline: 3px solid var(--action-primary-focus);
+  outline-offset: 2px;
 }
 
 .whatsapp-button-icon {
