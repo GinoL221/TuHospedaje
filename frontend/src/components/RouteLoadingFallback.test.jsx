@@ -8,11 +8,14 @@ describe("RouteLoadingFallback", () => {
 	beforeEach(() => vi.useFakeTimers());
 	afterEach(() => vi.useRealTimers());
 
-	it("waits 150 ms before showing accessible feedback", () => {
-		render(<RouteLoadingFallback />);
+	it("waits 150 ms before showing accessible feedback while reserving viewport height", () => {
+		const { container } = render(<RouteLoadingFallback />);
 
 		act(() => vi.advanceTimersByTime(149));
 		expect(screen.queryByRole("status")).not.toBeInTheDocument();
+		expect(
+			container.querySelector(".route-loading--delayed"),
+		).toBeInTheDocument();
 
 		act(() => vi.advanceTimersByTime(1));
 		expect(screen.getByRole("status")).toHaveTextContent("Cargando página…");
@@ -38,10 +41,11 @@ describe("RouteLoadingFallback", () => {
 		expect(screen.queryByRole("status")).not.toBeInTheDocument();
 	});
 
-	it("centers the primary indicator and disables motion when requested", () => {
+	it("centers the primary indicator, reserves viewport height to prevent CLS, and disables motion when requested", () => {
 		const css = readFileSync(resolve(process.cwd(), "src/App.css"), "utf8");
 
 		expect(css).toMatch(/\.route-loading\s*{[^}]*color:\s*var\(--primary\)/s);
+		expect(css).toMatch(/\.route-loading,[\s\S]*min-height:\s*100dvh/);
 		expect(css).toMatch(/\.route-loading,[\s\S]*justify-content:\s*center/);
 		expect(css).toMatch(
 			/@media \(prefers-reduced-motion: reduce\)[\s\S]*\.route-loading__spinner\s*{[^}]*animation:\s*none/s,

@@ -1700,4 +1700,14 @@ describe("ProductDetail - date restoration from location state", () => {
 		expect(screen.getByLabelText("Check-in")).toHaveValue("15/10/2026");
 		expect(screen.getByLabelText("Check-out")).toHaveValue("20/10/2026");
 	});
+
+	it("reserves viewport height in .product-detail-state to prevent Footer CLS while loading", () => {
+		const css = readFileSync(
+			"src/pages/ProductDetail/ProductDetail.css",
+			"utf8",
+		);
+		expect(css).toMatch(
+			/\.product-detail-state\s*\{[^}]*min-height:\s*100dvh/s,
+		);
+	});
 });

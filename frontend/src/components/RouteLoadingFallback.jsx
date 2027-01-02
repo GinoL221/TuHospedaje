@@ -13,7 +13,14 @@ export default function RouteLoadingFallback() {
 		return () => window.clearTimeout(timerId);
 	}, []);
 
-	if (!isVisible) return null;
+	if (!isVisible) {
+		return (
+			<div
+				className="route-loading route-loading--delayed"
+				aria-hidden="true"
+			/>
+		);
+	}
 
 	return (
 		<div className="route-loading" role="status">

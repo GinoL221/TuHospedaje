@@ -1186,8 +1186,9 @@ describe("Home - search form", () => {
 		renderHome();
 
 		const city = screen.getByRole("combobox", { name: "Ciudad" });
-		const checkIn = screen.getByRole("textbox", { name: "Check-in" });
-		const checkOut = screen.getByRole("textbox", { name: "Check-out" });
+		await user.click(screen.getByRole("textbox", { name: "Check-in" }));
+		const checkIn = await screen.findByTestId("datepicker-Check-in");
+		const checkOut = await screen.findByTestId("datepicker-Check-out");
 
 		await user.type(city, "Bariloche");
 		fireEvent.change(checkIn, { target: { value: "2026-07-10" } });
@@ -1204,13 +1205,17 @@ describe("Home - search form", () => {
 		);
 	});
 
-	it("registers and applies the Spanish locale to both date pickers", async () => {
+	it("defers loading react-datepicker until date field interaction and then applies Spanish locale", async () => {
 		mockGetDefaults();
+		const user = userEvent.setup();
 		renderHome();
 
 		await screen.findByText("Cabaña del Lago");
+		expect(screen.queryByTestId("datepicker-Check-in")).not.toBeInTheDocument();
 
-		expect(screen.getByTestId("datepicker-Check-in")).toHaveAttribute(
+		await user.click(screen.getByRole("textbox", { name: "Check-in" }));
+
+		expect(await screen.findByTestId("datepicker-Check-in")).toHaveAttribute(
 			"data-locale",
 			"es",
 		);
@@ -1224,14 +1229,16 @@ describe("Home - search form", () => {
 		);
 	});
 
-	it("requests two visible months in both date pickers", async () => {
+	it("requests two visible months in both date pickers once activated", async () => {
 		mockGetDefaults();
+		const user = userEvent.setup();
 		renderHome();
 
 		await screen.findByText("Cabaña del Lago");
+		await user.click(screen.getByRole("textbox", { name: "Check-in" }));
 
 		for (const field of ["Check-in", "Check-out"]) {
-			expect(screen.getByTestId(`datepicker-${field}`)).toHaveAttribute(
+			expect(await screen.findByTestId(`datepicker-${field}`)).toHaveAttribute(
 				"data-months-shown",
 				"2",
 			);
@@ -1245,8 +1252,12 @@ describe("Home - search form", () => {
 
 		await screen.findByText("Cabaña del Lago");
 
-		await user.type(screen.getByPlaceholderText("Ciudad"), "Bariloche");
-		fireEvent.change(screen.getByTestId("datepicker-Check-in"), {
+		await user.type(
+			screen.getByRole("combobox", { name: "Ciudad" }),
+			"Bariloche",
+		);
+		await user.click(screen.getByRole("textbox", { name: "Check-in" }));
+		fireEvent.change(await screen.findByTestId("datepicker-Check-in"), {
 			target: { value: "2026-07-10" },
 		});
 		fireEvent.change(screen.getByTestId("datepicker-Check-out"), {
@@ -1268,7 +1279,8 @@ describe("Home - search form", () => {
 
 		await screen.findByText("Cabaña del Lago");
 
-		fireEvent.change(screen.getByTestId("datepicker-Check-in"), {
+		await user.click(screen.getByRole("textbox", { name: "Check-in" }));
+		fireEvent.change(await screen.findByTestId("datepicker-Check-in"), {
 			target: { value: "2026-07-10" },
 		});
 		fireEvent.change(screen.getByTestId("datepicker-Check-out"), {
@@ -1317,7 +1329,8 @@ describe("Home - search form", () => {
 		await screen.findByText("Cabaña del Lago");
 
 		// Caso 1: Solo check-in
-		fireEvent.change(screen.getByTestId("datepicker-Check-in"), {
+		await user.click(screen.getByRole("textbox", { name: "Check-in" }));
+		fireEvent.change(await screen.findByTestId("datepicker-Check-in"), {
 			target: { value: "2026-07-10" },
 		});
 		await user.click(screen.getByRole("button", { name: "Buscar" }));
@@ -1333,7 +1346,8 @@ describe("Home - search form", () => {
 		renderHome();
 		await screen.findByText("Cabaña del Lago");
 
-		fireEvent.change(screen.getByTestId("datepicker-Check-out"), {
+		await user.click(screen.getByRole("textbox", { name: "Check-out" }));
+		fireEvent.change(await screen.findByTestId("datepicker-Check-out"), {
 			target: { value: "2026-07-15" },
 		});
 		await user.click(screen.getByRole("button", { name: "Buscar" }));
@@ -1354,7 +1368,8 @@ describe("Home - search form", () => {
 		const testDateIn = new Date(2026, 6, 10, 0, 0, 0); // July 10, 2026 local
 		const testDateOut = new Date(2026, 6, 15, 0, 0, 0); // July 15, 2026 local
 
-		fireEvent.change(screen.getByTestId("datepicker-Check-in"), {
+		await user.click(screen.getByRole("textbox", { name: "Check-in" }));
+		fireEvent.change(await screen.findByTestId("datepicker-Check-in"), {
 			target: { value: testDateIn },
 		});
 		fireEvent.change(screen.getByTestId("datepicker-Check-out"), {
@@ -1567,7 +1582,8 @@ describe("Home - visitor accessibility contract", () => {
 		renderHome();
 
 		await screen.findByText("Cabaña del Lago");
-		fireEvent.change(screen.getByTestId("datepicker-Check-in"), {
+		await user.click(screen.getByRole("textbox", { name: "Check-in" }));
+		fireEvent.change(await screen.findByTestId("datepicker-Check-in"), {
 			target: { value: "2026-07-10" },
 		});
 		fireEvent.change(screen.getByTestId("datepicker-Check-out"), {
@@ -1639,5 +1655,18 @@ describe("Home - visitor accessibility contract", () => {
 		expect(
 			cards.map((card) => card.getAttribute("data-image-priority")),
 		).toEqual(["high", "eager", "eager", "eager", "lazy", "lazy"]);
+	});
+
+	it("renders the Bariloche hero postcard with responsive srcSet, sizes, and high fetchPriority", () => {
+		mockGetDefaults();
+		renderHome();
+
+		const hero = screen.getByRole("img", {
+			name: "Cabaña junto al lago en Bariloche al atardecer",
+		});
+		expect(hero).toHaveAttribute("fetchpriority", "high");
+		expect(hero.getAttribute("srcset")).toContain("640w");
+		expect(hero.getAttribute("srcset")).toContain("1280w");
+		expect(hero).toHaveAttribute("sizes", "(max-width: 900px) 100vw, 55vw");
 	});
 });

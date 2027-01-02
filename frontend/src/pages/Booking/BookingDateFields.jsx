@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import DatePicker, { registerLocale } from "react-datepicker";
+import "react-datepicker/dist/react-datepicker.css";
+import "../../styles/datepicker.css";
 import { es } from "date-fns/locale/es";
 import { minCheckoutDate } from "../../utils/dateRange";
 

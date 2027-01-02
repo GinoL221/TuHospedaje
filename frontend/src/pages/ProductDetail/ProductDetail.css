@@ -228,6 +228,9 @@
 #product-date-format.availability-status::before {
   display: none;
 }
+.product-detail-state {
+  min-height: 100dvh;
+}
 .product-detail .availability-alert,
 .product-detail-state .availability-alert {
   display: grid;
