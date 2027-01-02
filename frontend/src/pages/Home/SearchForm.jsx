@@ -429,8 +429,6 @@ export default function SearchForm({
 					to={postcardHref}
 					className="search-postcard-link"
 					aria-labelledby="search-postcard-caption"
-					onPointerEnter={resolveFeaturedLodging}
-					onFocus={resolveFeaturedLodging}
 					onClick={handlePostcardClick}
 				>
 					<figure>

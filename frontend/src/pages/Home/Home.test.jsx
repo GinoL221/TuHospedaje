@@ -1718,6 +1718,11 @@ describe("Home - visitor accessibility contract", () => {
 			name: "Cabaña del Lago · Bariloche Ver alojamiento",
 		});
 
+		await user.hover(postcardLink);
+		expect(get).not.toHaveBeenCalledWith(
+			"/lodgings/search?city=Bariloche&size=50",
+		);
+
 		await user.click(postcardLink);
 
 		expect(await screen.findByText("Detalle alojamiento 5")).toBeVisible();
@@ -1757,6 +1762,11 @@ describe("Home - visitor accessibility contract", () => {
 		const postcardLink = screen.getByRole("link", {
 			name: "Cabaña del Lago · Bariloche Ver alojamiento",
 		});
+
+		await user.hover(postcardLink);
+		expect(get).not.toHaveBeenCalledWith(
+			"/lodgings/search?city=Bariloche&size=50",
+		);
 
 		await user.click(postcardLink);
 
