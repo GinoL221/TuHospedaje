@@ -33,6 +33,7 @@ export default function AdminPolicies() {
 	const [initialLoadError, setInitialLoadError] = useState(false);
 	const [loadAttempt, setLoadAttempt] = useState(0);
 	const [deleteConfirm, setDeleteConfirm] = useState(null);
+	const [deleteError, setDeleteError] = useState("");
 	const nameInputRef = useRef(null);
 	const iconContainerRef = useRef(null);
 
@@ -129,16 +130,18 @@ export default function AdminPolicies() {
 	};
 
 	const handleDelete = (id, name) => {
+		setDeleteError("");
 		setDeleteConfirm({ id, name });
 	};
 
 	const confirmDelete = async () => {
 		if (!deleteConfirm) return;
+		setDeleteError("");
 		try {
 			await deletePolicy(deleteConfirm.id);
 			refresh();
 		} catch (err) {
-			alert(err.message);
+			setDeleteError(err.message || "No se pudo eliminar la política.");
 		} finally {
 			setDeleteConfirm(null);
 		}
@@ -154,7 +157,7 @@ export default function AdminPolicies() {
 				+ Agregar política
 			</button>
 			{initialLoadError && (
-				<div role="alert">
+				<div role="alert" className="admin-load-error">
 					<p>No pudimos cargar las políticas.</p>
 					<button
 						type="button"
@@ -386,6 +389,11 @@ export default function AdminPolicies() {
 				onCancel={() => setDeleteConfirm(null)}
 				testId="confirm-delete"
 			/>
+			{deleteError && (
+				<p role="alert" className="form-error">
+					{deleteError}
+				</p>
+			)}
 		</>
 	);
 }

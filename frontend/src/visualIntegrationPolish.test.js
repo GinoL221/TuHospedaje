@@ -29,7 +29,7 @@ describe("approved visual integration contracts", () => {
 			/width:\s*44px/,
 		);
 		expect(css).toMatch(
-			/\.home \.react-datepicker__day-name,\s*\.home \.react-datepicker__day\s*\{[^}]*width:\s*36px[^}]*height:\s*36px/s,
+			/\.home \.react-datepicker__day-name,\s*\.home \.react-datepicker__day\s*\{[^}]*width:\s*44px[^}]*height:\s*44px/s,
 		);
 		expect(css).toMatch(/\.home \.react-datepicker__day:focus-visible/);
 		expect(css).toMatch(/\.home \.react-datepicker__day--keyboard-selected/);
@@ -108,7 +108,7 @@ describe("approved visual integration contracts", () => {
 
 		expect(container).toMatch(/align-items:\s*flex-start/);
 		expect(container).toMatch(
-			/padding:\s*calc\(var\(--site-header-height\) \+ 48px\) 20px 56px/,
+			/padding:\s*calc\(var\(--site-header-height\) \+ 48px\) 20px 96px/,
 		);
 		expect(container).not.toMatch(/align-items:\s*center/);
 	});

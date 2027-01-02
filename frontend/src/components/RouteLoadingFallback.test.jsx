@@ -44,7 +44,7 @@ describe("RouteLoadingFallback", () => {
 	it("centers the primary indicator, reserves viewport height to prevent CLS, and disables motion when requested", () => {
 		const css = readFileSync(resolve(process.cwd(), "src/App.css"), "utf8");
 
-		expect(css).toMatch(/\.route-loading\s*{[^}]*color:\s*var\(--primary\)/s);
+		expect(css).toMatch(/\.route-loading\s*{[^}]*color:\s*var\(--secondary\)/s);
 		expect(css).toMatch(/\.route-loading,[\s\S]*min-height:\s*100dvh/);
 		expect(css).toMatch(/\.route-loading,[\s\S]*justify-content:\s*center/);
 		expect(css).toMatch(

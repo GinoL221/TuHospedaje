@@ -41,12 +41,12 @@ describe("AdminFeatures - listing", () => {
 		const user = userEvent.setup();
 		renderAdminFeatures();
 
-		expect(await screen.findByRole("alert")).toHaveTextContent(
-			"No pudimos cargar las características.",
-		);
-		expect(
-			screen.getByRole("button", { name: "Reintentar" }),
-		).toBeInTheDocument();
+		const alert = await screen.findByRole("alert");
+		expect(alert).toHaveTextContent("No pudimos cargar las características.");
+		expect(alert).toHaveClass("admin-load-error");
+		const retryBtn = screen.getByRole("button", { name: "Reintentar" });
+		expect(retryBtn).toBeInTheDocument();
+		expect(retryBtn).toHaveAttribute("type", "button");
 		expect(
 			screen.queryByText(
 				"No hay características cargadas todavía. ¡Creá la primera!",
@@ -271,9 +271,9 @@ describe("AdminFeatures - delete", () => {
 		expect(screen.getByText("WiFi")).toBeInTheDocument();
 	});
 
-	it("surfaces the request error via alert when DELETE rejects", async () => {
+	it("surfaces the request error inline via role=alert (not window.alert) and clears on next attempt when DELETE rejects", async () => {
 		get.mockResolvedValue([featureFixture({ id: 1, name: "WiFi" })]);
-		del.mockRejectedValue(new Error("No se pudo eliminar"));
+		del.mockRejectedValueOnce(new Error("No se pudo eliminar"));
 		const alertSpy = vi.spyOn(window, "alert").mockImplementation(() => {});
 		const user = userEvent.setup();
 		renderAdminFeatures();
@@ -282,11 +282,45 @@ describe("AdminFeatures - delete", () => {
 		await user.click(screen.getByTestId("row-delete-btn"));
 		await user.click(screen.getByTestId("confirm-delete-yes"));
 
-		await waitFor(() => {
-			expect(alertSpy).toHaveBeenCalledWith("No se pudo eliminar");
-		});
+		const errorAlert = await screen.findByRole("alert");
+		expect(errorAlert).toHaveTextContent("No se pudo eliminar");
+		expect(errorAlert).toHaveClass("form-error");
+		expect(alertSpy).not.toHaveBeenCalled();
 		expect(screen.getByText("WiFi")).toBeInTheDocument();
 		expect(screen.queryByTestId("confirm-delete")).not.toBeInTheDocument();
+
+		del.mockResolvedValueOnce({});
+		get.mockResolvedValueOnce([]);
+		await user.click(screen.getByTestId("row-delete-btn"));
+		expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+		await user.click(screen.getByTestId("confirm-delete-yes"));
+
+		expect(
+			await screen.findByText(
+				"No hay características cargadas todavía. ¡Creá la primera!",
+			),
+		).toBeInTheDocument();
+		alertSpy.mockRestore();
+	});
+
+	it("shows a Spanish fallback inline error when DELETE rejects with an empty message", async () => {
+		get.mockResolvedValue([featureFixture({ id: 1, name: "WiFi" })]);
+		del.mockRejectedValueOnce(new Error(""));
+		const alertSpy = vi.spyOn(window, "alert").mockImplementation(() => {});
+		const user = userEvent.setup();
+		renderAdminFeatures();
+
+		await screen.findByText("WiFi");
+		await user.click(screen.getByTestId("row-delete-btn"));
+		await user.click(screen.getByTestId("confirm-delete-yes"));
+
+		const errorAlert = await screen.findByRole("alert");
+		expect(errorAlert).toHaveClass("form-error");
+		expect(errorAlert).toHaveTextContent(
+			"No se pudo eliminar la característica.",
+		);
+		expect(alertSpy).not.toHaveBeenCalled();
+		alertSpy.mockRestore();
 	});
 
 	it("keeps the dialog message scoped to the most recently clicked row when reopened for a different feature", async () => {

@@ -60,5 +60,62 @@ describe("public shell contract", () => {
 	it("reserves desktop horizontal padding in the footer to align with the header and clear the floating WhatsApp button", () => {
 		const footerContainer = rule(layoutCss, "footer .page-container");
 		expect(footerContainer).toMatch(/padding:\s*0 104px 0 30px/);
+
+		const tabletBlock =
+			layoutCss.split("@media (max-width: 1024px) {")[1]?.split("@media")[0] ??
+			"";
+		expect(rule(tabletBlock, "footer .page-container")).toMatch(
+			/padding:\s*0 104px 0 16px/,
+		);
+	});
+
+	it("reserves bottom clearance and scroll-padding-bottom for the floating WhatsApp button", () => {
+		const htmlRule = rule(layoutCss, "html");
+		const mainRule = rule(layoutCss, "main");
+		const mobileBlock =
+			layoutCss.split("@media (max-width: 768px) {")[1]?.split("@media")[0] ??
+			"";
+		const authCss = read("src/assets/css/auth.css");
+		const authMobileBlock =
+			authCss.split("@media (max-width: 768px) {")[1] ?? "";
+
+		expect(htmlRule).toMatch(
+			/scroll-padding-bottom:\s*calc\(96px \+ env\(safe-area-inset-bottom,\s*0px\)\)/,
+		);
+		expect(mainRule).toMatch(/padding:\s*24px 20px 88px/);
+		expect(rule(mobileBlock, "main")).toMatch(/padding:\s*16px 16px 88px/);
+		expect(rule(authCss, ".login-container")).toMatch(
+			/padding:\s*calc\(var\(--site-header-height\) \+ 48px\) 20px 96px/,
+		);
+		expect(rule(authMobileBlock, ".login-container")).toMatch(
+			/padding:\s*calc\(var\(--site-header-height\) \+ 48px\) 16px 88px/,
+		);
+	});
+
+	it("raises desktop datepicker poppers above the header and floating button layers without parent stacking traps", () => {
+		const homeCss = read("src/pages/Home/Home.css");
+		const productCss = read("src/pages/ProductDetail/ProductDetail.css");
+		const bookingCss = read("src/pages/Booking/BookingPage.css");
+
+		expect(rule(homeCss, ".home .react-datepicker-popper")).toMatch(
+			/z-index:\s*calc\(var\(--layer-floating\) \+ 10\)/,
+		);
+		expect(
+			rule(productCss, ".product-detail .product-datepicker-popper"),
+		).toMatch(/z-index:\s*calc\(var\(--layer-floating\) \+ 10\)/);
+		expect(
+			rule(productCss, ".detail-aside-booking:has(.product-datepicker-popper)"),
+		).toMatch(/z-index:\s*calc\(var\(--layer-floating\) \+ 10\)/);
+		expect(rule(bookingCss, ".booking-form .react-datepicker-popper")).toMatch(
+			/z-index:\s*calc\(var\(--layer-floating\) \+ 10\)/,
+		);
+		const elevatedBookingForm = rule(
+			bookingCss,
+			".booking-form:has(.react-datepicker-popper)",
+		);
+		expect(elevatedBookingForm).toMatch(/position:\s*relative/);
+		expect(elevatedBookingForm).toMatch(
+			/z-index:\s*calc\(var\(--layer-floating\) \+ 10\)/,
+		);
 	});
 });

@@ -152,9 +152,11 @@ export default function AdminLodgings() {
 				</label>
 			</search>
 			{lodgingsError ? (
-				<div role="alert">
+				<div role="alert" className="admin-load-error">
 					<p>No pudimos cargar los alojamientos.</p>
-					<button onClick={fetchLodgings}>Reintentar</button>
+					<button type="button" onClick={fetchLodgings}>
+						Reintentar
+					</button>
 				</div>
 			) : (
 				<LodgingsTable

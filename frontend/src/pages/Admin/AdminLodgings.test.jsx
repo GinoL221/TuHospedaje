@@ -148,12 +148,12 @@ describe("AdminLodgings - listing", () => {
 		});
 		renderAdminLodgings();
 
-		expect(await screen.findByRole("alert")).toHaveTextContent(
-			"No pudimos cargar los alojamientos.",
-		);
-		expect(
-			screen.getByRole("button", { name: "Reintentar" }),
-		).toBeInTheDocument();
+		const alert = await screen.findByRole("alert");
+		expect(alert).toHaveTextContent("No pudimos cargar los alojamientos.");
+		expect(alert).toHaveClass("admin-load-error");
+		const retryBtn = screen.getByRole("button", { name: "Reintentar" });
+		expect(retryBtn).toBeInTheDocument();
+		expect(retryBtn).toHaveAttribute("type", "button");
 		expect(
 			screen.queryByText(
 				"No hay alojamientos cargados todavía. ¡Agregá el primero!",

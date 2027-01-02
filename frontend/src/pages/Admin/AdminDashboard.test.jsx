@@ -159,21 +159,32 @@ describe("AdminDashboard - stat count", () => {
 			screen.getByText("No pudimos cargar las reservas recientes."),
 		).toBeInTheDocument();
 
-		const statsRetry = within(
-			screen
-				.getByText("No pudimos cargar las estadísticas.")
-				.closest('[role="alert"]'),
-		).getByRole("button", { name: "Reintentar" });
-		const lodgingsRetry = within(
-			screen
-				.getByText("No pudimos cargar los alojamientos recientes.")
-				.closest('[role="alert"]'),
-		).getByRole("button", { name: "Reintentar" });
-		const reservationsRetry = within(
-			screen
-				.getByText("No pudimos cargar las reservas recientes.")
-				.closest('[role="alert"]'),
-		).getByRole("button", { name: "Reintentar" });
+		const statsAlert = screen
+			.getByText("No pudimos cargar las estadísticas.")
+			.closest('[role="alert"]');
+		const lodgingsAlert = screen
+			.getByText("No pudimos cargar los alojamientos recientes.")
+			.closest('[role="alert"]');
+		const reservationsAlert = screen
+			.getByText("No pudimos cargar las reservas recientes.")
+			.closest('[role="alert"]');
+
+		expect(statsAlert).toHaveClass("admin-load-error");
+		expect(lodgingsAlert).toHaveClass("admin-load-error");
+		expect(reservationsAlert).toHaveClass("admin-load-error");
+
+		const statsRetry = within(statsAlert).getByRole("button", {
+			name: "Reintentar",
+		});
+		const lodgingsRetry = within(lodgingsAlert).getByRole("button", {
+			name: "Reintentar",
+		});
+		const reservationsRetry = within(reservationsAlert).getByRole("button", {
+			name: "Reintentar",
+		});
+		expect(statsRetry).toHaveAttribute("type", "button");
+		expect(lodgingsRetry).toHaveAttribute("type", "button");
+		expect(reservationsRetry).toHaveAttribute("type", "button");
 
 		await user.click(statsRetry);
 		expect(await screen.findByText("9")).toBeInTheDocument();

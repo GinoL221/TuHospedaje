@@ -193,3 +193,37 @@ describe("ImageUpload - failed upload", () => {
 		expect(onUrlsChange).not.toHaveBeenCalled();
 	});
 });
+
+describe("ImageUpload - remove image controls", () => {
+	it("exposes numbered accessible labels on remove buttons and hides the decorative glyph", async () => {
+		const onUrlsChange = vi.fn();
+		const user = userEvent.setup();
+		render(
+			<ImageUpload
+				urls={[
+					"https://example.com/first.png",
+					"https://example.com/second.png",
+				]}
+				onUrlsChange={onUrlsChange}
+			/>,
+		);
+
+		const removeFirst = screen.getByRole("button", {
+			name: "Eliminar imagen 1",
+		});
+		const removeSecond = screen.getByRole("button", {
+			name: "Eliminar imagen 2",
+		});
+		expect(removeFirst.querySelector('[aria-hidden="true"]')).toHaveTextContent(
+			"×",
+		);
+		expect(
+			removeSecond.querySelector('[aria-hidden="true"]'),
+		).toHaveTextContent("×");
+
+		await user.click(removeFirst);
+		expect(onUrlsChange).toHaveBeenCalledWith([
+			"https://example.com/second.png",
+		]);
+	});
+});

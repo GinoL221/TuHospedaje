@@ -8,6 +8,7 @@ export default function IconPicker({
 	value,
 	onChange,
 	placeholder = "Buscar ícono",
+	searchLabel = "Buscar ícono",
 }) {
 	const [isOpen, setIsOpen] = useState(false);
 	const [query, setQuery] = useState("");
@@ -120,6 +121,7 @@ export default function IconPicker({
 							onChange={(e) => setQuery(e.target.value)}
 							className="icon-picker-search"
 							data-testid="icon-picker-search"
+							aria-label={searchLabel}
 							placeholder={placeholder}
 						/>
 

@@ -572,8 +572,8 @@ tbody tr:last-child td {
   font-weight: 700;
 }
 .role-admin {
-  background: var(--primary);
-  color: var(--surface-on-dark-text);
+  background: var(--action-primary-bg);
+  color: var(--action-primary-fg);
 }
 .role-user {
   background: rgba(0, 0, 0, 0.08);
@@ -720,6 +720,47 @@ th.sortable[aria-sort="descending"] .sort-icon {
   font-weight: 600;
   margin: 10px 0;
 }
+.admin-load-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  margin: 12px 0;
+  padding: 12px 16px;
+  background: var(--feedback-danger-bg);
+  border: 1px solid var(--feedback-danger-border);
+  border-radius: var(--radius-sm);
+  color: var(--feedback-danger-text);
+  font-weight: 600;
+}
+.admin-load-error p {
+  margin: 0;
+}
+.admin-load-error button {
+  background: var(--action-primary-bg);
+  color: var(--action-primary-fg);
+  border: none;
+  border-radius: var(--radius-sm);
+  padding: 10px 18px;
+  min-height: 44px;
+  min-width: 44px;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 150ms ease;
+}
+.admin-load-error button:hover {
+  background: var(--action-primary-hover-bg);
+}
+.admin-load-error button:focus-visible {
+  outline: 3px solid var(--action-primary-focus);
+  outline-offset: 2px;
+}
 .modal-actions {
   display: flex;
   gap: 10px;
@@ -830,9 +871,9 @@ textarea.input-error {
   margin: 0;
 }
 .feature-checkbox:has(input:checked) {
-  background: var(--primary);
-  border-color: var(--primary);
-  color: var(--surface-on-dark-text);
+  background: var(--action-primary-bg);
+  border-color: var(--action-primary-bg);
+  color: var(--action-primary-fg);
 }
 .feature-checkbox:has(input:focus-visible) {
   outline: 2px solid var(--accent);
@@ -903,20 +944,27 @@ textarea.input-error {
 }
 .image-remove {
   position: absolute;
-  top: 2px;
-  right: 2px;
-  background: rgba(0, 0, 0, 0.6);
+  top: 0;
+  right: 0;
+  box-sizing: border-box;
+  width: 44px;
+  height: 44px;
+  padding: 10px;
+  background: rgba(0, 0, 0, 0.72);
+  background-clip: content-box;
   color: var(--surface-on-dark-text);
   border: none;
   border-radius: 50%;
-  width: 20px;
-  height: 20px;
   cursor: pointer;
   font-size: 0.8rem;
   line-height: 1;
   display: flex;
   align-items: center;
   justify-content: center;
+}
+.image-remove:focus-visible {
+  outline: 3px solid var(--action-primary-focus);
+  outline-offset: -3px;
 }
 
 @media (max-width: 1100px) {
@@ -935,7 +983,8 @@ textarea.input-error {
   .btn-promote,
   .btn-demote,
   .feature-checkbox,
-  .admin-table-controls button {
+  .admin-table-controls button,
+  .admin-load-error button {
     transition: none;
   }
   .input-error,

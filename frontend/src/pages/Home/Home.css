@@ -192,7 +192,7 @@ main.home {
   display: none;
 }
 .home .react-datepicker-popper {
-  z-index: 20;
+  z-index: calc(var(--layer-floating) + 10);
   max-width: calc(100vw - 32px);
 }
 
@@ -298,11 +298,11 @@ main.home {
 .home .react-datepicker__day-name,
 .home .react-datepicker__day {
   box-sizing: border-box;
-  width: 36px;
-  min-width: 36px;
-  height: 36px;
-  margin: 1px;
-  line-height: 36px;
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  margin: 0;
+  line-height: 44px;
   border-radius: var(--radius-sm);
 }
 
@@ -436,7 +436,8 @@ main.home {
   background: #ffffff;
   border: 1px solid rgba(0, 0, 0, 0.12);
   color: var(--secondary);
-  min-height: 40px;
+  min-height: 44px;
+  min-width: 44px;
   padding: 6px 18px;
   border-radius: var(--radius-pill);
   cursor: pointer;

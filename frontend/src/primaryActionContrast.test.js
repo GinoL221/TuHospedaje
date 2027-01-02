@@ -140,4 +140,77 @@ describe("primary action contrast contract", () => {
 		expect(alertRule).not.toMatch(/color:\s*var\(--primary\)/);
 		expect(alertRule).toMatch(/color:\s*var\(--feedback-danger-text\)/);
 	});
+
+	it("keeps public/guest text, selected dates, hints, totals, stars, and WhatsApp above WCAG AA contrast", () => {
+		const appCss = readCss("src/App.css");
+		expect(appCss).toMatch(
+			/\.route-loading\s*\{[^}]*color:\s*var\(--secondary\)/,
+		);
+
+		const whatsappCss = readCss(
+			"src/components/WhatsAppButton/WhatsAppButton.css",
+		);
+		expect(whatsappCss).toMatch(
+			/\.whatsapp-button\s*\{[^}]*background:\s*#127a43/i,
+		);
+		expect(contrast("#FFFFFF", "#127a43")).toBeGreaterThanOrEqual(4.5);
+		expect(contrast("#F4F4F9", "#127a43")).toBeGreaterThanOrEqual(4.5);
+
+		const datepickerCss = readCss("src/styles/datepicker.css");
+		const selectedRule = datepickerCss.match(
+			/\.react-datepicker__day--selected,\s*\.react-datepicker__day--range-start,\s*\.react-datepicker__day--range-end\s*\{([^}]*)\}/,
+		)?.[1];
+		expect(selectedRule).toMatch(
+			/background:\s*var\(--action-primary-bg\) !important/,
+		);
+		expect(selectedRule).toMatch(
+			/color:\s*var\(--action-primary-fg\) !important/,
+		);
+		expect(selectedRule).toMatch(
+			/box-shadow:\s*inset 0 -3px var\(--action-primary-accent\)/,
+		);
+
+		const authCss = readCss("src/assets/css/auth.css");
+		const hintRule = authCss.match(
+			/\.login-box \.field-hint,\s*\.register-box \.field-hint\s*\{([^}]*)\}/,
+		)?.[1];
+		const authLinkHoverRule = authCss.match(
+			/\.login-box a:hover,\s*\.register-box a:hover\s*\{([^}]*)\}/,
+		)?.[1];
+		expect(hintRule).toMatch(/color:\s*var\(--content-muted\)/);
+		expect(authLinkHoverRule).toMatch(/color:\s*var\(--secondary\)/);
+		expect(authLinkHoverRule).toMatch(/text-decoration:\s*underline/);
+		expect(contrast("#595959", "#FFFFFF")).toBeGreaterThanOrEqual(4.5);
+		expect(contrast("#595959", "#F4F4F9")).toBeGreaterThanOrEqual(4.5);
+
+		const confirmationCss = readCss(
+			"src/pages/Booking/BookingConfirmation.css",
+		);
+		const confirmTotalRule = confirmationCss.match(
+			/\.confirmation-total \.confirmation-row-value\s*\{([^}]*)\}/,
+		)?.[1];
+		expect(confirmTotalRule).toMatch(/color:\s*var\(--secondary\)/);
+		expect(confirmTotalRule).toMatch(/font-weight:\s*700/);
+
+		const reservationsCss = readCss(
+			"src/pages/MyReservations/MyReservationsPage.css",
+		);
+		const reservationTotalRule = reservationsCss.match(
+			/\.reservation-total strong\s*\{([^}]*)\}/,
+		)?.[1];
+		expect(reservationTotalRule).toMatch(/color:\s*var\(--secondary\)/);
+
+		const reviewsCss = readCss(
+			"src/components/ReviewsSection/ReviewsSection.css",
+		);
+		expect(reviewsCss).toMatch(/--star-filled:\s*#c2410c/i);
+		expect(reviewsCss).toMatch(
+			/\.star-filled\s*\{[^}]*color:\s*var\(--star-filled\)/,
+		);
+		expect(reviewsCss).toMatch(
+			/\.star-selector button\.star-filled\s*\{[^}]*color:\s*var\(--star-filled\)/,
+		);
+		expect(contrast("#c2410c", "#F4F4F9")).toBeGreaterThanOrEqual(4.5);
+		expect(contrast("#c2410c", "#FFFFFF")).toBeGreaterThanOrEqual(4.5);
+	});
 });

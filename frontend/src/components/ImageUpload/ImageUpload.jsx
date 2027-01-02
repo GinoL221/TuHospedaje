@@ -65,10 +65,11 @@ export default function ImageUpload({
 							<button
 								type="button"
 								className="image-remove"
+								aria-label={`Eliminar imagen ${i + 1}`}
 								onClick={() => onUrlsChange(urls.filter((_, j) => j !== i))}
 								disabled={disabled || uploading}
 							>
-								×
+								<span aria-hidden="true">×</span>
 							</button>
 						</div>
 					))}
