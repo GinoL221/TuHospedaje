@@ -135,7 +135,11 @@ export default function AdminDashboard({ onTabChange }) {
 											</td>
 											<td>{formatReservationDate(r.checkIn)}</td>
 											<td>{formatReservationDate(r.checkOut)}</td>
-											<td>{formatPesos(r.totalPrice)}</td>
+											<td>
+												{Number.isFinite(r.totalPrice)
+													? formatPesos(r.totalPrice)
+													: "Precio no disponible"}
+											</td>
 											<td>
 												<span
 													className={`status-badge status-${r.status.toLowerCase()}`}
