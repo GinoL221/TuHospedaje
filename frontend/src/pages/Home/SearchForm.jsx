@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Search } from "lucide-react";
 import postcardSmall from "../../assets/images/bariloche-640.webp";
 import postcard from "../../assets/images/bariloche.webp";
@@ -206,6 +206,9 @@ export default function SearchForm({
 	const resultTitle = initialCity
 		? `${initialCity} a tu ritmo`
 		: "Buscá tu alojamiento";
+	const postcardParams = new URLSearchParams({ city: "Bariloche" });
+	for (const id of categories) postcardParams.append("categories", id);
+	const postcardHref = `/?${postcardParams.toString()}`;
 	return (
 		<section className={showPostcard ? "search search-postcard" : "search"}>
 			<div className="search-card">
@@ -357,19 +360,30 @@ export default function SearchForm({
 				</search>
 			</div>
 			{showPostcard && (
-				<figure>
-					<img
-						src={postcard}
-						srcSet={`${postcardSmall} 640w, ${postcard} 1280w`}
-						sizes="(max-width: 900px) 100vw, 55vw"
-						width="1280"
-						height="960"
-						fetchPriority="high"
-						decoding="async"
-						alt="Cabaña junto al lago en Bariloche al atardecer"
-					/>
-					<figcaption>Bariloche · Río Negro</figcaption>
-				</figure>
+				<Link
+					to={postcardHref}
+					className="search-postcard-link"
+					aria-label="Ver alojamientos en Bariloche, Río Negro"
+				>
+					<figure>
+						<img
+							src={postcard}
+							srcSet={`${postcardSmall} 640w, ${postcard} 1280w`}
+							sizes="(max-width: 900px) 100vw, 55vw"
+							width="1280"
+							height="960"
+							fetchPriority="high"
+							decoding="async"
+							alt="Cabaña junto al lago en Bariloche al atardecer"
+						/>
+						<figcaption>
+							<span>Bariloche · Río Negro</span>
+							<span className="search-postcard-cta" aria-hidden="true">
+								Ver alojamientos
+							</span>
+						</figcaption>
+					</figure>
+				</Link>
 			)}
 		</section>
 	);

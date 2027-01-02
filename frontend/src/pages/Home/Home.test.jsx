@@ -1671,6 +1671,24 @@ describe("Home - visitor accessibility contract", () => {
 		expect(hero).toHaveAttribute("sizes", "(max-width: 900px) 100vw, 55vw");
 	});
 
+	it("navigates to Bariloche search results when clicking the hero postcard", async () => {
+		mockGetDefaults();
+		const user = userEvent.setup();
+		renderHome();
+
+		await screen.findByText("Cabaña del Lago");
+		const postcardLink = screen.getByRole("link", {
+			name: "Ver alojamientos en Bariloche, Río Negro",
+		});
+		expect(postcardLink).toHaveAttribute("href", "/?city=Bariloche");
+
+		await user.click(postcardLink);
+
+		await waitFor(() => {
+			expect(get).toHaveBeenCalledWith("/lodgings/search?city=Bariloche");
+		});
+	});
+
 	it("uses format/example placeholders rather than repeating visible search labels", () => {
 		mockGetDefaults();
 		renderHome();
