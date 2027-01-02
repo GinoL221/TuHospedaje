@@ -138,7 +138,10 @@ describe("public demo", () => {
 		open("/login");
 
 		expect(
-			await screen.findByText(
+			await screen.findByRole("heading", { name: "Probá la demo", level: 2 }),
+		).toBeInTheDocument();
+		expect(
+			screen.getByText(
 				/cuentas compartidas.*lo ven los demás visitantes.*se borra cada noche/,
 			),
 		).toBeInTheDocument();

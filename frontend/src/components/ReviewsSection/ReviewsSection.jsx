@@ -98,30 +98,37 @@ export default function ReviewsSection({ lodgingId, user }) {
 			aria-busy={ratingsStatus === "loading"}
 		>
 			<h2 id={`${sectionId}-title`}>Reseñas</h2>
-			<div
-				className="ratings-header"
-				role="img"
-				aria-label={`Puntaje promedio ${avgScore.toFixed(1)} de 5 estrellas; ${reviewCount}`}
-			>
-				<span className="avg-score" aria-hidden="true">
-					{avgScore.toFixed(1)}
-				</span>
-				<span className="stars-display" aria-hidden="true">
-					{STAR_VALUES.map((s) => (
-						<span
-							key={s}
-							className={
-								s <= Math.round(avgScore) ? "star-filled" : "star-empty"
-							}
-						>
-							★
-						</span>
-					))}
-				</span>
-				<span className="reviews-count" aria-hidden="true">
-					({reviewCount})
-				</span>
-			</div>
+			{ratingsStatus === "ready" && totalReviews === 0 && (
+				<div className="ratings-header">
+					<p className="ratings-empty-summary">Sin reseñas</p>
+				</div>
+			)}
+			{ratingsStatus === "ready" && totalReviews > 0 && (
+				<div
+					className="ratings-header"
+					role="img"
+					aria-label={`Puntaje promedio ${avgScore.toFixed(1)} de 5 estrellas; ${reviewCount}`}
+				>
+					<span className="avg-score" aria-hidden="true">
+						{avgScore.toFixed(1)}
+					</span>
+					<span className="stars-display" aria-hidden="true">
+						{STAR_VALUES.map((s) => (
+							<span
+								key={s}
+								className={
+									s <= Math.round(avgScore) ? "star-filled" : "star-empty"
+								}
+							>
+								★
+							</span>
+						))}
+					</span>
+					<span className="reviews-count" aria-hidden="true">
+						({reviewCount})
+					</span>
+				</div>
+			)}
 
 			{user && (
 				<form
@@ -243,7 +250,7 @@ export default function ReviewsSection({ lodgingId, user }) {
 							<div className="review-header">
 								<strong>{r.userName}</strong>
 								<span className="review-date">
-									{new Date(r.createdAt).toLocaleDateString()}
+									{new Date(r.createdAt).toLocaleDateString("es-AR")}
 								</span>
 							</div>
 							<div

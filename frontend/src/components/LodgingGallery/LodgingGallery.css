@@ -443,17 +443,11 @@
     scrollbar-width: thin;
   }
 
-  .gallery-thumbs::before,
-  .gallery-thumbs::after {
-    content: "";
-    flex: 0 0 max(2px, calc(50% - 40px));
-  }
-
   .gallery-thumb {
     width: 80px;
     height: 56px;
     flex-shrink: 0;
-    scroll-snap-align: center;
+    scroll-snap-align: start;
   }
 
   .gallery-more {

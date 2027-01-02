@@ -1607,6 +1607,17 @@ describe("Home - visitor accessibility contract", () => {
 		expect(css).toMatch(/\.search-card input[\s\S]*?min-height: 48px/);
 	});
 
+	it("aligns the search results heading with H2 tokens and left-aligns category chips", () => {
+		const css = readFileSync("src/pages/Home/Home.css", "utf8");
+
+		expect(css).toMatch(
+			/\.search-results \.section-header h2\s*\{[^}]*font-size:\s*var\(--type-h2-size\)[^}]*font-weight:\s*var\(--type-h2-weight\)[^}]*line-height:\s*var\(--type-h2-line-height\)[^}]*color:\s*var\(--secondary\)/,
+		);
+		expect(css).toMatch(
+			/\.category-list\s*\{[^}]*justify-content:\s*flex-start/,
+		);
+	});
+
 	it("renders an informative search description paragraph under the title (US 22)", () => {
 		mockGetDefaults();
 		renderHome();

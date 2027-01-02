@@ -2,14 +2,17 @@ import { customRender, screen } from "../../test/test-utils";
 import NotFound from "./NotFound";
 
 describe("NotFound", () => {
-	it("shows a Spanish not-found message and a link back home", () => {
+	it("shows a Spanish not-found message, semantic h1 heading, and primary CTA link back home", () => {
 		customRender(<NotFound />);
 
 		expect(
-			screen.getByText("La página que buscás no existe."),
+			screen.getByRole("heading", { name: "Página no encontrada", level: 1 }),
 		).toBeInTheDocument();
 		expect(
-			screen.getByRole("link", { name: "Volver al inicio" }),
-		).toHaveAttribute("href", "/");
+			screen.getByText("La página que buscás no existe."),
+		).toBeInTheDocument();
+		const homeLink = screen.getByRole("link", { name: "Volver al inicio" });
+		expect(homeLink).toHaveAttribute("href", "/");
+		expect(homeLink).toHaveClass("status-page-cta");
 	});
 });

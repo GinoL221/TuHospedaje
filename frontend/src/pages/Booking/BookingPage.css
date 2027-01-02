@@ -51,7 +51,7 @@
 .booking-summary {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
   box-sizing: border-box;
   min-width: 0;
   padding: 0;
@@ -64,7 +64,7 @@
 .booking-summary-header {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
 }
 
 .booking-section-kicker {
@@ -122,11 +122,15 @@
 }
 
 .booking-description {
+  display: -webkit-box;
   margin: 0;
+  overflow: hidden;
   color: var(--text);
   font-size: var(--type-body-size);
   line-height: var(--type-body-line-height);
   overflow-wrap: anywhere;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
 }
 
 .booking-features {
@@ -155,9 +159,9 @@
 .booking-policies {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin-top: 4px;
-  padding-top: 12px;
+  gap: 6px;
+  margin-top: 0;
+  padding-top: 10px;
   border-top: 1px solid rgba(38, 70, 83, 0.12);
 }
 
@@ -288,6 +292,16 @@
 
 .booking-form input[readonly] {
   background: rgba(38, 70, 83, 0.05);
+  color: var(--secondary);
+  cursor: default;
+}
+
+.booking-form .booking-identity-fieldset input[readonly] {
+  min-height: 0;
+  border: none;
+  background: transparent;
+  padding: 4px 0;
+  font-weight: 600;
   color: var(--secondary);
   cursor: default;
 }

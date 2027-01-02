@@ -293,6 +293,24 @@ describe("LodgingGallery", () => {
 		expect(css).not.toMatch(/@media\s*\(max-width:\s*768px\)/);
 	});
 
+	it("aligns mobile thumbnails from the start edge without centering spacers", () => {
+		const css = readFileSync(
+			"src/components/LodgingGallery/LodgingGallery.css",
+			"utf8",
+		);
+		const mobileBlock =
+			css
+				.split("@container lodging-gallery (max-width: 768px) {")[1]
+				?.split("@media")[0] ?? "";
+
+		expect(mobileBlock).not.toMatch(/calc\(50%\s*-\s*40px\)/);
+		expect(mobileBlock).not.toMatch(/\.gallery-thumbs::before/);
+		expect(mobileBlock).not.toMatch(/\.gallery-thumbs::after/);
+		expect(mobileBlock).toMatch(
+			/\.gallery-thumb\s*\{[^}]*scroll-snap-align:\s*start;/s,
+		);
+	});
+
 	it("syncs tablet and mobile controls from ResizeObserver container width while preserving focus across transitions", async () => {
 		vi.stubGlobal("matchMedia", (query) => ({
 			matches: query === DESKTOP_MEDIA_QUERY,

@@ -27,9 +27,10 @@
   flex-shrink: 0;
 }
 
-.welcome-banner-title h3 {
+.welcome-banner-title .welcome-banner-heading {
   margin: 0 0 4px 0;
   font-size: 1.15rem;
+  font-weight: 700;
   color: #14532d;
 }
 

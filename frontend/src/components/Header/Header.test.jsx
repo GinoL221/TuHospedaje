@@ -151,7 +151,9 @@ describe("Header - authenticated user", () => {
 		});
 
 		await user.click(screen.getByRole("button", { name: "Abrir menú" }));
-		const avatarLink = screen.getByRole("link", { name: "Administración" });
+		const avatarLink = screen.getByRole("link", {
+			name: "Panel de administración",
+		});
 		expect(avatarLink).toHaveAttribute("href", "/admin");
 		expect(avatarLink).toHaveClass("header-profile-btn");
 		expect(avatarLink).toContainElement(
@@ -163,6 +165,33 @@ describe("Header - authenticated user", () => {
 			"false",
 		);
 	});
+
+	it("shows an explicit visible Administración link for admin users", () => {
+		customRender(<Header />, {
+			authValue: makeAuthValue({ user: mockAdmin }),
+		});
+
+		const adminLinks = screen.getAllByRole("link", { name: "Administración" });
+		expect(adminLinks).toHaveLength(1);
+		expect(adminLinks[0]).toHaveAttribute("href", "/administración");
+		expect(adminLinks[0]).toHaveClass("nav-link");
+		expect(adminLinks[0]).toHaveTextContent("Administración");
+	});
+
+	it.each([
+		["/favorites", "Favoritos"],
+		["/my-reservations", "Mis reservas"],
+	])(
+		"marks %s nav link with aria-current='page' when active",
+		(route, name) => {
+			customRender(<Header />, { route });
+
+			expect(screen.getByRole("link", { name })).toHaveAttribute(
+				"aria-current",
+				"page",
+			);
+		},
+	);
 
 	it("styles the profile buttons from the stylesheet, not inline", () => {
 		customRender(<Header />);
@@ -299,15 +328,16 @@ describe("Header - unauthenticated user", () => {
 		).not.toBeInTheDocument();
 	});
 
-	it("shows login and register links", () => {
-		customRender(<Header />, { authValue: null });
+	it("shows login and register links and marks the active route", () => {
+		customRender(<Header />, { authValue: null, route: "/login" });
 
-		expect(
-			screen.getByRole("link", { name: "Iniciar sesión" }),
-		).toBeInTheDocument();
+		const loginLink = screen.getByRole("link", { name: "Iniciar sesión" });
+		expect(loginLink).toBeInTheDocument();
+		expect(loginLink).toHaveAttribute("aria-current", "page");
 		const registerLink = screen.getByRole("link", { name: "Crear cuenta" });
 		expect(registerLink).toHaveAttribute("href", "/register");
 		expect(registerLink).toHaveClass("btn-secondary", "header-register-cta");
+		expect(registerLink).not.toHaveAttribute("aria-current");
 	});
 
 	it("does not show the logout button", () => {

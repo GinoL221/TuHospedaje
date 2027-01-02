@@ -109,12 +109,22 @@ function LoginSentinel() {
 	);
 }
 
+function HomeSentinel() {
+	return <div data-testid="home-sentinel">home page</div>;
+}
+
+function PreviousSentinel() {
+	return <div data-testid="previous-sentinel">previous page</div>;
+}
+
 function renderProductDetail({
 	authValue,
 	initialEntries = ["/lodgings/1"],
 } = {}) {
 	return customRender(
 		<Routes>
+			<Route path="/" element={<HomeSentinel />} />
+			<Route path="/previous" element={<PreviousSentinel />} />
 			<Route
 				path="/lodgings/:id"
 				element={
@@ -266,6 +276,63 @@ describe("ProductDetail - header navigation placement", () => {
 		expect(
 			screen.getByRole("button", { name: "Volver" }).querySelector("svg"),
 		).toHaveAttribute("aria-hidden", "true");
+		const backButton = screen.getByRole("button", { name: "Volver" });
+		expect(backButton).toHaveTextContent("Volver");
+		expect(backButton).not.toHaveAttribute("aria-label");
+	});
+
+	it("navigates back when browser history has a previous entry", async () => {
+		mockGetDefaults();
+		const historyLength = Object.getOwnPropertyDescriptor(
+			window.history,
+			"length",
+		);
+		Object.defineProperty(window.history, "length", {
+			configurable: true,
+			value: 2,
+		});
+		const user = userEvent.setup();
+		try {
+			renderProductDetail({
+				initialEntries: ["/previous", "/lodgings/1"],
+			});
+
+			await screen.findByText("Cabaña del Lago");
+			await user.click(screen.getByRole("button", { name: "Volver" }));
+
+			expect(
+				await screen.findByTestId("previous-sentinel"),
+			).toBeInTheDocument();
+		} finally {
+			if (historyLength) {
+				Object.defineProperty(window.history, "length", historyLength);
+			}
+		}
+	});
+
+	it("falls back to home when landing directly with no prior history", async () => {
+		mockGetDefaults();
+		const historyLength = Object.getOwnPropertyDescriptor(
+			window.history,
+			"length",
+		);
+		Object.defineProperty(window.history, "length", {
+			configurable: true,
+			value: 1,
+		});
+		const user = userEvent.setup();
+		try {
+			renderProductDetail({ initialEntries: ["/lodgings/1"] });
+
+			await screen.findByText("Cabaña del Lago");
+			await user.click(screen.getByRole("button", { name: "Volver" }));
+
+			expect(await screen.findByTestId("home-sentinel")).toBeInTheDocument();
+		} finally {
+			if (historyLength) {
+				Object.defineProperty(window.history, "length", historyLength);
+			}
+		}
 	});
 
 	it("does not override the header controls' DOM order through Share CSS", () => {

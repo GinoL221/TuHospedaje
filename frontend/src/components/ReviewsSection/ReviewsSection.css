@@ -34,6 +34,14 @@
   padding: 0;
 }
 
+.ratings-empty-summary {
+  margin: 0;
+  color: var(--content-muted);
+  font-size: var(--type-body-size);
+  font-weight: 500;
+  line-height: var(--type-body-line-height);
+}
+
 .ratings-section h2 {
   margin: 0 0 var(--review-space-2);
   color: var(--secondary);

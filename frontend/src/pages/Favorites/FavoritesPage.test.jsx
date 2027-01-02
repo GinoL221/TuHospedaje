@@ -34,6 +34,9 @@ describe("FavoritesPage - favorites list", () => {
 			screen.getByRole("heading", { name: "Mis favoritos", level: 1 }),
 		).toBeInTheDocument();
 		expect(
+			screen.getByRole("heading", { name: "Cabaña del Lago", level: 2 }),
+		).toBeInTheDocument();
+		expect(
 			screen.getByRole("button", { name: "Quitar de favoritos" }),
 		).toBeInTheDocument();
 	});

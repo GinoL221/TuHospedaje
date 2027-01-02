@@ -175,6 +175,33 @@ describe("MyReservationsPage - reservation list", () => {
 		expect(
 			within(confirmed).getByRole("button", { name: "Cancelar reserva" }),
 		).toBeInTheDocument();
+		expect(
+			within(confirmed).getByText(
+				"Podés cancelar sin cargo hasta el día anterior al check-in.",
+			),
+		).toBeInTheDocument();
+
+		const cancelled = screen.getByText("Cancelled").closest("article");
+		expect(
+			within(cancelled).queryByText(
+				"Podés cancelar sin cargo hasta el día anterior al check-in.",
+			),
+		).not.toBeInTheDocument();
+		expect(
+			within(cancelled).queryByText(
+				"El plazo de cancelación venció el día anterior al check-in.",
+			),
+		).not.toBeInTheDocument();
+
+		const today = screen.getByText("Today").closest("article");
+		expect(
+			within(today).queryByRole("button", { name: "Cancelar reserva" }),
+		).not.toBeInTheDocument();
+		expect(
+			within(today).getByText(
+				"El plazo de cancelación venció el día anterior al check-in.",
+			),
+		).toBeInTheDocument();
 	});
 
 	it("requires confirmation via ConfirmDialog (never window.confirm), prevents duplicate requests, and replaces the cancelled row", async () => {

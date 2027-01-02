@@ -7,12 +7,6 @@
     var(--content-strong) 88%,
     transparent
   );
-  --product-card-rating-filled: var(--action-primary-accent);
-  --product-card-rating-empty: color-mix(
-    in srgb,
-    var(--surface-page) 45%,
-    transparent
-  );
   --product-card-favorite-surface: color-mix(
     in srgb,
     var(--surface-raised) 92%,
@@ -58,6 +52,7 @@
   flex: 1;
 }
 
+.hotel-card-body h2,
 .hotel-card-body h3 {
   margin: 0;
   font-size: var(--type-body-size);
@@ -94,42 +89,6 @@
   line-clamp: 2;
   overflow: hidden;
   line-height: 1.45;
-}
-
-.card-rating-overlay {
-  position: absolute;
-  bottom: 8px;
-  right: 8px;
-  background: var(--product-card-overlay);
-  color: var(--surface-page);
-  padding: 3px 8px;
-  border-radius: 20px;
-  font-size: 0.78rem;
-  line-height: 1.4;
-  letter-spacing: 1px;
-  pointer-events: none;
-  display: flex;
-  align-items: center;
-  gap: 1px;
-}
-
-.ov-star-full {
-  color: var(--product-card-rating-filled);
-}
-
-.ov-star-empty {
-  color: var(--product-card-rating-empty);
-}
-
-.ov-star-half {
-  background: linear-gradient(
-    to right,
-    var(--product-card-rating-filled) 50%,
-    var(--product-card-rating-empty) 50%
-  );
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
 }
 
 .fav-btn {
@@ -195,6 +154,7 @@
     padding: 12px 14px 14px;
   }
 
+  .hotel-card-body h2,
   .hotel-card-body h3 {
     font-size: var(--type-body-size);
   }
@@ -205,6 +165,7 @@
     padding: var(--space-3);
   }
 
+  .hotel-card-body h2,
   .hotel-card-body h3 {
     font-size: max(16px, var(--type-body-size));
   }

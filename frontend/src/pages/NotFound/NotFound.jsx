@@ -6,10 +6,13 @@ export default function NotFound() {
 	useDocumentTitle("Página no encontrada");
 	return (
 		<main className="page-container">
-			<div className="empty-state">
+			<section className="status-page">
+				<h1>Página no encontrada</h1>
 				<p>La página que buscás no existe.</p>
-				<Link to="/">Volver al inicio</Link>
-			</div>
+				<Link to="/" className="status-page-cta">
+					Volver al inicio
+				</Link>
+			</section>
 		</main>
 	);
 }

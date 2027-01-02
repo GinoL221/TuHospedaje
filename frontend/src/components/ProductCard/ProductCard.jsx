@@ -30,7 +30,9 @@ export default function ProductCard({
 	showFavoriteButton = true,
 	showUnratedMessage = false,
 	imagePriority = "lazy",
+	headingLevel = "h3",
 }) {
+	const HeadingTag = headingLevel === "h2" ? "h2" : "h3";
 	const { user } = useAuth();
 	const [optimisticFavorite, setOptimisticFavorite] = useState(null);
 	const [pending, setPending] = useState(false);
@@ -100,27 +102,9 @@ export default function ProductCard({
 							No se pudo actualizar favoritos. Intentá nuevamente.
 						</p>
 					)}
-					{lodging.averageRating > 0 && (
-						<div className="card-rating-overlay">
-							{Array.from({ length: 5 }, (_, i) => {
-								const fill = lodging.averageRating - i;
-								const cls =
-									fill >= 1
-										? "ov-star-full"
-										: fill >= 0.25
-											? "ov-star-half"
-											: "ov-star-empty";
-								return (
-									<span key={i} className={cls}>
-										★
-									</span>
-								);
-							})}
-						</div>
-					)}
 				</div>
 				<div className="hotel-card-body">
-					<h3>{lodging.name}</h3>
+					<HeadingTag>{lodging.name}</HeadingTag>
 					<p className="rating-summary">
 						{showUnratedMessage &&
 						Number(lodging.ratingCount ?? 0) <= 0 &&

@@ -97,6 +97,40 @@ describe("AdminReservations - listing", () => {
 		expect(row2).toHaveTextContent("Cancelada");
 		expect(row1.querySelector(".status-badge")).toHaveClass("status-confirmed");
 		expect(row2.querySelector(".status-badge")).toHaveClass("status-cancelled");
+		expect(row1).toHaveTextContent("01/07/2026");
+		expect(row1).toHaveTextContent("05/07/2026");
+		expect(row1).toHaveTextContent("ARS $400");
+	});
+
+	it("formats reservation dates as DD/MM/YYYY and totals in Argentine pesos with fallback", async () => {
+		getAdminReservations.mockResolvedValue({
+			items: [
+				reservationFixture({
+					id: 1,
+					checkIn: "2026-08-10",
+					checkOut: "2026-08-15",
+					totalPrice: 150000,
+				}),
+				reservationFixture({
+					id: 2,
+					checkIn: null,
+					checkOut: "not-a-date",
+					totalPrice: undefined,
+				}),
+			],
+			currentPage: 0,
+			totalItems: 2,
+			totalPages: 1,
+		});
+		renderAdminReservations();
+
+		const row1 = await screen.findByTestId("row-1");
+		const row2 = screen.getByTestId("row-2");
+		expect(row1).toHaveTextContent("10/08/2026");
+		expect(row1).toHaveTextContent("15/08/2026");
+		expect(row1).toHaveTextContent("ARS $150.000");
+		expect(row2).toHaveTextContent("not-a-date");
+		expect(row2).toHaveTextContent("Precio no disponible");
 	});
 
 	it("wraps the reservations table in a keyboard-scrollable named region", async () => {

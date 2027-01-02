@@ -3,9 +3,11 @@ import { getAdminReservations } from "../../services/reservationService";
 import SortableTh from "../../components/SortableTh/SortableTh";
 import Pagination from "../../components/Pagination/Pagination";
 import {
+	formatReservationDate,
 	hasReservationNotes,
 	reservationCreatedAtLabel,
 } from "../../utils/reservationPresentation";
+import { formatPesos } from "../../utils/formatPesos";
 
 const PAGE_SIZE = 10;
 
@@ -243,9 +245,13 @@ export default function AdminReservations() {
 										<td>
 											{hasReservationNotes(r.notes) ? r.notes.trim() : "-"}
 										</td>
-										<td>{r.checkIn}</td>
-										<td>{r.checkOut}</td>
-										<td>${r.totalPrice}</td>
+										<td>{formatReservationDate(r.checkIn)}</td>
+										<td>{formatReservationDate(r.checkOut)}</td>
+										<td>
+											{Number.isFinite(r.totalPrice)
+												? formatPesos(r.totalPrice)
+												: "Precio no disponible"}
+										</td>
 										<td>
 											<span
 												className={`status-badge status-${r.status.toLowerCase()}`}

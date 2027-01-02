@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, NavLink } from "react-router-dom";
 import { Menu, X } from "lucide-react";
 import { useAuth } from "../../hooks/useAuth";
 import useDemo from "../../hooks/useDemo";
@@ -126,7 +126,7 @@ export default function Header() {
 								<Link
 									to="/admin"
 									className="header-profile-btn"
-									aria-label="Administración"
+									aria-label="Panel de administración"
 									onClick={() => setMenuOpen(false)}
 								>
 									{avatar}
@@ -165,20 +165,29 @@ export default function Header() {
 							>
 								Mi perfil
 							</button>
-							<Link
+							<NavLink
 								to="/favorites"
 								className="nav-link"
 								onClick={() => setMenuOpen(false)}
 							>
 								Favoritos
-							</Link>
-							<Link
+							</NavLink>
+							<NavLink
 								to="/my-reservations"
 								className="nav-link"
 								onClick={() => setMenuOpen(false)}
 							>
 								Mis reservas
-							</Link>
+							</NavLink>
+							{user.role === "ADMIN" && (
+								<NavLink
+									to="/administración"
+									className="nav-link"
+									onClick={() => setMenuOpen(false)}
+								>
+									Administración
+								</NavLink>
+							)}
 							<button
 								onClick={() => {
 									logout().catch(() => {});
@@ -191,17 +200,17 @@ export default function Header() {
 						</>
 					) : (
 						<>
-							<Link to="/login" onClick={() => setMenuOpen(false)}>
+							<NavLink to="/login" onClick={() => setMenuOpen(false)}>
 								Iniciar sesión
-							</Link>
+							</NavLink>
 							{!demo && (
-								<Link
+								<NavLink
 									to="/register"
 									className="btn-secondary header-register-cta"
 									onClick={() => setMenuOpen(false)}
 								>
 									Crear cuenta
-								</Link>
+								</NavLink>
 							)}
 						</>
 					)}

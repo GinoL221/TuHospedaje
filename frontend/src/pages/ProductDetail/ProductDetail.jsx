@@ -49,6 +49,14 @@ export default function ProductDetail() {
 		};
 	}, [id]);
 
+	function handleBack() {
+		if (window.history.length > 1) {
+			navigate(-1);
+		} else {
+			navigate("/");
+		}
+	}
+
 	function retryLodging() {
 		setLodgingState({ id, lodging: null, error: false });
 		getLodging(id)
@@ -105,12 +113,9 @@ export default function ProductDetail() {
 					<Share2 size={16} aria-hidden="true" focusable="false" />
 					Compartir
 				</button>
-				<button
-					className="back-arrow"
-					onClick={() => navigate(-1)}
-					aria-label="Volver"
-				>
-					<ArrowLeft size={22} aria-hidden="true" focusable="false" />
+				<button type="button" className="back-arrow" onClick={handleBack}>
+					<ArrowLeft size={20} aria-hidden="true" focusable="false" />
+					<span>Volver</span>
 				</button>
 			</header>
 
