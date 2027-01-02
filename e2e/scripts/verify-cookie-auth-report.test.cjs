@@ -40,7 +40,7 @@ http.createServer((req,res) => {
   res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});
   if(req.url==='/login') return res.end(html);
   if(req.url==='/admin') return res.end('<div data-testid="admin-nav-dashboard">Admin</div>');
-  if(decodeURI(req.url)==='/administración') return res.end('<div class="admin-mobile-block" role="status"><h2 tabindex="-1">Panel no disponible en móvil</h2></div><script>document.querySelector("h2").focus()</script>');
+  if(decodeURI(req.url)==='/administración') return res.end('<main class="admin-mobile-block"><div role="status"><h1 tabindex="-1">Panel no disponible en móvil</h1></div></main><script>document.querySelector("h1").focus()</script>');
   res.end('<button>Cerrar sesión</button><script>setTimeout(() => fetch("/api/auth/me"), 50)</script>');
  });
 }).listen(0,'127.0.0.1',function(){fs.writeFileSync(process.env.PORT_FILE,String(this.address().port));});

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Search } from "lucide-react";
 import postcardSmall from "../../assets/images/bariloche-640.webp";
@@ -8,7 +8,6 @@ import useCityAutocomplete from "../../hooks/useCityAutocomplete";
 import { formatLocalDate, parseLocalDate } from "../../utils/dateRange";
 
 const loadSearchDatePicker = () => import("./SearchDatePicker");
-const LazySearchDatePicker = lazy(loadSearchDatePicker);
 
 function formatDisplayDate(date) {
 	if (!date) return "";
@@ -25,11 +24,13 @@ function DateInputFallback({
 	value,
 	ariaInvalid,
 	ariaDescribedBy,
+	containerRef,
 	onPreload,
 	onActivate,
+	onBlur,
 }) {
 	return (
-		<div>
+		<div ref={containerRef}>
 			<label htmlFor={id}>{label}</label>
 			<div className="react-datepicker-wrapper">
 				<div className="react-datepicker__input-container">
@@ -46,6 +47,7 @@ function DateInputFallback({
 						onPointerEnter={onPreload}
 						onFocus={onActivate}
 						onClick={onActivate}
+						onBlur={onBlur}
 					/>
 				</div>
 			</div>
@@ -66,8 +68,10 @@ export default function SearchForm({
 	const [checkOut, setCheckOut] = useState(() =>
 		parseLocalDate(stay?.checkOut),
 	);
-	const [pickerReady, setPickerReady] = useState(false);
+	const [LazySearchDatePicker, setLazySearchDatePicker] = useState(null);
 	const [pendingOpenField, setPendingOpenField] = useState(null);
+	const mountedRef = useRef(true);
+	const loadingPickerRef = useRef(false);
 	const [formSearchError, setFormSearchError] = useState("");
 	const [searchErrorField, setSearchErrorField] = useState(null);
 	const {
@@ -84,13 +88,38 @@ export default function SearchForm({
 		selectCity,
 	} = useCityAutocomplete(initialCity);
 
+	useEffect(() => {
+		mountedRef.current = true;
+		return () => {
+			mountedRef.current = false;
+		};
+	}, []);
+
 	const clearPendingOpen = useCallback(() => {
 		setPendingOpenField(null);
 	}, []);
 
+	const ensurePickerLoaded = useCallback(() => {
+		if (LazySearchDatePicker || loadingPickerRef.current) return;
+		loadingPickerRef.current = true;
+		loadSearchDatePicker()
+			.then((mod) => {
+				if (mountedRef.current) {
+					setLazySearchDatePicker(() => mod.default);
+				}
+			})
+			.catch(() => {
+				loadingPickerRef.current = false;
+			});
+	}, [LazySearchDatePicker]);
+
 	function activatePicker(field) {
 		setPendingOpenField(field);
-		setPickerReady(true);
+		ensurePickerLoaded();
+	}
+
+	function cancelPendingOpen(field) {
+		setPendingOpenField((current) => (current === field ? null : current));
 	}
 
 	function handleSearch(e) {
@@ -152,8 +181,10 @@ export default function SearchForm({
 			value={formatDisplayDate(checkIn)}
 			ariaInvalid={checkInInvalid}
 			ariaDescribedBy={checkInDescribedBy}
-			onPreload={loadSearchDatePicker}
+			containerRef={checkInContainerRef}
+			onPreload={ensurePickerLoaded}
 			onActivate={() => activatePicker("checkIn")}
+			onBlur={() => cancelPendingOpen("checkIn")}
 		/>
 	);
 	const checkOutFallback = (
@@ -165,8 +196,10 @@ export default function SearchForm({
 			value={formatDisplayDate(checkOut)}
 			ariaInvalid={checkOutInvalid}
 			ariaDescribedBy={checkOutDescribedBy}
-			onPreload={loadSearchDatePicker}
+			containerRef={checkOutContainerRef}
+			onPreload={ensurePickerLoaded}
 			onActivate={() => activatePicker("checkOut")}
+			onBlur={() => cancelPendingOpen("checkOut")}
 		/>
 	);
 
@@ -250,63 +283,59 @@ export default function SearchForm({
 								</ul>
 							)}
 						</div>
-						{pickerReady ? (
-							<Suspense fallback={checkInFallback}>
-								<LazySearchDatePicker
-									id="search-In"
-									name="checkIn"
-									selected={checkIn}
-									onChange={(date) => {
-										setCheckIn(date);
-										if (formSearchError) {
-											setFormSearchError("");
-											setSearchErrorField(null);
-										}
-									}}
-									selectsStart
-									startDate={checkIn}
-									endDate={checkOut}
-									minDate={new Date()}
-									placeholderText="dd/mm/aaaa"
-									ariaLabel="Check-in"
-									ariaInvalid={checkInInvalid}
-									ariaDescribedBy={checkInDescribedBy}
-									instruction="Elegí la entrada"
-									containerRef={checkInContainerRef}
-									openOnMount={pendingOpenField === "checkIn"}
-									onMountedOpen={clearPendingOpen}
-								/>
-							</Suspense>
+						{LazySearchDatePicker ? (
+							<LazySearchDatePicker
+								id="search-In"
+								name="checkIn"
+								selected={checkIn}
+								onChange={(date) => {
+									setCheckIn(date);
+									if (formSearchError) {
+										setFormSearchError("");
+										setSearchErrorField(null);
+									}
+								}}
+								selectsStart
+								startDate={checkIn}
+								endDate={checkOut}
+								minDate={new Date()}
+								placeholderText="dd/mm/aaaa"
+								ariaLabel="Check-in"
+								ariaInvalid={checkInInvalid}
+								ariaDescribedBy={checkInDescribedBy}
+								instruction="Elegí la entrada"
+								containerRef={checkInContainerRef}
+								openOnMount={pendingOpenField === "checkIn"}
+								onMountedOpen={clearPendingOpen}
+							/>
 						) : (
 							checkInFallback
 						)}
-						{pickerReady ? (
-							<Suspense fallback={checkOutFallback}>
-								<LazySearchDatePicker
-									id="search-Out"
-									name="checkOut"
-									selected={checkOut}
-									onChange={(date) => {
-										setCheckOut(date);
-										if (formSearchError) {
-											setFormSearchError("");
-											setSearchErrorField(null);
-										}
-									}}
-									selectsEnd
-									startDate={checkIn}
-									endDate={checkOut}
-									minDate={checkIn || new Date()}
-									placeholderText="dd/mm/aaaa"
-									ariaLabel="Check-out"
-									ariaInvalid={checkOutInvalid}
-									ariaDescribedBy={checkOutDescribedBy}
-									instruction="Elegí la salida"
-									containerRef={checkOutContainerRef}
-									openOnMount={pendingOpenField === "checkOut"}
-									onMountedOpen={clearPendingOpen}
-								/>
-							</Suspense>
+						{LazySearchDatePicker ? (
+							<LazySearchDatePicker
+								id="search-Out"
+								name="checkOut"
+								selected={checkOut}
+								onChange={(date) => {
+									setCheckOut(date);
+									if (formSearchError) {
+										setFormSearchError("");
+										setSearchErrorField(null);
+									}
+								}}
+								selectsEnd
+								startDate={checkIn}
+								endDate={checkOut}
+								minDate={checkIn || new Date()}
+								placeholderText="dd/mm/aaaa"
+								ariaLabel="Check-out"
+								ariaInvalid={checkOutInvalid}
+								ariaDescribedBy={checkOutDescribedBy}
+								instruction="Elegí la salida"
+								containerRef={checkOutContainerRef}
+								openOnMount={pendingOpenField === "checkOut"}
+								onMountedOpen={clearPendingOpen}
+							/>
 						) : (
 							checkOutFallback
 						)}

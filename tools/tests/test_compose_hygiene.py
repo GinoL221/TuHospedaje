@@ -253,18 +253,24 @@ class ComposeHygieneTest(unittest.TestCase):
         self.assertIn("location ^~ /canonical-lodging-images/", content)
         canonical_loc = content.split("location ^~ /canonical-lodging-images/", 1)[1].split("}", 1)[0]
         self.assertIn('Cache-Control "public, max-age=2592000"', canonical_loc)
+        self.assertNotIn("expires ", canonical_loc)
         self.assertIn("try_files $uri =404;", canonical_loc)
         self.assertIn('add_header X-Frame-Options "DENY" always;', canonical_loc)
         self.assertIn('add_header X-Content-Type-Options "nosniff" always;', canonical_loc)
         self.assertIn('add_header Referrer-Policy "strict-origin-when-cross-origin" always;', canonical_loc)
+        self.assertIn("Content-Security-Policy", canonical_loc)
 
         self.assertIn("location = /robots.txt", content)
         robots_loc = content.split("location = /robots.txt", 1)[1].split("}", 1)[0]
+        self.assertIn('Cache-Control "public, max-age=86400"', robots_loc)
+        self.assertNotIn("expires ", robots_loc)
         self.assertIn("try_files $uri =404;", robots_loc)
         self.assertIn('add_header X-Content-Type-Options "nosniff" always;', robots_loc)
+        self.assertIn("Content-Security-Policy", robots_loc)
 
         index_loc = content.split("location = /index.html", 1)[1].split("}", 1)[0]
         self.assertIn('Cache-Control "no-cache, must-revalidate"', index_loc)
+        self.assertNotIn("expires ", index_loc)
         self.assertNotIn("no-store", index_loc)
 
 

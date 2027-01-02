@@ -8,6 +8,7 @@
 
 .search-card .react-datepicker-wrapper,
 .search-card .react-datepicker__input-container {
+  display: block;
   width: 100%;
 }
 .search-card .react-datepicker__input-container input {
