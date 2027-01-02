@@ -167,10 +167,10 @@ async function expectContrastAtLeastAA(locator) {
 
 /**
  * @param {import('@playwright/test').Page} page
- * @param {string} placeholder
+ * @param {string} fieldName
  */
-async function inspectDatepicker(page, placeholder) {
-  const input = page.getByPlaceholder(placeholder);
+async function inspectDatepicker(page, fieldName) {
+  const input = page.getByRole('textbox', { name: fieldName, exact: true });
   await input.scrollIntoViewIfNeeded();
   await expect(input).toBeVisible();
   await expectTouchTarget(input);
@@ -264,7 +264,7 @@ async function exerciseSearchSubmission(page, homePage) {
   await mockHomeApi(page, searchRequests);
   await homePage.open('/');
 
-  await page.getByPlaceholder('Ciudad').fill('Buenos Aires');
+  await page.getByRole('combobox', { name: 'Ciudad' }).fill('Buenos Aires');
   await page.getByRole('button', { name: 'Buscar' }).click();
 
   await expect(page).toHaveURL(/\/\?city=Buenos(?:%20|\+)Aires$/);

@@ -148,7 +148,7 @@ export default function SearchForm({
 			id="search-In"
 			name="checkIn"
 			label="Check-in"
-			placeholder="Check-in"
+			placeholder="dd/mm/aaaa"
 			value={formatDisplayDate(checkIn)}
 			ariaInvalid={checkInInvalid}
 			ariaDescribedBy={checkInDescribedBy}
@@ -161,7 +161,7 @@ export default function SearchForm({
 			id="search-Out"
 			name="checkOut"
 			label="Check-out"
-			placeholder="Check-out"
+			placeholder="dd/mm/aaaa"
 			value={formatDisplayDate(checkOut)}
 			ariaInvalid={checkOutInvalid}
 			ariaDescribedBy={checkOutDescribedBy}
@@ -193,7 +193,7 @@ export default function SearchForm({
 								name="city"
 								enterKeyHint="search"
 								spellCheck={false}
-								placeholder="Ciudad"
+								placeholder="Ej. Bariloche"
 								value={city}
 								onChange={(e) => handleCityChange(e.target.value)}
 								onFocus={handleCityFocus}
@@ -267,7 +267,7 @@ export default function SearchForm({
 									startDate={checkIn}
 									endDate={checkOut}
 									minDate={new Date()}
-									placeholderText="Check-in"
+									placeholderText="dd/mm/aaaa"
 									ariaLabel="Check-in"
 									ariaInvalid={checkInInvalid}
 									ariaDescribedBy={checkInDescribedBy}
@@ -297,7 +297,7 @@ export default function SearchForm({
 									startDate={checkIn}
 									endDate={checkOut}
 									minDate={checkIn || new Date()}
-									placeholderText="Check-out"
+									placeholderText="dd/mm/aaaa"
 									ariaLabel="Check-out"
 									ariaInvalid={checkOutInvalid}
 									ariaDescribedBy={checkOutDescribedBy}

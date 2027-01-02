@@ -37,6 +37,16 @@ describe("FavoritesPage - favorites list", () => {
 			screen.getByRole("button", { name: "Quitar de favoritos" }),
 		).toBeInTheDocument();
 	});
+
+	it("shows Sin reseñas instead of 0.0 for an unrated favorite lodging", async () => {
+		getFavorites.mockResolvedValue([
+			{ ...favoriteFixture, averageRating: 0, ratingCount: 0 },
+		]);
+		customRender(<FavoritesPage />);
+
+		expect(await screen.findByText("Sin reseñas")).toBeInTheDocument();
+		expect(screen.queryByText(/0\.0/)).not.toBeInTheDocument();
+	});
 });
 
 describe("FavoritesPage - empty state", () => {

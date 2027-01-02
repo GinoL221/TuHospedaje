@@ -98,7 +98,11 @@ export default function FavoritesPage() {
 				<div className="favorites-grid">
 					{favorites.map((lodging) => (
 						<div key={lodging.id} className="favorite-item">
-							<ProductCard lodging={lodging} showFavoriteButton={false} />
+							<ProductCard
+								lodging={lodging}
+								showFavoriteButton={false}
+								showUnratedMessage
+							/>
 							<button
 								className="btn-remove-fav"
 								onClick={() => removeFavorite(lodging.id)}

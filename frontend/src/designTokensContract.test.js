@@ -116,4 +116,25 @@ describe("Design tokens consistency contract (Manual de Identidad v2.1)", () => 
 			/@media\s*\(prefers-reduced-motion:\s*reduce\)[\s\S]*animation:\s*none/s,
 		);
 	});
+
+	it("keeps DemoAccess un-nested, LodgingGallery .gallery-more on a solid surface, Admin dashboard grid orphan-free, and Home mobile search cards padded", () => {
+		const demoCss = readCss("src/components/DemoAccess.css");
+		const demoRule = rule(demoCss, ".demo-access");
+		expect(demoRule).not.toMatch(/background:\s*var\(--surface-page\)/);
+		expect(demoRule).not.toMatch(/border:\s*1px solid/);
+
+		const galleryCss = readCss(
+			"src/components/LodgingGallery/LodgingGallery.css",
+		);
+		expect(galleryCss).not.toMatch(/backdrop-filter:\s*blur/);
+
+		const adminCss = readCss("src/pages/Admin/Admin.css");
+		const gridRule = rule(adminCss, ".dashboard-grid");
+		expect(gridRule).toMatch(/repeat\(5,\s*minmax\(0,\s*1fr\)\)/);
+
+		const homeCss = readCss("src/pages/Home/Home.css");
+		expect(homeCss).not.toMatch(
+			/\.search-results\s+\.hotel-card-body\s*\{[^}]*padding:\s*var\(--space-2\)\s+0\b/s,
+		);
+	});
 });

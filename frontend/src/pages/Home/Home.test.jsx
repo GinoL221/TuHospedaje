@@ -32,10 +32,11 @@ vi.mock("react-datepicker", () => ({
 		<input
 			id={id}
 			name={name}
+			placeholder={placeholderText}
 			aria-label={ariaLabel}
 			aria-invalid={ariaInvalid}
 			aria-describedby={ariaDescribedBy}
-			data-testid={`datepicker-${placeholderText}`}
+			data-testid={`datepicker-${ariaLabel}`}
 			data-locale={locale}
 			data-popper-class={popperClassName}
 			data-months-shown={monthsShown}
@@ -1668,5 +1669,23 @@ describe("Home - visitor accessibility contract", () => {
 		expect(hero.getAttribute("srcset")).toContain("640w");
 		expect(hero.getAttribute("srcset")).toContain("1280w");
 		expect(hero).toHaveAttribute("sizes", "(max-width: 900px) 100vw, 55vw");
+	});
+
+	it("uses format/example placeholders rather than repeating visible search labels", () => {
+		mockGetDefaults();
+		renderHome();
+
+		expect(screen.getByRole("combobox", { name: "Ciudad" })).toHaveAttribute(
+			"placeholder",
+			"Ej. Bariloche",
+		);
+		expect(screen.getByRole("textbox", { name: "Check-in" })).toHaveAttribute(
+			"placeholder",
+			"dd/mm/aaaa",
+		);
+		expect(screen.getByRole("textbox", { name: "Check-out" })).toHaveAttribute(
+			"placeholder",
+			"dd/mm/aaaa",
+		);
 	});
 });

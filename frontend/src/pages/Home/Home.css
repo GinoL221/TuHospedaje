@@ -890,7 +890,7 @@ main.home {
     grid-template-columns: 38% minmax(0, 1fr);
   }
   .search-results .hotel-card-body {
-    padding: var(--space-2) 0 var(--space-2) var(--space-3);
+    padding: var(--space-2) var(--space-3);
   }
   .search-results .hotel-card-body .description {
     display: none;

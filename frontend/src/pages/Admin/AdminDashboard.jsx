@@ -9,6 +9,7 @@ import {
 	hasReservationNotes,
 	reservationCreatedAtValue,
 } from "../../utils/reservationPresentation";
+import { formatPesos } from "../../utils/formatPesos";
 
 // The `key` of each card is the field name in GET /api/admin/stats.
 const STATS = [
@@ -83,74 +84,7 @@ export default function AdminDashboard({ onTabChange }) {
 				<h2>Dashboard</h2>
 			</div>
 
-			<div className="dashboard-grid">
-				{STATS.map(({ key, label, icon: Icon, tab }) => (
-					<button
-						key={key}
-						type="button"
-						className="stat-card"
-						onClick={() => tab && onTabChange(tab)}
-					>
-						<Icon size={32} className="stat-icon" />
-						<span className="stat-count">{counts[key] ?? "…"}</span>
-						<span className="stat-label">{label}</span>
-					</button>
-				))}
-			</div>
-
-			{statsError && (
-				<div role="alert">
-					<p>No pudimos cargar las estadísticas.</p>
-					<button type="button" onClick={loadStats}>
-						Reintentar
-					</button>
-				</div>
-			)}
-
 			<div className="dashboard-recent-container">
-				{lodgingsError && (
-					<div role="alert">
-						<p>No pudimos cargar los alojamientos recientes.</p>
-						<button type="button" onClick={loadRecentLodgings}>
-							Reintentar
-						</button>
-					</div>
-				)}
-
-				{recentLodgings.length > 0 && (
-					<div className="dashboard-recent">
-						<h3
-							id="dashboard-recent-lodgings-heading"
-							className="dashboard-recent-title"
-						>
-							Últimos alojamientos
-						</h3>
-						<div
-							className="admin-table-wrapper"
-							role="region"
-							tabIndex={0}
-							aria-labelledby="dashboard-recent-lodgings-heading"
-						>
-							<table>
-								<thead>
-									<tr>
-										<th>ID</th>
-										<th>Nombre</th>
-									</tr>
-								</thead>
-								<tbody>
-									{recentLodgings.map((l) => (
-										<tr key={l.id}>
-											<td>{l.id}</td>
-											<td>{l.name}</td>
-										</tr>
-									))}
-								</tbody>
-							</table>
-						</div>
-					</div>
-				)}
-
 				{reservationsError && (
 					<div role="alert">
 						<p>No pudimos cargar las reservas recientes.</p>
@@ -200,7 +134,7 @@ export default function AdminDashboard({ onTabChange }) {
 											</td>
 											<td>{r.checkIn}</td>
 											<td>{r.checkOut}</td>
-											<td>${r.totalPrice}</td>
+											<td>{formatPesos(r.totalPrice)}</td>
 											<td>
 												<span
 													className={`status-badge status-${r.status.toLowerCase()}`}
@@ -217,7 +151,74 @@ export default function AdminDashboard({ onTabChange }) {
 						</div>
 					</div>
 				)}
+
+				{lodgingsError && (
+					<div role="alert">
+						<p>No pudimos cargar los alojamientos recientes.</p>
+						<button type="button" onClick={loadRecentLodgings}>
+							Reintentar
+						</button>
+					</div>
+				)}
+
+				{recentLodgings.length > 0 && (
+					<div className="dashboard-recent">
+						<h3
+							id="dashboard-recent-lodgings-heading"
+							className="dashboard-recent-title"
+						>
+							Últimos alojamientos
+						</h3>
+						<div
+							className="admin-table-wrapper"
+							role="region"
+							tabIndex={0}
+							aria-labelledby="dashboard-recent-lodgings-heading"
+						>
+							<table>
+								<thead>
+									<tr>
+										<th>ID</th>
+										<th>Nombre</th>
+									</tr>
+								</thead>
+								<tbody>
+									{recentLodgings.map((l) => (
+										<tr key={l.id}>
+											<td>{l.id}</td>
+											<td>{l.name}</td>
+										</tr>
+									))}
+								</tbody>
+							</table>
+						</div>
+					</div>
+				)}
 			</div>
+
+			<div className="dashboard-grid">
+				{STATS.map(({ key, label, icon: Icon, tab }) => (
+					<button
+						key={key}
+						type="button"
+						className="stat-card"
+						onClick={() => tab && onTabChange(tab)}
+					>
+						<Icon size={32} className="stat-icon" />
+						<span className="stat-count">{counts[key] ?? "…"}</span>
+						<span className="stat-label">{label}</span>
+					</button>
+				))}
+			</div>
+
+			{statsError && (
+				<div role="alert">
+					<p>No pudimos cargar las estadísticas.</p>
+					<button type="button" onClick={loadStats}>
+						Reintentar
+					</button>
+				</div>
+			)}
 		</div>
 	);
 }
