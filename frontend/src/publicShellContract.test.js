@@ -56,4 +56,9 @@ describe("public shell contract", () => {
 		);
 		expect(footer).toContain("<WhatsAppButton />");
 	});
+
+	it("reserves desktop horizontal padding in the footer to align with the header and clear the floating WhatsApp button", () => {
+		const footerContainer = rule(layoutCss, "footer .page-container");
+		expect(footerContainer).toMatch(/padding:\s*0 104px 0 30px/);
+	});
 });

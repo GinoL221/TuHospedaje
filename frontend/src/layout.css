@@ -246,6 +246,7 @@ footer .page-container {
   align-items: center;
   gap: 15px;
   flex-wrap: wrap;
+  padding: 0 104px 0 30px;
 }
 
 .footer-left,
@@ -298,7 +299,7 @@ footer .page-container {
 @media (max-width: 1024px) {
   footer .page-container {
     gap: 16px;
-    padding: 0 16px;
+    padding: 0 104px 0 16px;
   }
 
   .footer-left p {
@@ -388,6 +389,7 @@ footer .page-container {
     align-items: center;
     text-align: center;
     gap: 10px;
+    padding: 0 16px;
   }
 
   footer {
