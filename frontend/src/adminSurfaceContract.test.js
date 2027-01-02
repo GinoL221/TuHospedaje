@@ -112,4 +112,76 @@ describe("admin shell contract", () => {
 			/\.admin-content\s*\{[^}]*padding:\s*20px 16px 96px/,
 		);
 	});
+
+	it("uses high-contrast primary action tokens on .role-admin and checked feature checkboxes", () => {
+		const css = readCss("src/pages/Admin/Admin.css");
+		const roleAdminRule = rule(css, ".role-admin");
+		const checkedFeatureRule = rule(
+			css,
+			".feature-checkbox:has(input:checked)",
+		);
+
+		expect(roleAdminRule).toBeDefined();
+		expect(roleAdminRule).toMatch(/background:\s*var\(--action-primary-bg\)/);
+		expect(roleAdminRule).toMatch(/color:\s*var\(--action-primary-fg\)/);
+		expect(roleAdminRule).not.toMatch(/background:\s*var\(--primary\)/);
+
+		expect(checkedFeatureRule).toBeDefined();
+		expect(checkedFeatureRule).toMatch(
+			/background:\s*var\(--action-primary-bg\)/,
+		);
+		expect(checkedFeatureRule).toMatch(
+			/border-color:\s*var\(--action-primary-bg\)/,
+		);
+		expect(checkedFeatureRule).toMatch(/color:\s*var\(--action-primary-fg\)/);
+		expect(checkedFeatureRule).not.toMatch(/background:\s*var\(--primary\)/);
+
+		expect(contrast("#f4f4f9", "#264653")).toBeGreaterThanOrEqual(4.5);
+	});
+
+	it("styles .admin-load-error with danger feedback tokens and a 44px high-contrast retry button", () => {
+		const css = readCss("src/pages/Admin/Admin.css");
+		const loadErrorRule = rule(css, ".admin-load-error");
+		const retryBtnRule = rule(css, ".admin-load-error button");
+		const retryBtnFocusRule = rule(
+			css,
+			".admin-load-error button:focus-visible",
+		);
+
+		expect(loadErrorRule).toBeDefined();
+		expect(loadErrorRule).toMatch(/background:\s*var\(--feedback-danger-bg\)/);
+		expect(loadErrorRule).toMatch(
+			/border:\s*1px solid var\(--feedback-danger-border\)/,
+		);
+		expect(loadErrorRule).toMatch(/color:\s*var\(--feedback-danger-text\)/);
+
+		expect(retryBtnRule).toBeDefined();
+		expect(retryBtnRule).toMatch(/min-height:\s*44px/);
+		expect(retryBtnRule).toMatch(/min-width:\s*44px/);
+		expect(retryBtnRule).toMatch(/background:\s*var\(--action-primary-bg\)/);
+		expect(retryBtnRule).toMatch(/color:\s*var\(--action-primary-fg\)/);
+
+		expect(retryBtnFocusRule).toBeDefined();
+		expect(retryBtnFocusRule).toMatch(/outline:/);
+	});
+
+	it("sizes .image-remove to a 44x44px hit box with content-box circle and visible focus outline", () => {
+		const css = readCss("src/pages/Admin/Admin.css");
+		const removeRule = rule(css, ".image-remove");
+		const removeFocusRule = rule(css, ".image-remove:focus-visible");
+
+		expect(removeRule).toBeDefined();
+		expect(removeRule).toMatch(/box-sizing:\s*border-box/);
+		expect(removeRule).toMatch(/width:\s*44px/);
+		expect(removeRule).toMatch(/height:\s*44px/);
+		expect(removeRule).toMatch(/top:\s*0/);
+		expect(removeRule).toMatch(/right:\s*0/);
+		expect(removeRule).toMatch(/padding:\s*10px/);
+		expect(removeRule).toMatch(/background-clip:\s*content-box/);
+
+		expect(removeFocusRule).toBeDefined();
+		expect(removeFocusRule).toMatch(
+			/outline:\s*3px solid var\(--action-primary-focus\)/,
+		);
+	});
 });

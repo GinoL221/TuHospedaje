@@ -86,7 +86,7 @@ export default function AdminDashboard({ onTabChange }) {
 
 			<div className="dashboard-recent-container">
 				{reservationsError && (
-					<div role="alert">
+					<div role="alert" className="admin-load-error">
 						<p>No pudimos cargar las reservas recientes.</p>
 						<button type="button" onClick={loadRecentReservations}>
 							Reintentar
@@ -153,7 +153,7 @@ export default function AdminDashboard({ onTabChange }) {
 				)}
 
 				{lodgingsError && (
-					<div role="alert">
+					<div role="alert" className="admin-load-error">
 						<p>No pudimos cargar los alojamientos recientes.</p>
 						<button type="button" onClick={loadRecentLodgings}>
 							Reintentar
@@ -212,7 +212,7 @@ export default function AdminDashboard({ onTabChange }) {
 			</div>
 
 			{statsError && (
-				<div role="alert">
+				<div role="alert" className="admin-load-error">
 					<p>No pudimos cargar las estadísticas.</p>
 					<button type="button" onClick={loadStats}>
 						Reintentar

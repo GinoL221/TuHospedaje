@@ -208,9 +208,11 @@ export default function AdminCategories() {
 				+ Agregar categoría
 			</button>
 			{categoriesLoadError ? (
-				<div role="alert">
+				<div role="alert" className="admin-load-error">
 					<p>No pudimos cargar las categorías.</p>
-					<button onClick={() => loadCategories()}>Reintentar</button>
+					<button type="button" onClick={() => loadCategories()}>
+						Reintentar
+					</button>
 				</div>
 			) : catList.length === 0 ? (
 				<p className="empty-state">

@@ -85,8 +85,12 @@ describe("AdminCategories - listing", () => {
 		get.mockRejectedValueOnce(new Error("Network error"));
 		renderAdminCategories();
 
-		expect(await screen.findByRole("alert")).toHaveTextContent(
-			"No pudimos cargar las categorías.",
+		const alert = await screen.findByRole("alert");
+		expect(alert).toHaveTextContent("No pudimos cargar las categorías.");
+		expect(alert).toHaveClass("admin-load-error");
+		expect(screen.getByRole("button", { name: "Reintentar" })).toHaveAttribute(
+			"type",
+			"button",
 		);
 		expect(
 			screen.queryByText(

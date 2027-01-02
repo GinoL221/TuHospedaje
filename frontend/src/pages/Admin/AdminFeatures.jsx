@@ -33,6 +33,7 @@ export default function AdminFeatures() {
 	const [initialLoadError, setInitialLoadError] = useState(false);
 	const [loadAttempt, setLoadAttempt] = useState(0);
 	const [deleteConfirm, setDeleteConfirm] = useState(null);
+	const [deleteError, setDeleteError] = useState("");
 	const nameInputRef = useRef(null);
 	const iconContainerRef = useRef(null);
 
@@ -118,16 +119,18 @@ export default function AdminFeatures() {
 	};
 
 	const handleDelete = (id, name) => {
+		setDeleteError("");
 		setDeleteConfirm({ id, name });
 	};
 
 	const confirmDelete = async () => {
 		if (!deleteConfirm) return;
+		setDeleteError("");
 		try {
 			await deleteFeature(deleteConfirm.id);
 			refresh();
 		} catch (err) {
-			alert(err.message);
+			setDeleteError(err.message || "No se pudo eliminar la característica.");
 		} finally {
 			setDeleteConfirm(null);
 		}
@@ -143,7 +146,7 @@ export default function AdminFeatures() {
 				+ Agregar característica
 			</button>
 			{initialLoadError && (
-				<div role="alert">
+				<div role="alert" className="admin-load-error">
 					<p>No pudimos cargar las características.</p>
 					<button
 						type="button"
@@ -356,6 +359,11 @@ export default function AdminFeatures() {
 				onCancel={() => setDeleteConfirm(null)}
 				testId="confirm-delete"
 			/>
+			{deleteError && (
+				<p role="alert" className="form-error">
+					{deleteError}
+				</p>
+			)}
 		</>
 	);
 }

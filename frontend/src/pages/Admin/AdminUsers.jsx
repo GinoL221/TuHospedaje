@@ -21,6 +21,7 @@ export default function AdminUsers() {
 		accessors: { name: (u) => (u.firstName || "") + " " + (u.lastName || "") },
 	});
 	const [roleConfirm, setRoleConfirm] = useState(null);
+	const [roleError, setRoleError] = useState("");
 	const [loadError, setLoadError] = useState(false);
 	const [loadAttempt, setLoadAttempt] = useState(0);
 
@@ -44,6 +45,7 @@ export default function AdminUsers() {
 	}, [loadAttempt]);
 
 	const toggleRole = (u) => {
+		setRoleError("");
 		const newRole = u.role === "ADMIN" ? "USER" : "ADMIN";
 		const action =
 			newRole === "ADMIN"
@@ -59,11 +61,12 @@ export default function AdminUsers() {
 	const confirmToggleRole = async () => {
 		if (!roleConfirm) return;
 		const { user: u, newRole } = roleConfirm;
+		setRoleError("");
 		try {
 			const updated = await updateUserRole(u.id, newRole);
 			setUsers(users.map((usr) => (usr.id === u.id ? updated : usr)));
 		} catch (err) {
-			alert(err.message);
+			setRoleError(err.message || "No se pudo actualizar el rol.");
 		} finally {
 			setRoleConfirm(null);
 		}
@@ -72,9 +75,12 @@ export default function AdminUsers() {
 	return (
 		<>
 			{loadError && (
-				<div role="alert">
+				<div role="alert" className="admin-load-error">
 					<p>No pudimos cargar los usuarios.</p>
-					<button onClick={() => setLoadAttempt((attempt) => attempt + 1)}>
+					<button
+						type="button"
+						onClick={() => setLoadAttempt((attempt) => attempt + 1)}
+					>
 						Reintentar
 					</button>
 				</div>
@@ -183,6 +189,11 @@ export default function AdminUsers() {
 				onCancel={() => setRoleConfirm(null)}
 				testId="confirm-role-toggle"
 			/>
+			{roleError && (
+				<p role="alert" className="form-error">
+					{roleError}
+				</p>
+			)}
 		</>
 	);
 }

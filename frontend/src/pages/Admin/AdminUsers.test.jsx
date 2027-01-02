@@ -80,12 +80,12 @@ describe("AdminUsers - listing", () => {
 		get.mockRejectedValue(new Error("Network error"));
 		renderAdminUsers();
 
-		expect(await screen.findByRole("alert")).toHaveTextContent(
-			"No pudimos cargar los usuarios.",
-		);
-		expect(
-			screen.getByRole("button", { name: "Reintentar" }),
-		).toBeInTheDocument();
+		const alert = await screen.findByRole("alert");
+		expect(alert).toHaveTextContent("No pudimos cargar los usuarios.");
+		expect(alert).toHaveClass("admin-load-error");
+		const retryBtn = screen.getByRole("button", { name: "Reintentar" });
+		expect(retryBtn).toBeInTheDocument();
+		expect(retryBtn).toHaveAttribute("type", "button");
 		expect(
 			screen.queryByText("No hay usuarios registrados."),
 		).not.toBeInTheDocument();
@@ -187,9 +187,9 @@ describe("AdminUsers - role toggle", () => {
 		expect(put).not.toHaveBeenCalled();
 	});
 
-	it("surfaces the request error via alert and keeps the row unchanged when PUT rejects", async () => {
+	it("surfaces the request error inline via role=alert (not window.alert), clears on next attempt, and keeps the row unchanged when PUT rejects", async () => {
 		get.mockResolvedValue([userFixture({ id: 1, role: "USER" })]);
-		put.mockRejectedValue(new Error("No autorizado"));
+		put.mockRejectedValueOnce(new Error("No autorizado"));
 		const alertSpy = vi.spyOn(window, "alert").mockImplementation(() => {});
 		const user = userEvent.setup();
 		renderAdminUsers();
@@ -198,15 +198,42 @@ describe("AdminUsers - role toggle", () => {
 		await user.click(toggleBtn);
 		await user.click(screen.getByTestId("confirm-role-toggle-yes"));
 
-		await waitFor(() => {
-			expect(alertSpy).toHaveBeenCalledWith("No autorizado");
-		});
-		// SUSPICIOUS: AdminUsers surfaces this failure via window.alert, while
-		// AdminLodgings (same PR) shows an inline error string instead — the two
-		// Admin CRUD screens use different, inconsistent error UX. Asserted as-is
-		// per spec Risks; not unified here (no production change in this change).
+		const errorAlert = await screen.findByRole("alert");
+		expect(errorAlert).toHaveTextContent("No autorizado");
+		expect(errorAlert).toHaveClass("form-error");
+		expect(alertSpy).not.toHaveBeenCalled();
 		expect(toggleBtn).toHaveTextContent("Hacer admin");
 		expect(screen.queryByTestId("confirm-role-toggle")).not.toBeInTheDocument();
+
+		put.mockResolvedValueOnce(userFixture({ id: 1, role: "ADMIN" }));
+		await user.click(toggleBtn);
+		expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+		await user.click(screen.getByTestId("confirm-role-toggle-yes"));
+
+		await waitFor(() => {
+			expect(screen.getByTestId("row-role-btn")).toHaveTextContent(
+				"Quitar admin",
+			);
+		});
+		alertSpy.mockRestore();
+	});
+
+	it("shows a Spanish fallback inline error when role update rejects with an empty message", async () => {
+		get.mockResolvedValue([userFixture({ id: 1, role: "USER" })]);
+		put.mockRejectedValueOnce(new Error(""));
+		const alertSpy = vi.spyOn(window, "alert").mockImplementation(() => {});
+		const user = userEvent.setup();
+		renderAdminUsers();
+
+		const toggleBtn = await screen.findByTestId("row-role-btn");
+		await user.click(toggleBtn);
+		await user.click(screen.getByTestId("confirm-role-toggle-yes"));
+
+		const errorAlert = await screen.findByRole("alert");
+		expect(errorAlert).toHaveClass("form-error");
+		expect(errorAlert).toHaveTextContent("No se pudo actualizar el rol.");
+		expect(alertSpy).not.toHaveBeenCalled();
+		alertSpy.mockRestore();
 	});
 
 	it("disables the role button for the row matching the current authenticated user", async () => {

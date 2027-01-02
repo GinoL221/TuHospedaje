@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import IconPicker from "./IconPicker";
 import ModalDialog from "../ModalDialog/ModalDialog";
+import { readCss, rule } from "../../test/cssContractUtils";
 
 describe("IconPicker", () => {
 	it("portals into the enclosing <dialog> when opened inside ModalDialog and selects an icon", async () => {
@@ -66,5 +67,36 @@ describe("IconPicker", () => {
 		const popover = document.querySelector(".icon-picker-popover");
 		expect(popover).not.toBeNull();
 		expect(popover.parentElement).toBe(document.body);
+	});
+
+	it("exposes an accessible name matching placeholder on the search input and filters icons", async () => {
+		const user = userEvent.setup();
+
+		render(<IconPicker value="" onChange={vi.fn()} />);
+
+		await user.click(screen.getByTestId("icon-picker-trigger"));
+		const searchInput = screen.getByRole("textbox", { name: "Buscar ícono" });
+		expect(searchInput).toHaveAttribute("data-testid", "icon-picker-search");
+
+		await user.type(searchInput, "wifi");
+		expect(screen.getByTestId("icon-picker-item-wifi")).toBeInTheDocument();
+	});
+
+	it("keeps a descriptive accessible name when placeholder is an example icon name", async () => {
+		const user = userEvent.setup();
+
+		render(
+			<IconPicker value="" onChange={vi.fn()} placeholder="fa-solid fa-wifi" />,
+		);
+
+		await user.click(screen.getByTestId("icon-picker-trigger"));
+		const searchInput = screen.getByRole("textbox", { name: "Buscar ícono" });
+		expect(searchInput).toHaveAttribute("placeholder", "fa-solid fa-wifi");
+	});
+
+	it("enforces at least 44px height on the trigger and icon items", () => {
+		const css = readCss("src/components/IconPicker/IconPicker.css");
+		expect(rule(css, ".icon-picker-trigger")).toMatch(/min-height:\s*44px/);
+		expect(rule(css, ".icon-picker-item")).toMatch(/min-height:\s*44px/);
 	});
 });
