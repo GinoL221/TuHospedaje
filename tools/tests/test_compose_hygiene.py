@@ -230,6 +230,43 @@ class ComposeHygieneTest(unittest.TestCase):
     def test_obsolete_ops_nginx_does_not_exist(self):
         self.assertFalse((ROOT / "ops/nginx").exists(), "ops/nginx is obsolete and must be removed")
 
+    def test_frontend_seo_metadata_and_robots_txt(self):
+        robots_path = ROOT / "frontend/public/robots.txt"
+        self.assertTrue(robots_path.exists(), "frontend/public/robots.txt must exist")
+        robots = robots_path.read_text(encoding="utf-8")
+        self.assertIn("User-agent: *", robots)
+        self.assertIn("Allow: /", robots)
+        for path in ("/admin", "/administración", "/booking", "/my-reservations", "/favorites"):
+            self.assertIn(f"Disallow: {path}", robots)
+
+        index_html = (ROOT / "frontend/index.html").read_text(encoding="utf-8")
+        self.assertIn('name="description"', index_html)
+        self.assertIn('name="theme-color"', index_html)
+        self.assertIn('property="og:title"', index_html)
+        self.assertIn('property="og:description"', index_html)
+        self.assertIn('property="og:type"', index_html)
+        self.assertIn('name="twitter:card"', index_html)
+
+    def test_nginx_caches_canonical_images_and_serves_robots_and_bfcache_index(self):
+        content = (ROOT / "frontend/docker/nginx/default.conf").read_text(encoding="utf-8")
+
+        self.assertIn("location ^~ /canonical-lodging-images/", content)
+        canonical_loc = content.split("location ^~ /canonical-lodging-images/", 1)[1].split("}", 1)[0]
+        self.assertIn('Cache-Control "public, max-age=2592000"', canonical_loc)
+        self.assertIn("try_files $uri =404;", canonical_loc)
+        self.assertIn('add_header X-Frame-Options "DENY" always;', canonical_loc)
+        self.assertIn('add_header X-Content-Type-Options "nosniff" always;', canonical_loc)
+        self.assertIn('add_header Referrer-Policy "strict-origin-when-cross-origin" always;', canonical_loc)
+
+        self.assertIn("location = /robots.txt", content)
+        robots_loc = content.split("location = /robots.txt", 1)[1].split("}", 1)[0]
+        self.assertIn("try_files $uri =404;", robots_loc)
+        self.assertIn('add_header X-Content-Type-Options "nosniff" always;', robots_loc)
+
+        index_loc = content.split("location = /index.html", 1)[1].split("}", 1)[0]
+        self.assertIn('Cache-Control "no-cache, must-revalidate"', index_loc)
+        self.assertNotIn("no-store", index_loc)
+
 
 if __name__ == "__main__":
     unittest.main()

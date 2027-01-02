@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /administración
+Disallow: /administraci%C3%B3n
+Disallow: /booking
+Disallow: /my-reservations
+Disallow: /favorites

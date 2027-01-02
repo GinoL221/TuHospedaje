@@ -1,5 +1,6 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { contrast, readCss, rule } from "../test/cssContractUtils";
 import ConfirmDialog from "./ConfirmDialog";
 
 describe("ConfirmDialog - visibility", () => {
@@ -407,5 +408,34 @@ describe("ConfirmDialog - progress", () => {
 		await waitFor(() =>
 			expect(screen.getByRole("status")).toBeEmptyDOMElement(),
 		);
+	});
+});
+
+describe("ConfirmDialog - visual contrast and token contract", () => {
+	it("uses AA-compliant primary action tokens and valid hover token on .btn-confirm", () => {
+		const css = readCss("src/components/ConfirmDialog.css");
+		const appCss = readCss("src/App.css");
+		const confirmRule = rule(css, ".btn-confirm");
+		const hoverRule = rule(css, ".btn-confirm:hover:not(:disabled)");
+
+		expect(confirmRule).toBeDefined();
+		expect(confirmRule).toMatch(/background:\s*var\(--action-primary-bg\)/);
+		expect(confirmRule).toMatch(/color:\s*var\(--action-primary-fg\)/);
+		expect(confirmRule).not.toMatch(/background:\s*var\(--primary\)/);
+
+		expect(hoverRule).toBeDefined();
+		expect(hoverRule).toMatch(/background:\s*var\(--action-primary-hover-bg\)/);
+		expect(hoverRule).not.toMatch(/var\(--primary-hover\)/);
+
+		// Confirm every CSS custom property referenced in ConfirmDialog.css is defined in App.css
+		const defined = new Set(
+			[...appCss.matchAll(/(--[a-zA-Z0-9_-]+)\s*:/g)].map((m) => m[1]),
+		);
+		for (const match of css.matchAll(/var\(\s*(--[a-zA-Z0-9_-]+)\s*\)/g)) {
+			expect(defined.has(match[1])).toBe(true);
+		}
+
+		expect(contrast("#f4f4f9", "#264653")).toBeGreaterThanOrEqual(4.5);
+		expect(contrast("#f4f4f9", "#333333")).toBeGreaterThanOrEqual(4.5);
 	});
 });
