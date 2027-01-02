@@ -32,8 +32,8 @@
 }
 
 .btn-confirm {
-  background: var(--primary);
-  color: #ffffff;
+  background: var(--action-primary-bg);
+  color: var(--action-primary-fg);
   border: none;
   padding: 10px 24px;
   border-radius: var(--radius-sm);
@@ -53,12 +53,12 @@
 }
 
 .btn-confirm:hover:not(:disabled) {
-  background: var(--primary-hover);
+  background: var(--action-primary-hover-bg);
   transform: translateY(-1px);
 }
 
 .btn-confirm:focus-visible {
-  outline: 3px solid var(--primary);
+  outline: 3px solid var(--action-primary-focus);
   outline-offset: 2px;
 }
 

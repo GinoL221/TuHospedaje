@@ -18,13 +18,13 @@ describe("approved visual integration contracts", () => {
 
 	it("scopes the refreshed calendar states and practical targets to Home", () => {
 		const css = readCss("src/pages/Home/Home.css");
-		const source = readSource("src/pages/Home/SearchForm.jsx");
+		const formSource = readSource("src/pages/Home/SearchForm.jsx");
+		const pickerSource = readSource("src/pages/Home/SearchDatePicker.jsx");
 
-		expect(source).toMatch(/registerLocale\("es", es\)/);
-		expect(source.match(/locale="es"/g)).toHaveLength(2);
-		expect(
-			source.match(/popperClassName="home-datepicker-popper"/g),
-		).toHaveLength(2);
+		expect(formSource.match(/<LazySearchDatePicker\b/g)).toHaveLength(2);
+		expect(pickerSource).toMatch(/registerLocale\("es", es\)/);
+		expect(pickerSource).toMatch(/locale="es"/);
+		expect(pickerSource).toMatch(/popperClassName="home-datepicker-popper"/);
 		expect(rule(css, ".home .react-datepicker__navigation")).toMatch(
 			/width:\s*44px/,
 		);

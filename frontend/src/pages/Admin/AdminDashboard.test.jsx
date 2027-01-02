@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import AdminDashboard from "./AdminDashboard";
 import { get } from "../../services/api";
@@ -159,22 +159,37 @@ describe("AdminDashboard - stat count", () => {
 			screen.getByText("No pudimos cargar las reservas recientes."),
 		).toBeInTheDocument();
 
-		const retryButtons = screen.getAllByRole("button", { name: "Reintentar" });
-		await user.click(retryButtons[0]);
+		const statsRetry = within(
+			screen
+				.getByText("No pudimos cargar las estadísticas.")
+				.closest('[role="alert"]'),
+		).getByRole("button", { name: "Reintentar" });
+		const lodgingsRetry = within(
+			screen
+				.getByText("No pudimos cargar los alojamientos recientes.")
+				.closest('[role="alert"]'),
+		).getByRole("button", { name: "Reintentar" });
+		const reservationsRetry = within(
+			screen
+				.getByText("No pudimos cargar las reservas recientes.")
+				.closest('[role="alert"]'),
+		).getByRole("button", { name: "Reintentar" });
+
+		await user.click(statsRetry);
 		expect(await screen.findByText("9")).toBeInTheDocument();
 		expect(
 			screen.queryByText("No pudimos cargar las estadísticas."),
 		).not.toBeInTheDocument();
 		expect(requests).toEqual({ stats: 2, lodgings: 1, reservations: 1 });
 
-		await user.click(retryButtons[1]);
+		await user.click(lodgingsRetry);
 		expect(await screen.findByText("Hotel Sol")).toBeInTheDocument();
 		expect(
 			screen.queryByText("No pudimos cargar los alojamientos recientes."),
 		).not.toBeInTheDocument();
 		expect(requests).toEqual({ stats: 2, lodgings: 2, reservations: 1 });
 
-		await user.click(retryButtons[2]);
+		await user.click(reservationsRetry);
 		expect(await screen.findByText("Hostal")).toBeInTheDocument();
 		expect(
 			screen.queryByText("No pudimos cargar las reservas recientes."),
@@ -368,5 +383,34 @@ describe("AdminDashboard - recent reservations table", () => {
 		expect(
 			screen.getByText("20/06/2026 14:30").closest("tr"),
 		).toHaveTextContent("-");
+	});
+
+	it("formats reservation totals in Argentine pesos and shows recent reservations before static totals", async () => {
+		mockGetDefaults({
+			reservations: [
+				{
+					id: 1,
+					lodgingName: "Cabaña",
+					guestName: "Ana García",
+					checkIn: "2026-07-01",
+					checkOut: "2026-07-04",
+					totalPrice: 150000,
+					status: "CONFIRMED",
+				},
+			],
+		});
+		render(<AdminDashboard onTabChange={vi.fn()} />);
+
+		const recentHeading = await screen.findByRole("heading", {
+			name: "Últimas reservas",
+		});
+		const row = recentHeading.closest(".dashboard-recent");
+		expect(row).toHaveTextContent(/ARS\s*\$?\s*150\.000/);
+
+		const firstStatCard = screen.getByRole("button", { name: /Alojamientos/ });
+		expect(
+			recentHeading.compareDocumentPosition(firstStatCard) &
+				Node.DOCUMENT_POSITION_FOLLOWING,
+		).toBeTruthy();
 	});
 });

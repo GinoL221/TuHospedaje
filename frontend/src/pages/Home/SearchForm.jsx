@@ -1,32 +1,59 @@
-import { useRef, useState } from "react";
-import CalendarStep from "../../components/CalendarStep";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import DatePicker, { registerLocale } from "react-datepicker";
-import { es } from "date-fns/locale/es";
 import { Search } from "lucide-react";
+import postcardSmall from "../../assets/images/bariloche-640.webp";
 import postcard from "../../assets/images/bariloche.webp";
 import useCityAutocomplete from "../../hooks/useCityAutocomplete";
 
 import { formatLocalDate, parseLocalDate } from "../../utils/dateRange";
 
-registerLocale("es", es);
+const loadSearchDatePicker = () => import("./SearchDatePicker");
 
-/** @type {import("react-datepicker").DatePickerProps["popperModifiers"]} */
-const homeCalendarModifiers = [
-	{
-		name: "homeViewport",
-		fn: ({ x, rects }) => ({
-			// Both pickers use fixed coordinates, so x is relative to the viewport.
-			x: Math.max(
-				8,
-				Math.min(
-					x,
-					document.documentElement.clientWidth - rects.floating.width - 8,
-				),
-			),
-		}),
-	},
-];
+function formatDisplayDate(date) {
+	if (!date) return "";
+	const day = String(date.getDate()).padStart(2, "0");
+	const month = String(date.getMonth() + 1).padStart(2, "0");
+	return `${day}/${month}/${date.getFullYear()}`;
+}
+
+function DateInputFallback({
+	id,
+	name,
+	label,
+	placeholder,
+	value,
+	ariaInvalid,
+	ariaDescribedBy,
+	containerRef,
+	onPreload,
+	onActivate,
+	onBlur,
+}) {
+	return (
+		<div ref={containerRef}>
+			<label htmlFor={id}>{label}</label>
+			<div className="react-datepicker-wrapper">
+				<div className="react-datepicker__input-container">
+					<input
+						id={id}
+						name={name}
+						type="text"
+						readOnly
+						value={value}
+						placeholder={placeholder}
+						aria-label={label}
+						aria-invalid={ariaInvalid}
+						aria-describedby={ariaDescribedBy}
+						onPointerEnter={onPreload}
+						onFocus={onActivate}
+						onClick={onActivate}
+						onBlur={onBlur}
+					/>
+				</div>
+			</div>
+		</div>
+	);
+}
 
 export default function SearchForm({
 	initialCity,
@@ -35,14 +62,16 @@ export default function SearchForm({
 	showPostcard,
 }) {
 	const navigate = useNavigate();
-	const checkInPicker = useRef(null);
-	const checkOutPicker = useRef(null);
 	const checkInContainerRef = useRef(null);
 	const checkOutContainerRef = useRef(null);
 	const [checkIn, setCheckIn] = useState(() => parseLocalDate(stay?.checkIn));
 	const [checkOut, setCheckOut] = useState(() =>
 		parseLocalDate(stay?.checkOut),
 	);
+	const [LazySearchDatePicker, setLazySearchDatePicker] = useState(null);
+	const [pendingOpenField, setPendingOpenField] = useState(null);
+	const mountedRef = useRef(true);
+	const loadingPickerRef = useRef(false);
 	const [formSearchError, setFormSearchError] = useState("");
 	const [searchErrorField, setSearchErrorField] = useState(null);
 	const {
@@ -59,22 +88,38 @@ export default function SearchForm({
 		selectCity,
 	} = useCityAutocomplete(initialCity);
 
-	function closePicker(container, picker) {
-		container?.querySelector("input")?.focus({ preventScroll: true });
-		picker.current?.setOpen(false, true);
+	useEffect(() => {
+		mountedRef.current = true;
+		return () => {
+			mountedRef.current = false;
+		};
+	}, []);
+
+	const clearPendingOpen = useCallback(() => {
+		setPendingOpenField(null);
+	}, []);
+
+	const ensurePickerLoaded = useCallback(() => {
+		if (LazySearchDatePicker || loadingPickerRef.current) return;
+		loadingPickerRef.current = true;
+		loadSearchDatePicker()
+			.then((mod) => {
+				if (mountedRef.current) {
+					setLazySearchDatePicker(() => mod.default);
+				}
+			})
+			.catch(() => {
+				loadingPickerRef.current = false;
+			});
+	}, [LazySearchDatePicker]);
+
+	function activatePicker(field) {
+		setPendingOpenField(field);
+		ensurePickerLoaded();
 	}
 
-	function handleDayEscape(event, picker) {
-		if (
-			event.key !== "Escape" ||
-			!event.target.closest(
-				".react-datepicker__day, .react-datepicker__navigation, .calendar-close",
-			)
-		)
-			return;
-		event.preventDefault();
-		event.stopPropagation();
-		closePicker(event.currentTarget, picker);
+	function cancelPendingOpen(field) {
+		setPendingOpenField((current) => (current === field ? null : current));
 	}
 
 	function handleSearch(e) {
@@ -114,6 +159,50 @@ export default function SearchForm({
 		navigate(`/?${params.toString()}`);
 	}
 
+	const checkInInvalid =
+		formSearchError && searchErrorField === "checkIn" ? "true" : undefined;
+	const checkInDescribedBy =
+		formSearchError && searchErrorField === "checkIn"
+			? "home-search-error"
+			: undefined;
+	const checkOutInvalid =
+		formSearchError && searchErrorField === "checkOut" ? "true" : undefined;
+	const checkOutDescribedBy =
+		formSearchError && searchErrorField === "checkOut"
+			? "home-search-error"
+			: undefined;
+
+	const checkInFallback = (
+		<DateInputFallback
+			id="search-In"
+			name="checkIn"
+			label="Check-in"
+			placeholder="dd/mm/aaaa"
+			value={formatDisplayDate(checkIn)}
+			ariaInvalid={checkInInvalid}
+			ariaDescribedBy={checkInDescribedBy}
+			containerRef={checkInContainerRef}
+			onPreload={ensurePickerLoaded}
+			onActivate={() => activatePicker("checkIn")}
+			onBlur={() => cancelPendingOpen("checkIn")}
+		/>
+	);
+	const checkOutFallback = (
+		<DateInputFallback
+			id="search-Out"
+			name="checkOut"
+			label="Check-out"
+			placeholder="dd/mm/aaaa"
+			value={formatDisplayDate(checkOut)}
+			ariaInvalid={checkOutInvalid}
+			ariaDescribedBy={checkOutDescribedBy}
+			containerRef={checkOutContainerRef}
+			onPreload={ensurePickerLoaded}
+			onActivate={() => activatePicker("checkOut")}
+			onBlur={() => cancelPendingOpen("checkOut")}
+		/>
+	);
+
 	const resultTitle = initialCity
 		? `${initialCity} a tu ritmo`
 		: "Buscá tu alojamiento";
@@ -137,7 +226,7 @@ export default function SearchForm({
 								name="city"
 								enterKeyHint="search"
 								spellCheck={false}
-								placeholder="Ciudad"
+								placeholder="Ej. Bariloche"
 								value={city}
 								onChange={(e) => handleCityChange(e.target.value)}
 								onFocus={handleCityFocus}
@@ -194,16 +283,9 @@ export default function SearchForm({
 								</ul>
 							)}
 						</div>
-						<div
-							ref={checkInContainerRef}
-							onKeyDownCapture={(event) =>
-								handleDayEscape(event, checkInPicker)
-							}
-						>
-							<label htmlFor="search-In">Check-in</label>
-							<DatePicker
+						{LazySearchDatePicker ? (
+							<LazySearchDatePicker
 								id="search-In"
-								ref={checkInPicker}
 								name="checkIn"
 								selected={checkIn}
 								onChange={(date) => {
@@ -214,46 +296,24 @@ export default function SearchForm({
 									}
 								}}
 								selectsStart
-								popperProps={{ strategy: "fixed" }}
-								popperModifiers={homeCalendarModifiers}
-								monthsShown={2}
 								startDate={checkIn}
 								endDate={checkOut}
 								minDate={new Date()}
-								placeholderText="Check-in"
+								placeholderText="dd/mm/aaaa"
 								ariaLabel="Check-in"
-								aria-invalid={
-									formSearchError && searchErrorField === "checkIn"
-										? "true"
-										: undefined
-								}
-								aria-describedby={
-									formSearchError && searchErrorField === "checkIn"
-										? "home-search-error"
-										: undefined
-								}
-								dateFormat="dd/MM/yyyy"
-								locale="es"
-								popperClassName="home-datepicker-popper"
-							>
-								<CalendarStep
-									onClose={() =>
-										closePicker(checkInContainerRef.current, checkInPicker)
-									}
-									instruction="Elegí la entrada"
-								/>
-							</DatePicker>
-						</div>
-						<div
-							ref={checkOutContainerRef}
-							onKeyDownCapture={(event) =>
-								handleDayEscape(event, checkOutPicker)
-							}
-						>
-							<label htmlFor="search-Out">Check-out</label>
-							<DatePicker
+								ariaInvalid={checkInInvalid}
+								ariaDescribedBy={checkInDescribedBy}
+								instruction="Elegí la entrada"
+								containerRef={checkInContainerRef}
+								openOnMount={pendingOpenField === "checkIn"}
+								onMountedOpen={clearPendingOpen}
+							/>
+						) : (
+							checkInFallback
+						)}
+						{LazySearchDatePicker ? (
+							<LazySearchDatePicker
 								id="search-Out"
-								ref={checkOutPicker}
 								name="checkOut"
 								selected={checkOut}
 								onChange={(date) => {
@@ -264,36 +324,21 @@ export default function SearchForm({
 									}
 								}}
 								selectsEnd
-								popperProps={{ strategy: "fixed" }}
-								popperModifiers={homeCalendarModifiers}
-								monthsShown={2}
 								startDate={checkIn}
 								endDate={checkOut}
 								minDate={checkIn || new Date()}
-								placeholderText="Check-out"
+								placeholderText="dd/mm/aaaa"
 								ariaLabel="Check-out"
-								aria-invalid={
-									formSearchError && searchErrorField === "checkOut"
-										? "true"
-										: undefined
-								}
-								aria-describedby={
-									formSearchError && searchErrorField === "checkOut"
-										? "home-search-error"
-										: undefined
-								}
-								dateFormat="dd/MM/yyyy"
-								locale="es"
-								popperClassName="home-datepicker-popper"
-							>
-								<CalendarStep
-									onClose={() =>
-										closePicker(checkOutContainerRef.current, checkOutPicker)
-									}
-									instruction="Elegí la salida"
-								/>
-							</DatePicker>
-						</div>
+								ariaInvalid={checkOutInvalid}
+								ariaDescribedBy={checkOutDescribedBy}
+								instruction="Elegí la salida"
+								containerRef={checkOutContainerRef}
+								openOnMount={pendingOpenField === "checkOut"}
+								onMountedOpen={clearPendingOpen}
+							/>
+						) : (
+							checkOutFallback
+						)}
 						<button
 							type="submit"
 							className="btn-search"
@@ -315,9 +360,12 @@ export default function SearchForm({
 				<figure>
 					<img
 						src={postcard}
+						srcSet={`${postcardSmall} 640w, ${postcard} 1280w`}
+						sizes="(max-width: 900px) 100vw, 55vw"
 						width="1280"
 						height="960"
 						fetchPriority="high"
+						decoding="async"
 						alt="Cabaña junto al lago en Bariloche al atardecer"
 					/>
 					<figcaption>Bariloche · Río Negro</figcaption>

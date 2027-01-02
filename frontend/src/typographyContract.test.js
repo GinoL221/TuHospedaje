@@ -41,15 +41,15 @@ describe("semantic typography contract", () => {
 		expect(title).toMatch(/line-height:\s*var\(--type-h1-line-height\)/);
 	});
 
-	it("keeps auth titles on the H2 tokens at every breakpoint", () => {
+	it("keeps auth titles as h1 styled with the H2 tokens at every breakpoint", () => {
 		const authCss = read("src/assets/css/auth.css");
-		const title = rule(authCss, ".login-box h2,\n.register-box h2");
+		const title = rule(authCss, ".login-box h1,\n.register-box h1");
 
 		expect(title).toMatch(/font-size:\s*var\(--type-h2-size\)/);
 		expect(title).toMatch(/font-weight:\s*var\(--type-h2-weight\)/);
 		expect(title).toMatch(/line-height:\s*var\(--type-h2-line-height\)/);
 		expect(
-			authCss.match(/\.login-box h2,\s*\.register-box h2\s*\{/g),
+			authCss.match(/\.login-box h1,\s*\.register-box h1\s*\{/g),
 		).toHaveLength(1);
 	});
 

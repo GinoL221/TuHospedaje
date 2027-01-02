@@ -49,13 +49,6 @@ function deferred() {
 	return { promise, resolve, reject };
 }
 
-async function renderAppWithHome(homeModule) {
-	vi.resetModules();
-	vi.doMock("./pages/Home/Home", () => homeModule);
-	const { default: App } = await import("./App");
-	return render(<App />);
-}
-
 const UNAUTHENTICATED = { user: null, loading: false };
 const AUTHENTICATED_USER = { user: { role: "USER" }, loading: false };
 const AUTHENTICATED_ADMIN = { user: { role: "ADMIN" }, loading: false };
@@ -102,10 +95,27 @@ afterEach(() => {
 	vi.unstubAllGlobals();
 });
 
-describe("App Home route delivery", () => {
-	it("keeps the shell visible, delays feedback, and replaces it immediately on resolution", async () => {
-		const home = deferred();
-		await renderAppWithHome(home.promise);
+describe("App Home and deferred route delivery", () => {
+	it("renders Home eagerly on / without showing loading feedback", async () => {
+		await renderAppAt({
+			path: "/",
+			pages: {
+				"./pages/Home/Home": { default: () => <main>Eager Home</main> },
+			},
+		});
+
+		expect(screen.getByText("Header shell")).toBeInTheDocument();
+		expect(screen.getByText("Eager Home")).toBeInTheDocument();
+		expect(screen.getByText("Footer shell")).toBeInTheDocument();
+		expect(screen.queryByRole("status")).not.toBeInTheDocument();
+	});
+
+	it("keeps the shell visible, delays feedback, and replaces it immediately on resolution for deferred routes", async () => {
+		const detail = deferred();
+		await renderAppAt({
+			path: "/lodgings/1",
+			pages: { "./pages/ProductDetail/ProductDetail": detail.promise },
+		});
 
 		expect(screen.getByText("Header shell")).toBeInTheDocument();
 		expect(screen.getByText("Footer shell")).toBeInTheDocument();
@@ -115,29 +125,39 @@ describe("App Home route delivery", () => {
 		expect(screen.getByRole("status")).toHaveTextContent("Cargando página…");
 
 		await act(async () =>
-			home.resolve({ default: () => <main>Home resolved</main> }),
+			detail.resolve({ default: () => <main>Detail resolved</main> }),
 		);
-		expect(screen.getByText("Home resolved")).toBeInTheDocument();
+		expect(screen.getByText("Detail resolved")).toBeInTheDocument();
 		expect(screen.queryByRole("status")).not.toBeInTheDocument();
 	});
 
-	it("does not flash loading feedback when Home resolves quickly", async () => {
-		await renderAppWithHome({ default: () => <main>Fast Home</main> });
+	it("does not flash loading feedback when a deferred route resolves quickly", async () => {
+		await renderAppAt({
+			path: "/lodgings/1",
+			pages: {
+				"./pages/ProductDetail/ProductDetail": {
+					default: () => <main>Fast Detail</main>,
+				},
+			},
+		});
 		await act(async () => {});
 
-		expect(screen.getByText("Fast Home")).toBeInTheDocument();
+		expect(screen.getByText("Fast Detail")).toBeInTheDocument();
 		act(() => vi.runAllTimers());
 		expect(screen.queryByRole("status")).not.toBeInTheDocument();
 	});
 
-	it("shows manual recovery after Home rejects without reloading automatically", async () => {
-		const home = deferred();
+	it("shows manual recovery after a deferred route rejects without reloading automatically", async () => {
+		const detail = deferred();
 		const reload = vi.fn();
 		vi.stubGlobal("location", { reload });
 		vi.spyOn(console, "error").mockImplementation(() => {});
-		await renderAppWithHome(home.promise);
+		await renderAppAt({
+			path: "/lodgings/1",
+			pages: { "./pages/ProductDetail/ProductDetail": detail.promise },
+		});
 
-		await act(async () => home.reject(new Error("chunk failed")));
+		await act(async () => detail.reject(new Error("chunk failed")));
 
 		expect(
 			screen.getByRole("button", { name: "Recargar página" }),

@@ -14,8 +14,8 @@ import Header from "./components/Header/Header";
 import Footer from "./components/Footer/Footer";
 import RouteChunkErrorBoundary from "./components/RouteChunkErrorBoundary";
 import RouteLoadingFallback from "./components/RouteLoadingFallback";
+import Home from "./pages/Home/Home";
 
-const Home = lazy(() => import("./pages/Home/Home"));
 const LoginPage = lazy(() => import("./pages/LoginPage"));
 const RegisterPage = lazy(() => import("./pages/RegisterPage"));
 const ProductDetail = lazy(() => import("./pages/ProductDetail/ProductDetail"));

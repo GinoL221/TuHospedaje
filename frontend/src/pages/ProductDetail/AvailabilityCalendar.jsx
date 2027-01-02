@@ -1,4 +1,6 @@
 import DatePicker, { registerLocale } from "react-datepicker";
+import "react-datepicker/dist/react-datepicker.css";
+import "../../styles/datepicker.css";
 import CalendarStep from "../../components/CalendarStep";
 import { es } from "date-fns/locale/es";
 import { minCheckoutDate } from "../../utils/dateRange";

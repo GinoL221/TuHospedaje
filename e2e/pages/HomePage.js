@@ -5,7 +5,7 @@ class HomePage extends BasePage {
   /** @param {import('@playwright/test').Page} page */
   constructor(page) {
     super(page);
-    this.cityInput = page.getByPlaceholder('Ciudad');
+    this.cityInput = page.getByRole('combobox', { name: 'Ciudad' });
     this.searchButton = page.locator('button.btn-search');
     this.lodgingCards = page.locator('.product-card');
   }

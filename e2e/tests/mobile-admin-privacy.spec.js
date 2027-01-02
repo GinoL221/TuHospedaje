@@ -27,10 +27,15 @@ test.describe('Mobile shell — Admin unavailable state', () => {
       await expect(page.getByRole('heading', { name: 'Recomendaciones' })).toBeVisible();
 
       await page.goto('/administración');
-      const status = page.locator('.admin-mobile-block[role="status"]');
+      const mainBlock = page.locator('main.admin-mobile-block');
+      const status = mainBlock.locator('[role="status"]');
       await expect(status).toBeVisible();
-      await expect(status.locator('h2')).toHaveText('Panel no disponible en móvil');
-      await expect(status.locator('h2')).toBeFocused();
+      const heading = status.getByRole('heading', {
+        level: 1,
+        name: 'Panel no disponible en móvil',
+      });
+      await expect(heading).toBeVisible();
+      await expect(heading).toBeFocused();
       await expect(page.locator('[data-testid="admin-nav-dashboard"]')).toHaveCount(0);
       const viewport = await page.evaluate(() => ({
         clientWidth: document.documentElement.clientWidth,

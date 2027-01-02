@@ -4,8 +4,6 @@ import "@fontsource-variable/inter/wght.css";
 import App from "./App";
 import "./App.css";
 import "./layout.css";
-import "react-datepicker/dist/react-datepicker.css";
-import "./styles/datepicker.css";
 
 async function bootstrap() {
 	const root = document.getElementById("root");

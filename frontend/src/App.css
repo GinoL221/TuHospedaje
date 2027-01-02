@@ -144,7 +144,8 @@ body {
 
 .route-loading,
 .route-error {
-  min-height: 12rem;
+  flex: 1 0 auto;
+  min-height: 100dvh;
   display: flex;
   align-items: center;
   justify-content: center;

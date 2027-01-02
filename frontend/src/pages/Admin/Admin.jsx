@@ -66,12 +66,14 @@ export default function Admin() {
 
 	if (isMobile) {
 		return (
-			<div className="admin-mobile-block" role="status">
-				<h2 tabIndex={-1} ref={mobileHeadingRef}>
-					Panel no disponible en móvil
-				</h2>
-				<p>Accedé desde una computadora.</p>
-			</div>
+			<main className="admin-mobile-block">
+				<div role="status">
+					<h1 tabIndex={-1} ref={mobileHeadingRef}>
+						Panel no disponible en móvil
+					</h1>
+					<p>Accedé desde una computadora.</p>
+				</div>
+			</main>
 		);
 	}
 
@@ -91,6 +93,7 @@ export default function Admin() {
 							onClick={() => setTab(key)}
 							title={label}
 							aria-label={label}
+							aria-current={tab === key ? "page" : undefined}
 						>
 							<Icon size={18} />
 							<span>{label}</span>
@@ -101,7 +104,7 @@ export default function Admin() {
 
 			<div className="admin-main">
 				<div className="admin-topbar">
-					<span className="admin-topbar-title">Panel de Administración</span>
+					<h1 className="admin-topbar-title">Panel de Administración</h1>
 					<div className="admin-topbar-user">
 						{logoutError && (
 							<p role="alert" className="admin-topbar-error">

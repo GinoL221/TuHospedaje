@@ -37,7 +37,10 @@
   font-size: 0.9rem;
   font-family: inherit;
   font-weight: 600;
-  transition: all var(--transition);
+  transition:
+    background-color var(--transition),
+    border-color var(--transition),
+    color var(--transition);
 }
 
 .btn-remove-fav:hover:not(:disabled) {

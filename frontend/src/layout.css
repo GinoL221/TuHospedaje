@@ -70,7 +70,7 @@ html {
 
 .tagline {
   min-width: 0;
-  color: var(--text-muted);
+  color: var(--content-muted);
   font-weight: 500;
   font-style: normal;
   font-size: 0.9rem;
@@ -86,6 +86,7 @@ html {
   align-items: center;
   justify-content: flex-end;
   flex-wrap: wrap;
+  min-height: 44px;
 }
 
 .hamburger-btn {
@@ -168,7 +169,10 @@ html {
   font-weight: 600;
   font-family: inherit;
   font-size: 0.85rem;
-  transition: all var(--transition);
+  transition:
+    background-color var(--transition),
+    color var(--transition),
+    border-color var(--transition);
 }
 
 .btn-logout:hover {
@@ -230,7 +234,7 @@ main {
 footer {
   background-color: var(--surface-raised);
   border-top: 1px solid rgba(0, 0, 0, 0.08);
-  color: var(--text-muted);
+  color: var(--content-muted);
   width: 100%;
   padding: 24px 0;
   margin-top: auto;

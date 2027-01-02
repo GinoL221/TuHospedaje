@@ -135,7 +135,7 @@ export default function ProductDetail() {
 							<div className="features-grid">
 								{lodging.features.map((f) => (
 									<div key={f.id} className="feature-item">
-										<span role="img" aria-label={`Ícono de ${f.name}`}>
+										<span aria-hidden="true">
 											<Icon name={f.icon} size={20} />
 										</span>
 										<span className="feature-name">{f.name}</span>

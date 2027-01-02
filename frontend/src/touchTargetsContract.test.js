@@ -31,7 +31,8 @@ describe("Touch targets accessibility contract (WCAG >= 44x44px)", () => {
 		expect(confirmBtn).toBeDefined();
 		expect(confirmBtn).toMatch(/min-height:\s*44px/);
 		expect(confirmBtn).toMatch(/min-width:\s*44px/);
-		expect(confirmBtn).toMatch(/background:\s*var\(--primary\)/);
+		expect(confirmBtn).toMatch(/background:\s*var\(--action-primary-bg\)/);
+		expect(confirmBtn).toMatch(/color:\s*var\(--action-primary-fg\)/);
 	});
 
 	it("UserProfileModal close button meets the 44x44px touch target", () => {
