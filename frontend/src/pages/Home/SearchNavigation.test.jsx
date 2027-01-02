@@ -72,8 +72,12 @@ it("carries search dates to the detail and restores the visible filters on back"
 	expect(await screen.findByRole("combobox", { name: "Ciudad" })).toHaveValue(
 		"Buenos Aires",
 	);
-	expect(screen.getByPlaceholderText("Check-in")).toHaveValue("10/03/2099");
-	expect(screen.getByPlaceholderText("Check-out")).toHaveValue("13/03/2099");
+	expect(screen.getByRole("textbox", { name: "Check-in" })).toHaveValue(
+		"10/03/2099",
+	);
+	expect(screen.getByRole("textbox", { name: "Check-out" })).toHaveValue(
+		"13/03/2099",
+	);
 	expect(await screen.findByText("Palermo Soho")).toBeVisible();
 	scroll.mockRestore();
 });
