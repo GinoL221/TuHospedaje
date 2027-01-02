@@ -417,6 +417,10 @@ describe("AdminDashboard - recent reservations table", () => {
 		});
 		const row = recentHeading.closest(".dashboard-recent");
 		expect(row).toHaveTextContent(/ARS\s*\$?\s*150\.000/);
+		expect(row).toHaveTextContent("01/07/2026");
+		expect(row).toHaveTextContent("04/07/2026");
+		expect(row).not.toHaveTextContent("2026-07-01");
+		expect(row).not.toHaveTextContent("2026-07-04");
 
 		const firstStatCard = screen.getByRole("button", { name: /Alojamientos/ });
 		expect(

@@ -116,20 +116,62 @@ describe("ReviewsSection - reviews listing", () => {
 			}
 		}
 	});
+	it("formats review dates using the es-AR locale", async () => {
+		const expectedDate = new Date("2026-01-15T12:00:00").toLocaleDateString(
+			"es-AR",
+		);
+		get.mockResolvedValue({
+			average: 5,
+			count: 1,
+			ratings: [
+				{
+					id: 1,
+					userName: "Ana",
+					score: 5,
+					comment: "Excelente lugar",
+					createdAt: "2026-01-15T12:00:00",
+				},
+			],
+		});
+		const dateSpy = vi.spyOn(Date.prototype, "toLocaleDateString");
+		try {
+			render(<ReviewsSection lodgingId="1" user={null} />);
+
+			expect(await screen.findByText(expectedDate)).toBeInTheDocument();
+			expect(dateSpy).toHaveBeenCalledWith("es-AR");
+		} finally {
+			dateSpy.mockRestore();
+		}
+	});
 });
 
 describe("ReviewsSection - empty state", () => {
-	it("renders zero average and no review items when there are no ratings yet", async () => {
+	it("shows Sin reseñas instead of 0.0 and empty stars when there are no ratings yet", async () => {
 		get.mockResolvedValue({ average: 0, count: 0, ratings: [] });
 		render(<ReviewsSection lodgingId="1" user={null} />);
 
 		expect(
 			await screen.findByText("Todavía no hay reseñas para este alojamiento."),
 		).toBeInTheDocument();
-		expect(screen.getByText("0.0")).toBeInTheDocument();
-		expect(screen.getByText("(0 reseñas)")).toBeInTheDocument();
+		expect(screen.getByText("Sin reseñas")).toBeInTheDocument();
+		expect(screen.queryByText("0.0")).not.toBeInTheDocument();
+		expect(screen.queryByText("(0 reseñas)")).not.toBeInTheDocument();
+		expect(
+			screen.queryByRole("img", { name: /Puntaje promedio/ }),
+		).not.toBeInTheDocument();
 		expect(
 			screen.queryByRole("list", { name: "Opiniones de huéspedes" }),
+		).not.toBeInTheDocument();
+	});
+
+	it("does not display a fake 0.0 score while ratings are loading", () => {
+		get.mockReturnValue(new Promise(() => {}));
+		render(<ReviewsSection lodgingId="1" user={null} />);
+
+		expect(screen.getByText("Cargando reseñas...")).toBeInTheDocument();
+		expect(screen.queryByText("0.0")).not.toBeInTheDocument();
+		expect(
+			screen.queryByRole("img", { name: /Puntaje promedio/ }),
 		).not.toBeInTheDocument();
 	});
 });

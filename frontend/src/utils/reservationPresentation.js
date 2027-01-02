@@ -2,6 +2,14 @@ export function hasReservationNotes(notes) {
 	return typeof notes === "string" && notes.trim().length > 0;
 }
 
+export function formatReservationDate(isoDate) {
+	if (!isoDate) return "-";
+	const raw = String(isoDate);
+	if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
+	const [year, month, day] = raw.split("-");
+	return `${day}/${month}/${year}`;
+}
+
 export function reservationCreatedAtLabel({ createdAt, createdAtDerived }) {
 	if (!createdAt) return null;
 

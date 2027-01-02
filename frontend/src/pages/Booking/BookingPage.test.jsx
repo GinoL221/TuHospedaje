@@ -1435,4 +1435,16 @@ describe("BookingPage - container queries contract", () => {
 		);
 		expect(css).not.toMatch(/\.booking-summary\s+\.gallery-wrapper/);
 	});
+
+	it("compacts the booking summary rhythm and renders read-only identity fields as plain text", () => {
+		const css = readFileSync("src/pages/Booking/BookingPage.css", "utf8");
+
+		expect(css).toMatch(/\.booking-summary\s*\{[^}]*gap:\s*12px;/s);
+		expect(css).toMatch(
+			/\.booking-description\s*\{[^}]*-webkit-line-clamp:\s*3;/s,
+		);
+		expect(css).toMatch(
+			/\.booking-identity-fieldset\s+input\[readonly\]\s*\{[^}]*border:\s*none;[^}]*background:\s*transparent;[^}]*padding:\s*4px\s+0;[^}]*font-weight:\s*600;[^}]*color:\s*var\(--secondary\);[^}]*cursor:\s*default;/s,
+		);
+	});
 });

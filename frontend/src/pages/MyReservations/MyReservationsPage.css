@@ -170,7 +170,18 @@
 }
 
 .reservation-actions {
-  padding: 0 20px 14px;
+  padding: 12px 20px 14px;
+}
+
+.reservation-cancel-policy {
+  margin: 0;
+  color: var(--content-muted);
+  font-size: var(--type-caption-size);
+  line-height: var(--type-caption-line-height);
+}
+
+.reservation-cancel + .reservation-cancel-policy {
+  margin-top: 8px;
 }
 
 .reservation-cancel {
@@ -276,7 +287,8 @@
   .reservation-card-footer,
   .reservation-total,
   .reservation-link,
-  .reservation-cancel-error {
+  .reservation-cancel-error,
+  .reservation-cancel-policy {
     min-width: 0;
     max-width: 100%;
     overflow-wrap: anywhere;
@@ -346,7 +358,7 @@
   }
 
   .reservation-actions {
-    padding: 0 16px 14px;
+    padding: 12px 16px 14px;
   }
 
   .reservation-cancel {

@@ -319,6 +319,10 @@ export default function MyReservationsPage() {
 												? "Cancelando..."
 												: "Cancelar reserva"}
 										</button>
+										<p className="reservation-cancel-policy">
+											Podés cancelar sin cargo hasta el día anterior al
+											check-in.
+										</p>
 										{cancellationErrors[r.id] && (
 											<p className="reservation-cancel-error" role="alert">
 												{cancellationErrors[r.id]}
@@ -341,6 +345,14 @@ export default function MyReservationsPage() {
 												Comprobar estado
 											</button>
 										)}
+									</div>
+								)}
+								{r.status === "CONFIRMED" && !canCancel(r) && (
+									<div className="reservation-actions">
+										<p className="reservation-cancel-policy">
+											El plazo de cancelación venció el día anterior al
+											check-in.
+										</p>
 									</div>
 								)}
 							</article>

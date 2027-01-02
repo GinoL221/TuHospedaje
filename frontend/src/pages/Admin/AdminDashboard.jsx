@@ -6,6 +6,7 @@ import {
 } from "../../services/adminCatalogService";
 import { getAdminReservations } from "../../services/reservationService";
 import {
+	formatReservationDate,
 	hasReservationNotes,
 	reservationCreatedAtValue,
 } from "../../utils/reservationPresentation";
@@ -132,8 +133,8 @@ export default function AdminDashboard({ onTabChange }) {
 											<td>
 												{hasReservationNotes(r.notes) ? r.notes.trim() : "-"}
 											</td>
-											<td>{r.checkIn}</td>
-											<td>{r.checkOut}</td>
+											<td>{formatReservationDate(r.checkIn)}</td>
+											<td>{formatReservationDate(r.checkOut)}</td>
 											<td>{formatPesos(r.totalPrice)}</td>
 											<td>
 												<span
