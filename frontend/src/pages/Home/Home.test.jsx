@@ -1671,16 +1671,92 @@ describe("Home - visitor accessibility contract", () => {
 		expect(hero).toHaveAttribute("sizes", "(max-width: 900px) 100vw, 55vw");
 	});
 
-	it("navigates to Bariloche search results when clicking the hero postcard", async () => {
-		mockGetDefaults();
+	it("navigates directly to Cabaña del Lago detail when clicking the hero postcard", async () => {
+		get.mockImplementation(async (url) => {
+			if (url.startsWith("/categories")) return [];
+			if (url.startsWith("/lodgings/recommendations")) {
+				return {
+					lodgings: [
+						{
+							id: 1,
+							name: "Hotel Central",
+							city: "Buenos Aires",
+							country: "Argentina",
+						},
+					],
+					totalItems: 1,
+					totalPages: 1,
+					currentPage: 0,
+				};
+			}
+			if (url === "/lodgings/search?city=Bariloche&size=50") {
+				return {
+					lodgings: [
+						{ id: 2, name: "Cabaña Los Arrayanes", city: "Bariloche" },
+						{ id: 5, name: "Cabaña del Lago", city: "Bariloche" },
+					],
+					totalItems: 2,
+					totalPages: 1,
+					currentPage: 0,
+				};
+			}
+			return [];
+		});
+		const user = userEvent.setup();
+		customRender(
+			<Routes>
+				<Route path="/" element={<Home />} />
+				<Route
+					path="/lodgings/:id"
+					element={<div>Detalle alojamiento 5</div>}
+				/>
+			</Routes>,
+		);
+
+		await screen.findByText("Hotel Central");
+		const postcardLink = screen.getByRole("link", {
+			name: "Cabaña del Lago · Bariloche Ver alojamiento",
+		});
+
+		await user.click(postcardLink);
+
+		expect(await screen.findByText("Detalle alojamiento 5")).toBeVisible();
+		expect(get).toHaveBeenCalledWith("/lodgings/search?city=Bariloche&size=50");
+	});
+
+	it("falls back to Bariloche search results when the featured postcard lodging is unavailable", async () => {
+		get.mockImplementation(async (url) => {
+			if (url.startsWith("/categories")) return [];
+			if (url.startsWith("/lodgings/recommendations")) {
+				return {
+					lodgings: [
+						{
+							id: 1,
+							name: "Hotel Central",
+							city: "Buenos Aires",
+							country: "Argentina",
+						},
+					],
+					totalItems: 1,
+					totalPages: 1,
+					currentPage: 0,
+				};
+			}
+			if (url === "/lodgings/search?city=Bariloche&size=50") {
+				return { lodgings: [], totalItems: 0, totalPages: 0, currentPage: 0 };
+			}
+			if (url.startsWith("/lodgings/search")) {
+				return { lodgings: [], totalItems: 0, totalPages: 0, currentPage: 0 };
+			}
+			return [];
+		});
 		const user = userEvent.setup();
 		renderHome();
 
-		await screen.findByText("Cabaña del Lago");
+		await screen.findByText("Hotel Central");
 		const postcardLink = screen.getByRole("link", {
-			name: "Ver alojamientos en Bariloche, Río Negro",
+			name: "Cabaña del Lago · Bariloche Ver alojamiento",
 		});
-		expect(postcardLink).toHaveAttribute("href", "/?city=Bariloche");
 
 		await user.click(postcardLink);
 

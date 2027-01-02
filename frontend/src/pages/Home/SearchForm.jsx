@@ -4,10 +4,15 @@ import { Search } from "lucide-react";
 import postcardSmall from "../../assets/images/bariloche-640.webp";
 import postcard from "../../assets/images/bariloche.webp";
 import useCityAutocomplete from "../../hooks/useCityAutocomplete";
+import { get } from "../../services/api";
 
 import { formatLocalDate, parseLocalDate } from "../../utils/dateRange";
 
 const loadSearchDatePicker = () => import("./SearchDatePicker");
+const FEATURED_POSTCARD = {
+	name: "Cabaña del Lago",
+	city: "Bariloche",
+};
 
 function formatDisplayDate(date) {
 	if (!date) return "";
@@ -70,8 +75,11 @@ export default function SearchForm({
 	);
 	const [LazySearchDatePicker, setLazySearchDatePicker] = useState(null);
 	const [pendingOpenField, setPendingOpenField] = useState(null);
+	const [featuredLodgingId, setFeaturedLodgingId] = useState(null);
 	const mountedRef = useRef(true);
 	const loadingPickerRef = useRef(false);
+	const featuredLookupRef = useRef(null);
+	const navigatingPostcardRef = useRef(false);
 	const [formSearchError, setFormSearchError] = useState("");
 	const [searchErrorField, setSearchErrorField] = useState(null);
 	const {
@@ -121,6 +129,35 @@ export default function SearchForm({
 	function cancelPendingOpen(field) {
 		setPendingOpenField((current) => (current === field ? null : current));
 	}
+
+	const resolveFeaturedLodging = useCallback(() => {
+		if (featuredLodgingId !== null) return Promise.resolve(featuredLodgingId);
+		if (!featuredLookupRef.current) {
+			const params = new URLSearchParams({
+				city: FEATURED_POSTCARD.city,
+				size: "50",
+			});
+			featuredLookupRef.current = get(`/lodgings/search?${params.toString()}`)
+				.then((data) => {
+					const list = Array.isArray(data?.lodgings) ? data.lodgings : [];
+					const match = list.find(
+						(item) =>
+							item?.name?.trim().toLowerCase() ===
+							FEATURED_POSTCARD.name.toLowerCase(),
+					);
+					const id = match?.id ?? null;
+					if (mountedRef.current && id !== null) {
+						setFeaturedLodgingId(id);
+					}
+					return id;
+				})
+				.catch(() => null)
+				.finally(() => {
+					featuredLookupRef.current = null;
+				});
+		}
+		return featuredLookupRef.current;
+	}, [featuredLodgingId]);
 
 	function handleSearch(e) {
 		e.preventDefault();
@@ -206,9 +243,37 @@ export default function SearchForm({
 	const resultTitle = initialCity
 		? `${initialCity} a tu ritmo`
 		: "Buscá tu alojamiento";
-	const postcardParams = new URLSearchParams({ city: "Bariloche" });
+	const postcardParams = new URLSearchParams({ city: FEATURED_POSTCARD.city });
 	for (const id of categories) postcardParams.append("categories", id);
-	const postcardHref = `/?${postcardParams.toString()}`;
+	const postcardFallbackHref = `/?${postcardParams.toString()}`;
+	const postcardHref =
+		featuredLodgingId !== null
+			? `/lodgings/${featuredLodgingId}`
+			: postcardFallbackHref;
+
+	async function handlePostcardClick(e) {
+		if (
+			featuredLodgingId !== null ||
+			e.defaultPrevented ||
+			e.button !== 0 ||
+			e.metaKey ||
+			e.ctrlKey ||
+			e.shiftKey ||
+			e.altKey
+		) {
+			return;
+		}
+		e.preventDefault();
+		if (navigatingPostcardRef.current) return;
+		navigatingPostcardRef.current = true;
+		try {
+			const id = await resolveFeaturedLodging();
+			if (!mountedRef.current) return;
+			navigate(id !== null ? `/lodgings/${id}` : postcardFallbackHref);
+		} finally {
+			navigatingPostcardRef.current = false;
+		}
+	}
 	return (
 		<section className={showPostcard ? "search search-postcard" : "search"}>
 			<div className="search-card">
@@ -363,7 +428,10 @@ export default function SearchForm({
 				<Link
 					to={postcardHref}
 					className="search-postcard-link"
-					aria-label="Ver alojamientos en Bariloche, Río Negro"
+					aria-labelledby="search-postcard-caption"
+					onPointerEnter={resolveFeaturedLodging}
+					onFocus={resolveFeaturedLodging}
+					onClick={handlePostcardClick}
 				>
 					<figure>
 						<img
@@ -376,11 +444,9 @@ export default function SearchForm({
 							decoding="async"
 							alt="Cabaña junto al lago en Bariloche al atardecer"
 						/>
-						<figcaption>
-							<span>Bariloche · Río Negro</span>
-							<span className="search-postcard-cta" aria-hidden="true">
-								Ver alojamientos
-							</span>
+						<figcaption id="search-postcard-caption">
+							<span>Cabaña del Lago · Bariloche</span>{" "}
+							<span className="search-postcard-cta">Ver alojamiento</span>
 						</figcaption>
 					</figure>
 				</Link>
